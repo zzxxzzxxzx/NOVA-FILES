@@ -2,6 +2,7 @@ package com.example.core.theme
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -15,17 +16,31 @@ import com.example.core.error.NovaError
 import com.example.core.storage.FileViewMode
 import com.example.core.storage.SortOrder
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
-private val Context.novaThemeDataStore: DataStore<Preferences> by
-  preferencesDataStore(name = "nova_theme_preferences")
+private val Context.novaThemeDataStore: DataStore<Preferences> by preferencesDataStore(
+  name = "nova_theme_preferences",
+  corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
+
+sealed interface ThemeInitState {
+  data object Loading : ThemeInitState
+  data class Ready(val settings: ThemeSettings) : ThemeInitState
+}
 
 interface ThemePreferencesRepository {
   val themeSettings: Flow<ThemeSettings>
+  val themeInitState: StateFlow<ThemeInitState>
   suspend fun setThemeMode(mode: ThemeMode)
   suspend fun setAccentPreset(preset: AccentPreset)
   suspend fun setReducedTransparency(enabled: Boolean)
@@ -42,6 +57,8 @@ class DataStoreThemePreferencesRepository(
   private val errorHandler: ErrorHandler,
 ) : ThemePreferencesRepository {
 
+  private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
+
   private object Keys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val ACCENT_PRESET = stringPreferencesKey("accent_preset")
@@ -56,12 +73,11 @@ class DataStoreThemePreferencesRepository(
   override val themeSettings: Flow<ThemeSettings> =
     context.novaThemeDataStore.data
       .catch { exception ->
+        if (exception is CancellationException) throw exception
         if (exception is IOException) {
           errorHandler.report(NovaError.ThemePersistenceFailed())
-          emit(emptyPreferences())
-        } else {
-          throw exception
         }
+        emit(emptyPreferences())
       }
       .map { prefs ->
         ThemeSettings(
@@ -76,6 +92,15 @@ class DataStoreThemePreferencesRepository(
         )
       }
       .flowOn(dispatchers.io)
+
+  override val themeInitState: StateFlow<ThemeInitState> =
+    themeSettings
+      .map<ThemeSettings, ThemeInitState> { settings -> ThemeInitState.Ready(settings) }
+      .stateIn(
+        scope = scope,
+        started = SharingStarted.Eagerly,
+        initialValue = ThemeInitState.Loading,
+      )
 
   override suspend fun setThemeMode(mode: ThemeMode) {
     updatePreference { prefs -> prefs[Keys.THEME_MODE] = mode.key }

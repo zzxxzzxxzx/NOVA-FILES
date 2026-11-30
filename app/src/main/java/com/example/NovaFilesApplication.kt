@@ -10,6 +10,9 @@ class NovaFilesApplication : Application() {
 
   override fun onCreate() {
     super.onCreate()
-    appContainer = DefaultAppContainer(this)
+    appContainer = DefaultAppContainer(this).also { container ->
+      // Trigger asynchronous DataStore theme initialization on IO dispatcher before MainActivity starts.
+      container.themePreferencesRepository.themeInitState
+    }
   }
 }

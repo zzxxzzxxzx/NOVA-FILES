@@ -2,6 +2,17 @@
 
 All notable changes to NOVA Files will be documented in this file.
 
+## [v1.7.2] — 2026-11-30 (NOVA Files — Eliminate Startup Theme Flash)
+- **Single-Source Async Theme Initialization**: Added `ThemeInitState` (`Loading` / `Ready`) in `DataStoreThemePreferencesRepository` with `ReplaceFileCorruptionHandler` fallback and eager IO preload in `NovaFilesApplication.onCreate`, avoiding duplicate storage and main-thread disk I/O.
+- **Launch Window / Pre-Draw Hold**: Updated `MainActivity` to hold the first frame via `ViewTreeObserver.OnPreDrawListener` and defer `NovaFilesTheme` composition until `ThemeInitState.Ready` emits the saved theme mode and accent color.
+- **Testing & Verification**: Added `ThemeStartupInitTest` and assembled `app-debug.apk`.
+
+## [v1.7.1] — 2026-11-30 (NOVA Files — Fix APK Installation and Android Package Installer Integration)
+- **Correct APK URI Handling**: Fixed document URI resolution in `FileLauncher` to correctly preserve valid `content://` URIs (from MediaStore and SAF) and securely map local paths or `file://` URIs via `FileProvider`, eliminating "Invalid document URI" errors when tapping APK files.
+- **Android Package Installer Integration**: Implemented launching `ACTION_VIEW` intents with MIME type `application/vnd.android.package-archive`, including `FLAG_GRANT_READ_URI_PERMISSION` and `ClipData` permissions.
+- **Unknown App Installation Permission**: Added `REQUEST_INSTALL_PACKAGES` permission in `AndroidManifest.xml` and automated check for `canRequestPackageInstalls()` on API 26+ with automatic fallback to `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES`.
+- **Testing & Verification**: Assembled debug APK (`app-debug.apk`) successfully.
+
 ## [v1.7.0] — 2026-11-30 (Phase 8: Full Storage Access Implementation)
 - **Primary Permission Strategy**: Upgraded storage permission model from SAF-only onboarding to native Full Storage Access (`MANAGE_EXTERNAL_STORAGE` on Android 11+ / API 30+, falling back to `ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION` and `ACTION_APPLICATION_DETAILS_SETTINGS`; runtime `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` with `maxSdkVersion="29"` for Android 8–10).
 - **Permission Onboarding UI & State Management**: Created centralized `StoragePermissionManager` and `StoragePermissionScreen` supporting clean live permission checks, OEM settings intent fallbacks, recheck actions, and limited-access continuation.

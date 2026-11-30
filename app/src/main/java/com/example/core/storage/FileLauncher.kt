@@ -5,6 +5,8 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import com.example.core.error.ErrorHandler
@@ -23,7 +25,7 @@ object FileLauncher {
   ) {
     if (entry.isDirectory) return
     val contentUri = resolveShareableUri(context, entry) ?: run {
-      errorHandler.tryReport(NovaError.InvalidUri())
+      errorHandler.tryReport(NovaError.InvalidUri("The selected file URI could not be resolved."))
       return
     }
     val mimeType = resolveMimeType(context, entry, contentUri)
@@ -31,6 +33,7 @@ object FileLauncher {
       setDataAndType(contentUri, mimeType)
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      clipData = ClipData.newUri(context.contentResolver, entry.name, contentUri)
     }
     try {
       context.startActivity(Intent.createChooser(intent, "Open ${entry.name}").apply {
@@ -49,23 +52,52 @@ object FileLauncher {
     errorHandler: ErrorHandler,
   ) {
     if (entry.isDirectory) return
-    val contentUri = resolveShareableUri(context, entry) ?: run {
-      errorHandler.tryReport(NovaError.InvalidUri())
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+      errorHandler.tryReport(
+        NovaError.StorageAccessDenied(
+          "Allow installing unknown apps from NOVA Files in Android Settings to install APK files.",
+        ),
+      )
+      runCatching {
+        val settingsIntent = Intent(
+          Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+          Uri.parse("package:${context.packageName}"),
+        ).apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(settingsIntent)
+      }
       return
     }
+
+    val contentUri = resolveShareableUri(context, entry) ?: run {
+      errorHandler.tryReport(NovaError.InvalidUri("The selected APK file URI could not be resolved."))
+      return
+    }
+
     val intent = Intent(Intent.ACTION_VIEW).apply {
       setDataAndType(contentUri, "application/vnd.android.package-archive")
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      clipData = ClipData.newUri(context.contentResolver, "APK Installation", contentUri)
     }
+
     try {
       context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
       errorHandler.tryReport(NovaError.NoAppToOpenFile("No Android package installer available on this device."))
-    } catch (_: SecurityException) {
+    } catch (se: SecurityException) {
       errorHandler.tryReport(
         NovaError.StorageAccessDenied(
-          "Android blocked direct APK install prompt for this source. Open from your system Downloads/Files app if needed.",
+          se.message ?: "Android blocked package installation for this APK file source.",
+        ),
+      )
+    } catch (t: Throwable) {
+      errorHandler.tryReport(
+        NovaError.OperationFailed(
+          "Installation Failed",
+          t.message ?: "Unable to launch Android Package Installer.",
         ),
       )
     }
@@ -87,7 +119,7 @@ object FileLauncher {
       if (uri != null) uris.add(uri)
     }
     if (uris.isEmpty()) {
-      errorHandler.tryReport(NovaError.InvalidUri())
+      errorHandler.tryReport(NovaError.InvalidUri("Selected files could not be resolved for sharing."))
       return
     }
 
@@ -124,13 +156,18 @@ object FileLauncher {
   }
 
   private fun resolveShareableUri(context: Context, entry: BrowseEntry): Uri? {
+    if (entry.uri.scheme == "content") return entry.uri
+    val path = entry.localPath ?: if (entry.uri.scheme == "file") entry.uri.path else null
+    if (path != null) {
+      val file = File(path)
+      if (file.exists()) {
+        return runCatching {
+          FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        }.getOrNull()
+      }
+    }
     if (entry.isSafDocument) return entry.uri
-    val path = entry.localPath ?: return null
-    val file = File(path)
-    if (!file.exists()) return null
-    return runCatching {
-      FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    }.getOrNull()
+    return entry.uri
   }
 
   private fun resolveMimeType(context: Context, entry: BrowseEntry, uri: Uri): String {
