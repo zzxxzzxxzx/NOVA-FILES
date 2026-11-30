@@ -12,6 +12,7 @@ sealed interface NovaRoute {
   @Serializable data object Favorites : NovaRoute
   @Serializable data object RecentFiles : NovaRoute
   @Serializable data object Settings : NovaRoute
+  @Serializable data object PermissionOnboarding : NovaRoute
   @Serializable data class Viewer(val uriString: String) : NovaRoute
   @Serializable data class CategoryDetail(val categoryKey: String) : NovaRoute
   @Serializable data class ArchiveBrowser(val uriString: String) : NovaRoute

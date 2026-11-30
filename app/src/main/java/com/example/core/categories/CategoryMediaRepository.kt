@@ -29,6 +29,7 @@ import com.example.core.storage.MediaCategory
 import com.example.core.storage.MediaStoreAccessContract
 import com.example.core.storage.SafTreeAccessManager
 import com.example.core.storage.StorageFoundationRepository
+import com.example.core.storage.StoragePermissionManager
 import com.example.core.theme.ThemePreferencesRepository
 import com.example.core.viewer.ViewerManager
 import java.io.File
@@ -57,6 +58,7 @@ class CategoryMediaRepository(
   private val storageRepository: StorageFoundationRepository,
   private val safManager: SafTreeAccessManager,
   private val localManager: LocalPermittedStorageManager,
+  private val permissionManager: StoragePermissionManager,
   private val themePreferencesRepository: ThemePreferencesRepository,
   private val viewerManager: ViewerManager,
   private val dispatchers: DispatcherProvider,
@@ -97,6 +99,11 @@ class CategoryMediaRepository(
     }
     scope.launch {
       storageRepository.persistedTrees.collect {
+        markDirtyAndScheduleRefresh()
+      }
+    }
+    scope.launch {
+      permissionManager.events.collect {
         markDirtyAndScheduleRefresh()
       }
     }
@@ -173,6 +180,9 @@ class CategoryMediaRepository(
     mediaItems.addAll(queryFilesMediaStore(existingUris = mediaItems.mapTo(HashSet()) { it.entry.uri }))
 
     val accessibleItems = mutableListOf<CategoryItem>()
+    if (permissionManager.hasLiveFullStorageAccess()) {
+      accessibleItems.addAll(scanSharedExternalRoots(showHidden))
+    }
     accessibleItems.addAll(scanWorkspaceFiles(showHidden))
     accessibleItems.addAll(scanSafTrees(showHidden))
 
@@ -475,6 +485,49 @@ class CategoryMediaRepository(
     return out
   }
 
+  private suspend fun scanSharedExternalRoots(showHidden: Boolean): List<CategoryItem> {
+    val out = mutableListOf<CategoryItem>()
+    for (sharedRoot in localManager.getAccessibleExternalStorageRoots()) {
+      currentCoroutineContext().ensureActive()
+      val root = sharedRoot.directory
+      val queue = ArrayDeque<File>()
+      queue.add(root)
+      var visited = 0
+      while (queue.isNotEmpty() && out.size < MAX_TRAVERSAL_ITEMS && visited < MAX_TRAVERSAL_DIRS) {
+        currentCoroutineContext().ensureActive()
+        val dir = queue.removeFirst()
+        if (localManager.isRestrictedAndroidPath(dir)) continue
+        visited++
+        val children = dir.listFiles() ?: continue
+        for (child in children) {
+          val hidden = child.isHidden || child.name.startsWith(".")
+          if (!showHidden && hidden) continue
+          if (child.isDirectory) {
+            if (!localManager.isRestrictedAndroidPath(child) && queue.size < MAX_TRAVERSAL_DIRS) {
+              queue.add(child)
+            }
+          } else {
+            val entry = localManager.fileToBrowseEntry(child)
+            out.add(
+              CategoryItem(
+                entry = entry,
+                sourceKind = CategorySourceKind.APP_WORKSPACE,
+                dateAddedMillis = entry.lastModifiedMillis,
+                hasExplicitAddedDate = false,
+                relativePath = child.parentFile?.let { parent ->
+                  val rel = parent.absolutePath.removePrefix(root.absolutePath).trimStart(File.separatorChar)
+                  if (rel.isEmpty()) sharedRoot.title else "${sharedRoot.title}/$rel"
+                },
+              ),
+            )
+            if (out.size >= MAX_TRAVERSAL_ITEMS) break
+          }
+        }
+      }
+    }
+    return out
+  }
+
   private suspend fun scanWorkspaceFiles(showHidden: Boolean): List<CategoryItem> {
     val root = localManager.getWorkspaceRoot()
     val out = mutableListOf<CategoryItem>()
@@ -752,28 +805,25 @@ class CategoryMediaRepository(
 
   fun resolveExplorerBreadcrumbs(entry: BrowseEntry): List<BrowseLocation>? {
     if (!entry.isSafDocument && !entry.localPath.isNullOrBlank()) {
-      val workspaceRoot = localManager.getWorkspaceRoot()
       val parentDir = File(entry.localPath).parentFile ?: return null
+      val sharedMatch = localManager.getAccessibleExternalStorageRoots()
+        .firstOrNull { parentDir.absolutePath.startsWith(it.directory.absolutePath) }
+      if (sharedMatch != null) {
+        val rootPath = sharedMatch.directory.absolutePath
+        val rootLoc = BrowseLocation.LocalFolder(
+          path = rootPath,
+          rootPath = rootPath,
+          title = sharedMatch.title,
+        )
+        return buildLocalBreadcrumbs(rootLoc, rootPath, parentDir)
+      }
+
+      val workspaceRoot = localManager.getWorkspaceRoot()
       val rootPath = workspaceRoot.absolutePath
       if (!parentDir.absolutePath.startsWith(rootPath)) return null
 
       val workspaceLoc = storageRepository.getLocalWorkspaceLocation()
-      val crumbs = mutableListOf<BrowseLocation>(BrowseLocation.Root, workspaceLoc)
-      val rel = parentDir.absolutePath.removePrefix(rootPath).trim(File.separatorChar)
-      if (rel.isNotEmpty()) {
-        var accumulated = rootPath
-        rel.split(File.separatorChar).filter { it.isNotEmpty() }.forEach { segment ->
-          accumulated = "$accumulated${File.separator}$segment"
-          crumbs.add(
-            BrowseLocation.LocalFolder(
-              path = accumulated,
-              rootPath = rootPath,
-              title = segment,
-            ),
-          )
-        }
-      }
-      return crumbs
+      return buildLocalBreadcrumbs(workspaceLoc, rootPath, parentDir)
     }
 
     if (entry.treeUri != null) {
@@ -800,6 +850,29 @@ class CategoryMediaRepository(
       return crumbs
     }
     return null
+  }
+
+  private fun buildLocalBreadcrumbs(
+    rootLoc: BrowseLocation.LocalFolder,
+    rootPath: String,
+    parentDir: File,
+  ): List<BrowseLocation> {
+    val crumbs = mutableListOf<BrowseLocation>(BrowseLocation.Root, rootLoc)
+    val rel = parentDir.absolutePath.removePrefix(rootPath).trim(File.separatorChar)
+    if (rel.isNotEmpty()) {
+      var accumulated = rootPath
+      rel.split(File.separatorChar).filter { it.isNotEmpty() }.forEach { segment ->
+        accumulated = "$accumulated${File.separator}$segment"
+        crumbs.add(
+          BrowseLocation.LocalFolder(
+            path = accumulated,
+            rootPath = rootPath,
+            title = segment,
+          ),
+        )
+      }
+    }
+    return crumbs
   }
 
   private fun invalidApkMetadata(uriStr: String, reason: String) =

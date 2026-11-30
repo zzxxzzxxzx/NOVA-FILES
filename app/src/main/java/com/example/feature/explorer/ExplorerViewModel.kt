@@ -21,6 +21,7 @@ import com.example.core.storage.FileViewMode
 import com.example.core.storage.PersistedSafTree
 import com.example.core.storage.SortOrder
 import com.example.core.storage.StorageFoundationRepository
+import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.storage.StorageVolumeSummary
 import com.example.core.theme.ThemePreferencesRepository
 import com.example.core.viewer.ViewerManager
@@ -54,6 +55,9 @@ data class ExplorerUiState(
   val breadcrumbs: List<BrowseLocation> = listOf(BrowseLocation.Root),
   val currentLocation: BrowseLocation = BrowseLocation.Root,
   val persistedTrees: List<PersistedSafTree> = emptyList(),
+  val sharedStorageRoots: List<BrowseLocation.LocalFolder> = emptyList(),
+  val quickSharedFolders: List<BrowseLocation.LocalFolder> = emptyList(),
+  val permissionSnapshot: StoragePermissionSnapshot? = null,
   val volumes: List<StorageVolumeSummary> = emptyList(),
   val localWorkspaceLocation: BrowseLocation.LocalFolder? = null,
   val entries: List<BrowseEntry> = emptyList(),
@@ -176,15 +180,23 @@ class ExplorerViewModel(
     combine(
       listingFlow,
       interactionFlow,
-      storageRepository.persistedTrees,
+      combine(
+        storageRepository.persistedTrees,
+        storageRepository.sharedStorageRoots,
+        storageRepository.permissionSnapshot,
+      ) { trees, sharedRoots, permSnap -> Triple(trees, sharedRoots, permSnap) },
       storageRepository.volumes,
       combine(isLoading, isRefreshing, folderSearchQuery) { l, r, q -> Triple(l, r, q) },
-    ) { listing, interaction, trees, volumeResult, (loading, refreshing, queryText) ->
+    ) { listing, interaction, (trees, sharedRoots, permSnap), volumeResult, (loading, refreshing, queryText) ->
       val volumes = (volumeResult as? NovaResult.Success)?.data.orEmpty()
+      val quickFolders = if (permSnap.isGranted) storageRepository.getQuickSharedFolders() else emptyList()
       ExplorerUiState(
         breadcrumbs = listing.breadcrumbs,
         currentLocation = listing.currentLocation,
         persistedTrees = trees,
+        sharedStorageRoots = sharedRoots,
+        quickSharedFolders = quickFolders,
+        permissionSnapshot = permSnap,
         volumes = volumes,
         localWorkspaceLocation = storageRepository.getLocalWorkspaceLocation(),
         entries = listing.entries,
@@ -215,6 +227,14 @@ class ExplorerViewModel(
   init {
     viewModelScope.launch {
       storageRepository.refresh()
+    }
+    viewModelScope.launch {
+      storageRepository.permissionSnapshot.collect {
+        val current = breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root
+        if (current is BrowseLocation.LocalFolder && current.rootPath != storageRepository.getLocalWorkspaceLocation().rootPath) {
+          loadLocation(current, asRefresh = false)
+        }
+      }
     }
     viewerManager?.let { vm ->
       viewModelScope.launch {
@@ -268,6 +288,19 @@ class ExplorerViewModel(
   fun openLocalWorkspace() {
     val workspace = storageRepository.getLocalWorkspaceLocation()
     navigateTo(listOf(BrowseLocation.Root, workspace))
+  }
+
+  fun openLocalLocation(folder: BrowseLocation.LocalFolder) {
+    if (folder.path == folder.rootPath) {
+      navigateTo(listOf(BrowseLocation.Root, folder))
+    } else {
+      val rootFolder = BrowseLocation.LocalFolder(
+        path = folder.rootPath,
+        rootPath = folder.rootPath,
+        title = "Internal Shared Storage",
+      )
+      navigateTo(listOf(BrowseLocation.Root, rootFolder, folder))
+    }
   }
 
   fun openBreadcrumbs(targetBreadcrumbs: List<BrowseLocation>) {

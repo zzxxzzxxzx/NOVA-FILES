@@ -26,4 +26,9 @@ class MainActivity : ComponentActivity() {
       }
     }
   }
+
+  override fun onResume() {
+    super.onResume()
+    (application as NovaFilesApplication).appContainer.storagePermissionManager.onAppResumed()
+  }
 }

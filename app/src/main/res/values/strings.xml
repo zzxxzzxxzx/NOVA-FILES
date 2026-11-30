@@ -93,10 +93,10 @@
     <string name="search_no_results_desc">Try another keyword or authorize additional folders in Browse.</string>
 
     <!-- Storage, Favorites, Recent -->
-    <string name="storage_title">Storage</string>
-    <string name="storage_subtitle">Mounted volumes &amp; scoped access status</string>
-    <string name="storage_volumes_header">Detected Volumes</string>
-    <string name="storage_capabilities_header">Platform Compatibility</string>
+    <string name="storage_title">Storage Analyzer</string>
+    <string name="storage_subtitle">Device capacity, category usage &amp; cleanup</string>
+    <string name="storage_volumes_header">Device Storage Volumes</string>
+    <string name="storage_capabilities_header">Platform &amp; Access Scope</string>
     <string name="favorites_title">Favorites</string>
     <string name="favorites_subtitle">Pinned folders &amp; priority items</string>
     <string name="favorites_empty">No pinned items yet. Bookmarking can attach to authorized SAF folders.</string>
@@ -123,10 +123,10 @@
     <string name="settings_show_extensions_desc">Display extensions such as .pdf, .jpg, and .apk in file rows</string>
     <string name="settings_reduced_transparency">Reduced Transparency</string>
     <string name="settings_reduced_transparency_desc">Use higher-opacity surfaces for crisp legibility and lower GPU overhead</string>
-    <string name="settings_storage_manage">Storage Settings</string>
-    <string name="settings_storage_manage_desc">View mounted volumes and manage SAF folder grants</string>
+    <string name="settings_storage_manage">Storage Analyzer</string>
+    <string name="settings_storage_manage_desc">Analyze storage, duplicates, large/old files &amp; SAF grants</string>
     <string name="settings_about_title">About NOVA Files</string>
-    <string name="settings_about_version">Version 1.0 • Phase 6 Archive Manager</string>
+    <string name="settings_about_version">Version 1.0 • Phase 7 Storage Analyzer</string>
     <string name="settings_hidden_files">Show Hidden Files</string>
     <string name="settings_hidden_files_desc">Display dot-prefixed files in permitted filesystem directories</string>
 

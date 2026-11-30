@@ -2,10 +2,12 @@ package com.example.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.categories.CategoryMediaRepository
 import com.example.core.result.NovaResult
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.StorageCapabilitySnapshot
 import com.example.core.storage.StorageFoundationRepository
+import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.storage.StorageVolumeSummary
 import com.example.core.theme.ThemePreferencesRepository
 import com.example.core.theme.ThemeSettings
@@ -23,6 +25,7 @@ data class HomeUiState(
   val primaryVolume: StorageVolumeSummary? = null,
   val totalVolumes: Int = 0,
   val capabilitySnapshot: StorageCapabilitySnapshot? = null,
+  val permissionSnapshot: StoragePermissionSnapshot? = null,
   val themeSettings: ThemeSettings = ThemeSettings(),
   val recentFiles: List<BrowseEntry> = emptyList(),
   val favoriteCount: Int = 0,
@@ -33,6 +36,7 @@ data class HomeUiState(
 class HomeViewModel(
   private val storageRepository: StorageFoundationRepository,
   private val themePreferencesRepository: ThemePreferencesRepository,
+  private val categoryMediaRepository: CategoryMediaRepository? = null,
   private val viewerManager: ViewerManager? = null,
 ) : ViewModel() {
 
@@ -40,18 +44,22 @@ class HomeViewModel(
 
   val uiState: StateFlow<HomeUiState> =
     combine(
-      storageRepository.volumes,
-      storageRepository.capabilitySnapshot,
+      combine(
+        storageRepository.volumes,
+        storageRepository.capabilitySnapshot,
+        storageRepository.permissionSnapshot,
+      ) { vol, cap, perm -> Triple(vol, cap, perm) },
       storageRepository.persistedTrees,
       themePreferencesRepository.themeSettings,
       recentEntries,
-    ) { volumeResult, capabilities, trees, theme, recent ->
+    ) { (volumeResult, capabilities, permSnapshot), trees, theme, recent ->
       val greeting = computeGreeting()
       when (volumeResult) {
         is NovaResult.Loading ->
           HomeUiState(
             greeting = greeting,
             capabilitySnapshot = capabilities,
+            permissionSnapshot = permSnapshot,
             themeSettings = theme,
             recentFiles = recent,
             favoriteCount = trees.size,
@@ -63,6 +71,7 @@ class HomeViewModel(
             primaryVolume = volumeResult.data.firstOrNull(),
             totalVolumes = volumeResult.data.size,
             capabilitySnapshot = capabilities,
+            permissionSnapshot = permSnapshot,
             themeSettings = theme,
             recentFiles = recent,
             favoriteCount = trees.size,
@@ -72,6 +81,7 @@ class HomeViewModel(
           HomeUiState(
             greeting = greeting,
             capabilitySnapshot = capabilities,
+            permissionSnapshot = permSnapshot,
             themeSettings = theme,
             recentFiles = recent,
             favoriteCount = trees.size,
@@ -87,6 +97,11 @@ class HomeViewModel(
 
   init {
     refreshStorage()
+    viewModelScope.launch {
+      storageRepository.permissionSnapshot.collect {
+        refreshRecentOnly()
+      }
+    }
     viewerManager?.let { vm ->
       viewModelScope.launch {
         vm.modifications.collect {
@@ -99,24 +114,40 @@ class HomeViewModel(
   fun refreshStorage() {
     viewModelScope.launch {
       storageRepository.refresh()
-      val collected = mutableListOf<BrowseEntry>()
-      val workspaceLoc = storageRepository.getLocalWorkspaceLocation()
-      val workspaceRes = storageRepository.listLocation(workspaceLoc, showHidden = false)
-      if (workspaceRes is NovaResult.Success) {
-        collected.addAll(workspaceRes.data.filter { !it.isDirectory })
-      }
-      val firstTree = storageRepository.persistedTrees.value.firstOrNull()
-      if (firstTree != null) {
-        val safRes = storageRepository.listSafChildren(firstTree.uri)
-        if (safRes is NovaResult.Success) {
-          collected.addAll(safRes.data.filter { !it.isDirectory })
-        }
-      }
-      recentEntries.value =
-        collected
-          .sortedByDescending { it.lastModifiedMillis }
-          .take(4)
+      refreshRecentOnly()
     }
+  }
+
+  private suspend fun refreshRecentOnly() {
+    val collected = mutableListOf<BrowseEntry>()
+    val downloadsLoc = storageRepository.getDownloadsLocation()
+    if (downloadsLoc != null) {
+      val dlRes = storageRepository.listLocation(downloadsLoc, showHidden = false)
+      if (dlRes is NovaResult.Success) {
+        collected.addAll(dlRes.data.filter { !it.isDirectory })
+      }
+    }
+    val workspaceLoc = storageRepository.getLocalWorkspaceLocation()
+    val workspaceRes = storageRepository.listLocation(workspaceLoc, showHidden = false)
+    if (workspaceRes is NovaResult.Success) {
+      collected.addAll(workspaceRes.data.filter { !it.isDirectory })
+    }
+    val firstTree = storageRepository.persistedTrees.value.firstOrNull()
+    if (firstTree != null) {
+      val safRes = storageRepository.listSafChildren(firstTree.uri)
+      if (safRes is NovaResult.Success) {
+        collected.addAll(safRes.data.filter { !it.isDirectory })
+      }
+    }
+    if (collected.size < 4 && categoryMediaRepository != null) {
+      val catSnap = categoryMediaRepository.ensureLoaded(force = false)
+      collected.addAll(catSnap.items.take(8).map { it.entry })
+    }
+    recentEntries.value =
+      collected
+        .distinctBy { it.uri }
+        .sortedByDescending { it.lastModifiedMillis }
+        .take(4)
   }
 
   private fun computeGreeting(): String {

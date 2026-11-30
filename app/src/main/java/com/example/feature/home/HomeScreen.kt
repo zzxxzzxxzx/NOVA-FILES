@@ -58,6 +58,7 @@ import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaQuickAccessTile
 import com.example.core.ui.components.NovaStorageUsageCard
 import com.example.core.ui.components.NovaWindowWidthClass
+import com.example.feature.permissions.StoragePermissionStatusBanner
 import com.example.navigation.NovaRoute
 import com.example.ui.theme.NovaPalette
 import com.example.ui.theme.NovaTheme
@@ -67,6 +68,9 @@ fun HomeScreen(
   uiState: HomeUiState,
   onNavigate: (NovaRoute) -> Unit,
   onRefreshStorage: () -> Unit,
+  onRequestFullStorageAccess: () -> Unit = {},
+  onOpenInternalStorage: () -> Unit = { onNavigate(NovaRoute.Explorer) },
+  onOpenDownloads: () -> Unit = { onNavigate(NovaRoute.Explorer) },
   onOpenRecentFile: (com.example.core.storage.BrowseEntry) -> Unit = {},
   onShareRecentFile: (com.example.core.storage.BrowseEntry) -> Unit = {},
   onShowMessage: (String) -> Unit,
@@ -169,6 +173,15 @@ fun HomeScreen(
             )
           }
 
+          uiState.permissionSnapshot?.let { permSnap ->
+            if (!permSnap.isGranted) {
+              StoragePermissionStatusBanner(
+                snapshot = permSnap,
+                onGrantClick = onRequestFullStorageAccess,
+              )
+            }
+          }
+
           // Storage Overview
           NovaStorageUsageCard(
             volume = uiState.primaryVolume,
@@ -255,7 +268,13 @@ fun HomeScreen(
                     title = item.label,
                     icon = item.icon,
                     accentColor = item.color,
-                    onClick = { onNavigate(item.route) },
+                    onClick = {
+                      when (item.testTag) {
+                        "qa_internal" -> onOpenInternalStorage()
+                        "qa_downloads" -> onOpenDownloads()
+                        else -> onNavigate(item.route)
+                      }
+                    },
                     modifier = Modifier
                       .weight(1f)
                       .testTag(item.testTag),

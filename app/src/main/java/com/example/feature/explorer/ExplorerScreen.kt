@@ -99,6 +99,8 @@ import com.example.core.ui.components.NovaPrimaryButton
 import com.example.core.ui.components.NovaSearchBar
 import com.example.core.ui.components.NovaTopBar
 import com.example.core.ui.components.NovaWindowWidthClass
+import com.example.feature.permissions.PermissionStateChip
+import com.example.feature.permissions.StoragePermissionStatusBanner
 import com.example.ui.theme.NovaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +111,8 @@ fun ExplorerScreen(
   onReleaseTree: (android.net.Uri) -> Unit,
   onOpenTree: (PersistedSafTree) -> Unit,
   onOpenLocalWorkspace: () -> Unit,
+  onOpenLocalFolder: (BrowseLocation.LocalFolder) -> Unit,
+  onRequestFullStorageAccess: () -> Unit,
   onOpenFolder: (BrowseEntry) -> Unit,
   onOpenFile: (BrowseEntry) -> Unit,
   onBreadcrumbClick: (Int) -> Unit,
@@ -367,6 +371,8 @@ fun ExplorerScreen(
                 gridColumns = gridColumns,
                 onAuthorizeFolder = { safLauncher.launch(null) },
                 onOpenLocalWorkspace = onOpenLocalWorkspace,
+                onOpenLocalFolder = onOpenLocalFolder,
+                onRequestFullStorageAccess = onRequestFullStorageAccess,
                 onOpenTree = onOpenTree,
                 onReleaseTree = onReleaseTree,
               )
@@ -609,14 +615,88 @@ private fun BrowseRootContent(
   gridColumns: Int,
   onAuthorizeFolder: () -> Unit,
   onOpenLocalWorkspace: () -> Unit,
+  onOpenLocalFolder: (BrowseLocation.LocalFolder) -> Unit,
+  onRequestFullStorageAccess: () -> Unit,
   onOpenTree: (PersistedSafTree) -> Unit,
   onReleaseTree: (android.net.Uri) -> Unit,
 ) {
+  val permSnapshot = uiState.permissionSnapshot
+  val hasFullAccess = permSnapshot?.isGranted == true
+
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = PaddingValues(bottom = NovaTheme.spacing.xxl),
     verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.sm),
   ) {
+    if (permSnapshot != null && !permSnapshot.isGranted) {
+      item {
+        StoragePermissionStatusBanner(
+          snapshot = permSnapshot,
+          onGrantClick = onRequestFullStorageAccess,
+        )
+      }
+    }
+
+    if (uiState.sharedStorageRoots.isNotEmpty()) {
+      item {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = "Shared Device Storage",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+          )
+          permSnapshot?.let { PermissionStateChip(state = it.state) }
+        }
+      }
+
+      items(uiState.sharedStorageRoots, key = { it.path }) { rootFolder ->
+        val primaryVol = uiState.volumes.firstOrNull { !it.isRemovable } ?: uiState.volumes.firstOrNull()
+        val subtitle = if (rootFolder.title.contains("Internal", ignoreCase = true) && primaryVol != null && primaryVol.totalBytes > 0L) {
+          "${ByteFormatter.format(primaryVol.availableBytes)} free • ${rootFolder.path}"
+        } else {
+          rootFolder.path
+        }
+        NovaFolderItem(
+          name = rootFolder.title,
+          subtitle = subtitle,
+          viewMode = FileViewMode.LIST,
+          allowMutatingActions = false,
+          onClick = { onOpenLocalFolder(rootFolder) },
+          onAction = { onOpenLocalFolder(rootFolder) },
+          modifier = Modifier.testTag("browse_shared_root_${rootFolder.title.lowercase().replace(' ', '_')}"),
+        )
+      }
+
+      if (uiState.quickSharedFolders.isNotEmpty()) {
+        item {
+          LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            items(uiState.quickSharedFolders, key = { it.path }) { folder ->
+              FilterChip(
+                selected = false,
+                onClick = { onOpenLocalFolder(folder) },
+                label = { Text(folder.title) },
+                leadingIcon = {
+                  Icon(
+                    imageVector = Icons.Filled.FolderOpen,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                  )
+                },
+                modifier = Modifier.testTag("browse_quick_${folder.title.lowercase()}"),
+              )
+            }
+          }
+        }
+      }
+    }
+
     item {
       Text(
         text = stringResource(R.string.browse_accessible_locations),
@@ -666,7 +746,7 @@ private fun BrowseRootContent(
       }
     }
 
-    // Authorized SAF Folders Header + CTA
+    // Optional SAF Document Providers (Fallback / Removable OTG)
     item {
       Row(
         modifier = Modifier
@@ -676,11 +756,11 @@ private fun BrowseRootContent(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
-          text = stringResource(R.string.browse_authorized_folders),
+          text = "Optional SAF Providers",
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.onBackground,
         )
-        NovaPrimaryButton(
+        NovaGlassButton(
           text = stringResource(R.string.browse_grant_saf),
           icon = Icons.Filled.CreateNewFolder,
           onClick = onAuthorizeFolder,
@@ -691,14 +771,13 @@ private fun BrowseRootContent(
 
     if (uiState.persistedTrees.isEmpty()) {
       item {
-        NovaEmptyState(
-          icon = Icons.Filled.FolderOpen,
-          title = stringResource(R.string.browse_empty_root_title),
-          description = stringResource(R.string.browse_empty_root_desc),
-          actionLabel = stringResource(R.string.browse_grant_saf),
-          actionIcon = Icons.Filled.CreateNewFolder,
-          onAction = onAuthorizeFolder,
-        )
+        NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
+          Text(
+            text = "No SAF folder trees added. Optional SAF authorization can still be used for USB OTG, SD cards, or individual folders when needed.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
       }
     } else if (uiState.viewMode == FileViewMode.GRID) {
       val rows = uiState.persistedTrees.chunked(gridColumns)
@@ -738,7 +817,7 @@ private fun BrowseRootContent(
       }
     }
 
-    // Clearly distinguish Scoped/Protected Internal Storage Root
+    // Platform Storage Protections Notice
     item {
       Spacer(modifier = Modifier.height(6.dp))
       Text(
@@ -747,12 +826,6 @@ private fun BrowseRootContent(
         color = MaterialTheme.colorScheme.onBackground,
       )
       Spacer(modifier = Modifier.height(6.dp))
-      val primaryVol = uiState.volumes.firstOrNull()
-      val capLine = if (primaryVol != null && primaryVol.totalBytes > 0L) {
-        " (${ByteFormatter.format(primaryVol.availableBytes)} free)"
-      } else {
-        ""
-      }
       NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
           Icon(
@@ -764,20 +837,37 @@ private fun BrowseRootContent(
           Spacer(modifier = Modifier.width(12.dp))
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-              text = stringResource(R.string.browse_internal_root) + capLine,
+              text = if (hasFullAccess) {
+                "Platform-Protected Directories"
+              } else {
+                stringResource(R.string.browse_internal_root)
+              },
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = stringResource(R.string.browse_internal_protected_desc),
+              text = if (hasFullAccess) {
+                "Android OS continues to protect Android/data, Android/obb, system partitions, and other apps' private storage even when All files access is enabled."
+              } else {
+                "Grant Full Storage Access to browse Internal Shared Storage directly, or add individual folders using the optional SAF picker."
+              },
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            NovaGlassButton(
-              text = stringResource(R.string.browse_grant_saf),
-              icon = Icons.Filled.CreateNewFolder,
-              onClick = onAuthorizeFolder,
-            )
+            if (!hasFullAccess) {
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NovaPrimaryButton(
+                  text = "Grant Access",
+                  icon = Icons.Filled.FolderOpen,
+                  onClick = onRequestFullStorageAccess,
+                )
+                NovaGlassButton(
+                  text = "SAF Fallback",
+                  icon = Icons.Filled.CreateNewFolder,
+                  onClick = onAuthorizeFolder,
+                )
+              }
+            }
           }
         }
       }

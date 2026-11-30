@@ -11,11 +11,12 @@ enum class StorageVolumeKind(val label: String) {
 }
 
 enum class StorageAccessMechanism(val label: String) {
+  FULL_FILESYSTEM("All Files Access"),
   SCOPED_MEDIA_STORE("Scoped MediaStore"),
   STORAGE_ACCESS_FRAMEWORK("Storage Access Framework"),
   DOCUMENT_FILE_TREE("DocumentFile Tree"),
   APP_SPECIFIC_SANDBOX("App Workspace"),
-  LEGACY_COMPAT("Scoped Legacy Compat"),
+  LEGACY_COMPAT("Legacy Shared Storage"),
 }
 
 enum class MediaCategory(val label: String, val mechanism: StorageAccessMechanism) {

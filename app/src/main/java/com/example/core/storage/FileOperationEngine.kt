@@ -374,13 +374,28 @@ class FileOperationEngine(
     try {
       when (location) {
         BrowseLocation.Root -> {
-          val workspaceEntries = searchLocalDirectory(
-            rootDir = localManager.getWorkspaceRoot(),
-            query = trimmed,
-            showHidden = showHidden,
-            maxResults = MAX_SEARCH_RESULTS,
-          )
-          results.addAll(workspaceEntries)
+          for (sharedRoot in localManager.getAccessibleExternalStorageRoots()) {
+            currentCoroutineContext().ensureActive()
+            if (results.size >= MAX_SEARCH_RESULTS) break
+            results.addAll(
+              searchLocalDirectory(
+                rootDir = sharedRoot.directory,
+                query = trimmed,
+                showHidden = showHidden,
+                maxResults = MAX_SEARCH_RESULTS - results.size,
+              ),
+            )
+          }
+
+          if (results.size < MAX_SEARCH_RESULTS) {
+            val workspaceEntries = searchLocalDirectory(
+              rootDir = localManager.getWorkspaceRoot(),
+              query = trimmed,
+              showHidden = showHidden,
+              maxResults = MAX_SEARCH_RESULTS - results.size,
+            )
+            results.addAll(workspaceEntries)
+          }
 
           for (tree in safManager.getPersistedTrees()) {
             currentCoroutineContext().ensureActive()
@@ -680,11 +695,13 @@ class FileOperationEngine(
     while (queue.isNotEmpty() && out.size < maxResults && visited < MAX_SEARCH_VISITED_DIRS) {
       currentCoroutineContext().ensureActive()
       val current = queue.removeFirst()
+      if (localManager.isRestrictedAndroidPath(current)) continue
       visited++
       val children = current.listFiles() ?: continue
       for (child in children) {
         val hidden = child.isHidden || child.name.startsWith(".")
         if (!showHidden && hidden) continue
+        if (child.isDirectory && localManager.isRestrictedAndroidPath(child)) continue
         if (child.name.contains(query, ignoreCase = true)) {
           out.add(localManager.fileToBrowseEntry(child))
           if (out.size >= maxResults) break

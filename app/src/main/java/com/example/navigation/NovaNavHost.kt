@@ -38,6 +38,8 @@ import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseLocation
 import com.example.core.storage.FileLauncher
 import com.example.core.storage.MediaCategory
+import com.example.core.storage.StoragePermissionEvent
+import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
 import com.example.core.ui.components.NovaAtmosphereBackground
 import com.example.core.ui.components.NovaBottomNavigationBar
@@ -56,6 +58,7 @@ import com.example.feature.favorites.FavoritesScreen
 import com.example.feature.favorites.FavoritesViewModel
 import com.example.feature.home.HomeScreen
 import com.example.feature.home.HomeViewModel
+import com.example.feature.permissions.StoragePermissionScreen
 import com.example.feature.recent.RecentFilesScreen
 import com.example.feature.recent.RecentFilesViewModel
 import com.example.feature.search.SearchScreen
@@ -76,11 +79,31 @@ fun NovaAppShell(
   val navController = rememberNavController()
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
+  val permissionSnapshot by appContainer.storagePermissionManager.snapshot.collectAsStateWithLifecycle()
 
   LaunchedEffect(appContainer.errorHandler) {
     appContainer.errorHandler.errors.collect { error ->
       snackbarHostState.currentSnackbarData?.dismiss()
       snackbarHostState.showSnackbar(message = "${error.title}: ${error.message}")
+    }
+  }
+
+  LaunchedEffect(appContainer.storagePermissionManager) {
+    appContainer.storagePermissionManager.events.collect { event ->
+      when (event) {
+        StoragePermissionEvent.Granted -> {
+          appContainer.storageFoundationRepository.refresh()
+          appContainer.categoryMediaRepository.markDirtyAndScheduleRefresh()
+          snackbarHostState.currentSnackbarData?.dismiss()
+          snackbarHostState.showSnackbar("Full storage access granted")
+        }
+        StoragePermissionEvent.Revoked -> {
+          appContainer.storageFoundationRepository.refresh()
+          appContainer.categoryMediaRepository.markDirtyAndScheduleRefresh()
+          snackbarHostState.currentSnackbarData?.dismiss()
+          snackbarHostState.showSnackbar("Full storage access was revoked in Settings")
+        }
+      }
     }
   }
 
@@ -123,6 +146,7 @@ fun NovaAppShell(
       NovaRoute.Storage,
       NovaRoute.Favorites,
       NovaRoute.RecentFiles,
+      NovaRoute.PermissionOnboarding,
       is NovaRoute.Viewer,
       is NovaRoute.CategoryDetail,
       is NovaRoute.ArchiveBrowser -> {
@@ -134,42 +158,53 @@ fun NovaAppShell(
   }
 
   NovaAtmosphereBackground(modifier = modifier) {
-    NovaAdaptiveLayoutBox { widthClass ->
-      val useRail = widthClass != NovaWindowWidthClass.COMPACT
-      val showNavigationChrome = currentTopLevel != null
+    if (permissionSnapshot.shouldShowOnboarding) {
+      StoragePermissionScreen(
+        snapshot = permissionSnapshot,
+        permissionManager = appContainer.storagePermissionManager,
+        showBackButton = false,
+        onNavigateBack = {},
+        onContinueLimited = { appContainer.storagePermissionManager.dismissOnboarding() },
+      )
+    } else {
+      NovaAdaptiveLayoutBox { widthClass ->
+        val useRail = widthClass != NovaWindowWidthClass.COMPACT
+        val showNavigationChrome = currentTopLevel != null
 
-      Scaffold(
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        bottomBar = {
-          if (!useRail && showNavigationChrome) {
-            NovaBottomNavigationBar(
-              currentDestination = currentTopLevel,
-              onSelectDestination = navigateTopLevel,
-            )
-          }
-        },
-      ) { innerPadding ->
-        Row(
-          modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding),
-        ) {
-          if (useRail && showNavigationChrome) {
-            NovaNavigationRail(
-              currentDestination = currentTopLevel,
-              onSelectDestination = navigateTopLevel,
-            )
-          }
+        Scaffold(
+          containerColor = Color.Transparent,
+          contentWindowInsets = WindowInsets(0, 0, 0, 0),
+          snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+          bottomBar = {
+            if (!useRail && showNavigationChrome) {
+              NovaBottomNavigationBar(
+                currentDestination = currentTopLevel,
+                onSelectDestination = navigateTopLevel,
+              )
+            }
+          },
+        ) { innerPadding ->
+          Row(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(innerPadding),
+          ) {
+            if (useRail && showNavigationChrome) {
+              NovaNavigationRail(
+                currentDestination = currentTopLevel,
+                onSelectDestination = navigateTopLevel,
+              )
+            }
 
-          Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-            NovaNavHost(
-              navController = navController,
-              appContainer = appContainer,
-              onNavigateToRoute = navigateToRoute,
-              onShowMessage = showMessage,
-            )
+            Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+              NovaNavHost(
+                navController = navController,
+                appContainer = appContainer,
+                permissionSnapshot = permissionSnapshot,
+                onNavigateToRoute = navigateToRoute,
+                onShowMessage = showMessage,
+              )
+            }
           }
         }
       }
@@ -181,6 +216,7 @@ fun NovaAppShell(
 private fun NovaNavHost(
   navController: NavHostController,
   appContainer: AppContainer,
+  permissionSnapshot: StoragePermissionSnapshot,
   onNavigateToRoute: (NovaRoute) -> Unit,
   onShowMessage: (String) -> Unit,
 ) {
@@ -221,6 +257,7 @@ private fun NovaNavHost(
           HomeViewModel(
             storageRepository = appContainer.storageFoundationRepository,
             themePreferencesRepository = appContainer.themePreferencesRepository,
+            categoryMediaRepository = appContainer.categoryMediaRepository,
             viewerManager = appContainer.viewerManager,
           )
         },
@@ -230,6 +267,26 @@ private fun NovaNavHost(
         uiState = state,
         onNavigate = onNavigateToRoute,
         onRefreshStorage = vm::refreshStorage,
+        onRequestFullStorageAccess = { onNavigateToRoute(NovaRoute.PermissionOnboarding) },
+        onOpenInternalStorage = {
+          val primary = appContainer.storageFoundationRepository.getPrimarySharedStorageLocation()
+          if (primary != null) {
+            appContainer.requestExplorerNavigation(listOf(BrowseLocation.Root, primary))
+          } else {
+            appContainer.requestExplorerNavigation(listOf(BrowseLocation.Root))
+          }
+          onNavigateToRoute(NovaRoute.Explorer)
+        },
+        onOpenDownloads = {
+          val primary = appContainer.storageFoundationRepository.getPrimarySharedStorageLocation()
+          val downloads = appContainer.storageFoundationRepository.getDownloadsLocation()
+          if (primary != null && downloads != null) {
+            appContainer.requestExplorerNavigation(listOf(BrowseLocation.Root, primary, downloads))
+          } else {
+            appContainer.requestExplorerNavigation(listOf(BrowseLocation.Root))
+          }
+          onNavigateToRoute(NovaRoute.Explorer)
+        },
         onOpenRecentFile = { entry ->
           openEntryOrArchive(entry, state.recentFiles, null)
         },
@@ -269,6 +326,8 @@ private fun NovaNavHost(
         onReleaseTree = vm::onReleaseTree,
         onOpenTree = vm::openSafTree,
         onOpenLocalWorkspace = vm::openLocalWorkspace,
+        onOpenLocalFolder = vm::openLocalLocation,
+        onRequestFullStorageAccess = { onNavigateToRoute(NovaRoute.PermissionOnboarding) },
         onOpenFolder = vm::openFolder,
         onOpenFile = { entry ->
           openEntryOrArchive(entry, state.entries, state.currentLocation)
@@ -394,14 +453,30 @@ private fun NovaNavHost(
     composable<NovaRoute.Storage> {
       val vm: StorageViewModel = viewModel(
         factory = NovaViewModelFactory {
-          StorageViewModel(appContainer.storageFoundationRepository)
+          StorageViewModel(
+            storageRepository = appContainer.storageFoundationRepository,
+            analyzerRepository = appContainer.storageAnalyzerRepository,
+            categoryRepository = appContainer.categoryMediaRepository,
+            errorHandler = appContainer.errorHandler,
+          )
         },
       )
       val state by vm.uiState.collectAsStateWithLifecycle()
       StorageScreen(
         uiState = state,
-        onRefresh = vm::refresh,
+        viewModel = vm,
         onNavigateBack = { navController.popBackStack() },
+        onOpenEntry = { entry, peers ->
+          openEntryOrArchive(entry, peers, null)
+        },
+        onOpenCategory = { category ->
+          onNavigateToRoute(NovaRoute.CategoryDetail(category.name))
+        },
+        onShareEntries = { entries ->
+          FileLauncher.shareEntries(context, entries, appContainer.errorHandler)
+        },
+        onRequestFullStorageAccess = { onNavigateToRoute(NovaRoute.PermissionOnboarding) },
+        onShowMessage = onShowMessage,
       )
     }
 
@@ -450,6 +525,7 @@ private fun NovaNavHost(
       val settings by vm.themeSettings.collectAsStateWithLifecycle()
       SettingsScreen(
         themeSettings = settings,
+        permissionSnapshot = permissionSnapshot,
         onSelectThemeMode = vm::setThemeMode,
         onSelectAccentPreset = vm::setAccentPreset,
         onToggleReducedTransparency = vm::setReducedTransparency,
@@ -459,6 +535,20 @@ private fun NovaNavHost(
         onToggleShowExtensions = vm::setShowFileExtensions,
         onToggleShowHiddenFiles = vm::setShowHiddenFiles,
         onOpenStorageSettings = { onNavigateToRoute(NovaRoute.Storage) },
+        onOpenPermissionSettings = { onNavigateToRoute(NovaRoute.PermissionOnboarding) },
+      )
+    }
+
+    composable<NovaRoute.PermissionOnboarding> {
+      StoragePermissionScreen(
+        snapshot = permissionSnapshot,
+        permissionManager = appContainer.storagePermissionManager,
+        showBackButton = true,
+        onNavigateBack = { navController.popBackStack() },
+        onContinueLimited = {
+          appContainer.storagePermissionManager.dismissOnboarding()
+          navController.popBackStack()
+        },
       )
     }
 

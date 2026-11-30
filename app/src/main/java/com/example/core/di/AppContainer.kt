@@ -1,6 +1,7 @@
 package com.example.core.di
 
 import android.content.Context
+import com.example.core.analyzer.StorageAnalyzerRepository
 import com.example.core.archive.ArchiveEngine
 import com.example.core.archive.ArchiveSessionCoordinator
 import com.example.core.categories.CategoryMediaRepository
@@ -16,6 +17,7 @@ import com.example.core.storage.LocalPermittedStorageManager
 import com.example.core.storage.SafTreeAccessManager
 import com.example.core.storage.StorageCapabilityInspector
 import com.example.core.storage.StorageFoundationRepository
+import com.example.core.storage.StoragePermissionManager
 import com.example.core.theme.DataStoreThemePreferencesRepository
 import com.example.core.theme.ThemePreferencesRepository
 import com.example.core.viewer.PlaybackPositionRepository
@@ -28,11 +30,13 @@ interface AppContainer {
   val appContext: Context
   val dispatchers: DispatcherProvider
   val errorHandler: ErrorHandler
+  val storagePermissionManager: StoragePermissionManager
   val themePreferencesRepository: ThemePreferencesRepository
   val storageFoundationRepository: StorageFoundationRepository
   val viewerManager: ViewerManager
   val playbackPositionRepository: PlaybackPositionRepository
   val categoryMediaRepository: CategoryMediaRepository
+  val storageAnalyzerRepository: StorageAnalyzerRepository
   val archiveEngine: ArchiveEngine
   val archiveSessionCoordinator: ArchiveSessionCoordinator
   val pendingExplorerBreadcrumbs: StateFlow<List<BrowseLocation>?>
@@ -51,6 +55,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
     DefaultErrorHandler()
   }
 
+  override val storagePermissionManager: StoragePermissionManager by lazy {
+    StoragePermissionManager(appContext)
+  }
+
   override val themePreferencesRepository: ThemePreferencesRepository by lazy {
     DataStoreThemePreferencesRepository(
       context = appContext,
@@ -60,7 +68,10 @@ class DefaultAppContainer(context: Context) : AppContainer {
   }
 
   private val storageInspector: StorageCapabilityInspector by lazy {
-    AndroidStorageCapabilityInspector(appContext)
+    AndroidStorageCapabilityInspector(
+      context = appContext,
+      permissionManager = storagePermissionManager,
+    )
   }
 
   private val safTreeAccessManager: SafTreeAccessManager by lazy {
@@ -85,6 +96,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
       inspector = storageInspector,
       safManager = safTreeAccessManager,
       localManager = localPermittedStorageManager,
+      permissionManager = storagePermissionManager,
       fileOperationEngine = fileOperationEngine,
       dispatchers = dispatchers,
       errorHandler = errorHandler,
@@ -108,6 +120,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
       storageRepository = storageFoundationRepository,
       safManager = safTreeAccessManager,
       localManager = localPermittedStorageManager,
+      permissionManager = storagePermissionManager,
       themePreferencesRepository = themePreferencesRepository,
       viewerManager = viewerManager,
       dispatchers = dispatchers,
@@ -125,6 +138,20 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
   override val archiveSessionCoordinator: ArchiveSessionCoordinator by lazy {
     ArchiveSessionCoordinator()
+  }
+
+  override val storageAnalyzerRepository: StorageAnalyzerRepository by lazy {
+    StorageAnalyzerRepository(
+      context = appContext,
+      storageRepository = storageFoundationRepository,
+      categoryRepository = categoryMediaRepository,
+      safManager = safTreeAccessManager,
+      localManager = localPermittedStorageManager,
+      permissionManager = storagePermissionManager,
+      themePreferencesRepository = themePreferencesRepository,
+      viewerManager = viewerManager,
+      dispatchers = dispatchers,
+    )
   }
 
   private val _pendingExplorerBreadcrumbs = MutableStateFlow<List<BrowseLocation>?>(null)

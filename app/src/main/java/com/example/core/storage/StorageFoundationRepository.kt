@@ -1,25 +1,34 @@
 package com.example.core.storage
 
 import android.net.Uri
+import android.os.Environment
 import com.example.core.dispatchers.DispatcherProvider
 import com.example.core.error.ErrorHandler
 import com.example.core.error.NovaError
 import com.example.core.result.NovaResult
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 interface StorageFoundationRepository {
   val volumes: StateFlow<NovaResult<List<StorageVolumeSummary>>>
   val persistedTrees: StateFlow<List<PersistedSafTree>>
+  val sharedStorageRoots: StateFlow<List<BrowseLocation.LocalFolder>>
+  val permissionSnapshot: StateFlow<StoragePermissionSnapshot>
   val capabilitySnapshot: Flow<StorageCapabilitySnapshot>
   val fileOperationEngine: FileOperationEngine
 
   fun getLocalWorkspaceLocation(): BrowseLocation.LocalFolder
+  fun getPrimarySharedStorageLocation(): BrowseLocation.LocalFolder?
+  fun getDownloadsLocation(): BrowseLocation.LocalFolder?
+  fun getQuickSharedFolders(): List<BrowseLocation.LocalFolder>
   suspend fun refresh(): NovaResult<List<StorageVolumeSummary>>
   suspend fun registerSafTree(uri: Uri): NovaResult<PersistedSafTree>
   suspend fun releaseSafTree(uri: Uri): NovaResult<Unit>
@@ -31,10 +40,13 @@ class DefaultStorageFoundationRepository(
   private val inspector: StorageCapabilityInspector,
   private val safManager: SafTreeAccessManager,
   private val localManager: LocalPermittedStorageManager,
+  private val permissionManager: StoragePermissionManager,
   override val fileOperationEngine: FileOperationEngine,
   private val dispatchers: DispatcherProvider,
   private val errorHandler: ErrorHandler,
 ) : StorageFoundationRepository {
+
+  private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
 
   private val _volumes = MutableStateFlow<NovaResult<List<StorageVolumeSummary>>>(NovaResult.Loading)
   override val volumes: StateFlow<NovaResult<List<StorageVolumeSummary>>> = _volumes.asStateFlow()
@@ -42,8 +54,13 @@ class DefaultStorageFoundationRepository(
   private val _persistedTrees = MutableStateFlow<List<PersistedSafTree>>(emptyList())
   override val persistedTrees: StateFlow<List<PersistedSafTree>> = _persistedTrees.asStateFlow()
 
+  private val _sharedStorageRoots = MutableStateFlow<List<BrowseLocation.LocalFolder>>(emptyList())
+  override val sharedStorageRoots: StateFlow<List<BrowseLocation.LocalFolder>> = _sharedStorageRoots.asStateFlow()
+
+  override val permissionSnapshot: StateFlow<StoragePermissionSnapshot> = permissionManager.snapshot
+
   override val capabilitySnapshot: Flow<StorageCapabilitySnapshot> =
-    combine(_volumes, _persistedTrees) { volumeResult, trees ->
+    combine(_volumes, _persistedTrees, permissionManager.snapshot) { volumeResult, trees, _ ->
       val removableCount =
         (volumeResult as? NovaResult.Success)?.data?.count { it.isRemovable && it.isMounted } ?: 0
       inspector.inspectPlatformCapabilities(
@@ -51,6 +68,14 @@ class DefaultStorageFoundationRepository(
         removableCount = removableCount,
       )
     }
+
+  init {
+    scope.launch {
+      permissionManager.events.collect {
+        refresh()
+      }
+    }
+  }
 
   override fun getLocalWorkspaceLocation(): BrowseLocation.LocalFolder {
     val root = localManager.getWorkspaceRoot()
@@ -61,12 +86,65 @@ class DefaultStorageFoundationRepository(
     )
   }
 
+  override fun getPrimarySharedStorageLocation(): BrowseLocation.LocalFolder? {
+    if (!permissionManager.hasLiveFullStorageAccess()) return null
+    val root = localManager.getPrimarySharedStorageRoot() ?: return null
+    return BrowseLocation.LocalFolder(
+      path = root.absolutePath,
+      rootPath = root.absolutePath,
+      title = "Internal Shared Storage",
+    )
+  }
+
+  override fun getDownloadsLocation(): BrowseLocation.LocalFolder? {
+    val primary = getPrimarySharedStorageLocation() ?: return null
+    val downloads = localManager.getCommonSharedFolder(Environment.DIRECTORY_DOWNLOADS) ?: return null
+    return BrowseLocation.LocalFolder(
+      path = downloads.absolutePath,
+      rootPath = primary.rootPath,
+      title = "Downloads",
+    )
+  }
+
+  override fun getQuickSharedFolders(): List<BrowseLocation.LocalFolder> {
+    val primary = getPrimarySharedStorageLocation() ?: return emptyList()
+    val candidates = listOf(
+      Environment.DIRECTORY_DOWNLOADS to "Downloads",
+      Environment.DIRECTORY_DOCUMENTS to "Documents",
+      Environment.DIRECTORY_DCIM to "DCIM",
+      Environment.DIRECTORY_PICTURES to "Pictures",
+      Environment.DIRECTORY_MUSIC to "Music",
+      Environment.DIRECTORY_MOVIES to "Movies",
+    )
+    return candidates.mapNotNull { (dirName, label) ->
+      val folder = localManager.getCommonSharedFolder(dirName) ?: return@mapNotNull null
+      BrowseLocation.LocalFolder(
+        path = folder.absolutePath,
+        rootPath = primary.rootPath,
+        title = label,
+      )
+    }
+  }
+
   override suspend fun refresh(): NovaResult<List<StorageVolumeSummary>> =
     withContext(dispatchers.io) {
       runCatching {
+        val permState = permissionManager.refreshPermissionState()
         val mounted = inspector.inspectMountedVolumes()
         val trees = safManager.getPersistedTrees()
+        val externalRoots = if (permState.isGranted) {
+          localManager.getAccessibleExternalStorageRoots().map { root ->
+            BrowseLocation.LocalFolder(
+              path = root.directory.absolutePath,
+              rootPath = root.directory.absolutePath,
+              title = root.title,
+            )
+          }
+        } else {
+          emptyList()
+        }
         _persistedTrees.value = trees
+        _sharedStorageRoots.value = externalRoots
         val result = NovaResult.Success(mounted)
         _volumes.value = result
         result

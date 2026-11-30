@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.GridView
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.storage.FileViewMode
 import com.example.core.storage.SortOrder
+import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.theme.AccentPreset
 import com.example.core.theme.ThemeMode
 import com.example.core.theme.ThemeSettings
@@ -64,6 +66,7 @@ import com.example.ui.theme.NovaTheme
 @Composable
 fun SettingsScreen(
   themeSettings: ThemeSettings,
+  permissionSnapshot: StoragePermissionSnapshot? = null,
   onSelectThemeMode: (ThemeMode) -> Unit,
   onSelectAccentPreset: (AccentPreset) -> Unit,
   onToggleReducedTransparency: (Boolean) -> Unit,
@@ -73,6 +76,7 @@ fun SettingsScreen(
   onToggleShowExtensions: (Boolean) -> Unit,
   onToggleShowHiddenFiles: (Boolean) -> Unit,
   onOpenStorageSettings: () -> Unit,
+  onOpenPermissionSettings: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   var showThemeMenu by remember { mutableStateOf(false) }
@@ -281,6 +285,17 @@ fun SettingsScreen(
 
         // Section 3: Storage & About NOVA Files
         SettingsSection(title = stringResource(R.string.settings_section_storage)) {
+          SettingsActionRow(
+            icon = Icons.Filled.AdminPanelSettings,
+            title = "Full Storage Access",
+            subtitle = "Manage All files access & shared-storage permissions",
+            valueText = permissionSnapshot?.state?.label ?: "Check Status",
+            onClick = onOpenPermissionSettings,
+            modifier = Modifier.testTag("settings_full_storage_access_row"),
+          )
+
+          SettingsDivider()
+
           SettingsActionRow(
             icon = Icons.Filled.Storage,
             title = stringResource(R.string.settings_storage_manage),
