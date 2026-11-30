@@ -1,0 +1,514 @@
+package com.example.navigation
+
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.example.core.archive.ArchiveFormatDetector
+import com.example.core.di.AppContainer
+import com.example.core.di.NovaViewModelFactory
+import com.example.core.storage.BrowseEntry
+import com.example.core.storage.BrowseLocation
+import com.example.core.storage.FileLauncher
+import com.example.core.storage.MediaCategory
+import com.example.core.ui.components.NovaAdaptiveLayoutBox
+import com.example.core.ui.components.NovaAtmosphereBackground
+import com.example.core.ui.components.NovaBottomNavigationBar
+import com.example.core.ui.components.NovaNavigationRail
+import com.example.core.ui.components.NovaWindowWidthClass
+import com.example.core.ui.components.TopLevelDestination
+import com.example.feature.archive.ArchiveBrowserScreen
+import com.example.feature.archive.ArchiveBrowserViewModel
+import com.example.feature.categories.CategoriesScreen
+import com.example.feature.categories.CategoriesViewModel
+import com.example.feature.categories.CategoryDetailScreen
+import com.example.feature.categories.CategoryDetailViewModel
+import com.example.feature.explorer.ExplorerScreen
+import com.example.feature.explorer.ExplorerViewModel
+import com.example.feature.favorites.FavoritesScreen
+import com.example.feature.favorites.FavoritesViewModel
+import com.example.feature.home.HomeScreen
+import com.example.feature.home.HomeViewModel
+import com.example.feature.recent.RecentFilesScreen
+import com.example.feature.recent.RecentFilesViewModel
+import com.example.feature.search.SearchScreen
+import com.example.feature.search.SearchViewModel
+import com.example.feature.settings.SettingsScreen
+import com.example.feature.settings.SettingsViewModel
+import com.example.feature.storage.StorageScreen
+import com.example.feature.storage.StorageViewModel
+import com.example.feature.viewer.ViewerHostScreen
+import com.example.feature.viewer.ViewerHostViewModel
+import kotlinx.coroutines.launch
+
+@Composable
+fun NovaAppShell(
+  appContainer: AppContainer,
+  modifier: Modifier = Modifier,
+) {
+  val navController = rememberNavController()
+  val snackbarHostState = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+
+  LaunchedEffect(appContainer.errorHandler) {
+    appContainer.errorHandler.errors.collect { error ->
+      snackbarHostState.currentSnackbarData?.dismiss()
+      snackbarHostState.showSnackbar(message = "${error.title}: ${error.message}")
+    }
+  }
+
+  val showMessage: (String) -> Unit = { message ->
+    scope.launch {
+      snackbarHostState.currentSnackbarData?.dismiss()
+      snackbarHostState.showSnackbar(message = message)
+    }
+  }
+
+  val navBackStackEntry by navController.currentBackStackEntryAsState()
+  val currentDestination = navBackStackEntry?.destination
+  val currentTopLevel =
+    TopLevelDestination.entries.firstOrNull { destination ->
+      when (destination) {
+        TopLevelDestination.HOME -> currentDestination?.hasRoute<NovaRoute.Home>() == true
+        TopLevelDestination.BROWSE -> currentDestination?.hasRoute<NovaRoute.Explorer>() == true
+        TopLevelDestination.CATEGORIES -> currentDestination?.hasRoute<NovaRoute.Categories>() == true
+        TopLevelDestination.SETTINGS -> currentDestination?.hasRoute<NovaRoute.Settings>() == true
+      }
+    }
+
+  val navigateTopLevel: (TopLevelDestination) -> Unit = { destination ->
+    navController.navigate(destination.route) {
+      popUpTo(navController.graph.findStartDestination().id) {
+        saveState = true
+      }
+      launchSingleTop = true
+      restoreState = true
+    }
+  }
+
+  val navigateToRoute: (NovaRoute) -> Unit = { route ->
+    when (route) {
+      NovaRoute.Home -> navigateTopLevel(TopLevelDestination.HOME)
+      NovaRoute.Explorer -> navigateTopLevel(TopLevelDestination.BROWSE)
+      NovaRoute.Categories -> navigateTopLevel(TopLevelDestination.CATEGORIES)
+      NovaRoute.Settings -> navigateTopLevel(TopLevelDestination.SETTINGS)
+      NovaRoute.Search,
+      NovaRoute.Storage,
+      NovaRoute.Favorites,
+      NovaRoute.RecentFiles,
+      is NovaRoute.Viewer,
+      is NovaRoute.CategoryDetail,
+      is NovaRoute.ArchiveBrowser -> {
+        navController.navigate(route) {
+          launchSingleTop = true
+        }
+      }
+    }
+  }
+
+  NovaAtmosphereBackground(modifier = modifier) {
+    NovaAdaptiveLayoutBox { widthClass ->
+      val useRail = widthClass != NovaWindowWidthClass.COMPACT
+      val showNavigationChrome = currentTopLevel != null
+
+      Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+          if (!useRail && showNavigationChrome) {
+            NovaBottomNavigationBar(
+              currentDestination = currentTopLevel,
+              onSelectDestination = navigateTopLevel,
+            )
+          }
+        },
+      ) { innerPadding ->
+        Row(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding),
+        ) {
+          if (useRail && showNavigationChrome) {
+            NovaNavigationRail(
+              currentDestination = currentTopLevel,
+              onSelectDestination = navigateTopLevel,
+            )
+          }
+
+          Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+            NovaNavHost(
+              navController = navController,
+              appContainer = appContainer,
+              onNavigateToRoute = navigateToRoute,
+              onShowMessage = showMessage,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun NovaNavHost(
+  navController: NavHostController,
+  appContainer: AppContainer,
+  onNavigateToRoute: (NovaRoute) -> Unit,
+  onShowMessage: (String) -> Unit,
+) {
+  val context = LocalContext.current
+
+  val openEntryOrArchive: (BrowseEntry, List<BrowseEntry>, BrowseLocation?) -> Unit = { entry, peers, location ->
+    if (ArchiveFormatDetector.isKnownArchive(entry)) {
+      appContainer.archiveSessionCoordinator.openArchive(entry)
+      onNavigateToRoute(NovaRoute.ArchiveBrowser(entry.uri.toString()))
+    } else {
+      appContainer.viewerManager.prepareViewer(entry, peers, location)
+      onNavigateToRoute(NovaRoute.Viewer(entry.uri.toString()))
+    }
+  }
+
+  NavHost(
+    navController = navController,
+    startDestination = NovaRoute.Home,
+    enterTransition = {
+      fadeIn(animationSpec = tween(200)) +
+        slideInHorizontally(animationSpec = tween(220)) { it / 18 }
+    },
+    exitTransition = {
+      fadeOut(animationSpec = tween(160))
+    },
+    popEnterTransition = {
+      fadeIn(animationSpec = tween(200)) +
+        slideInHorizontally(animationSpec = tween(220)) { -it / 18 }
+    },
+    popExitTransition = {
+      fadeOut(animationSpec = tween(160)) +
+        slideOutHorizontally(animationSpec = tween(180)) { it / 18 }
+    },
+  ) {
+    composable<NovaRoute.Home> {
+      val vm: HomeViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          HomeViewModel(
+            storageRepository = appContainer.storageFoundationRepository,
+            themePreferencesRepository = appContainer.themePreferencesRepository,
+            viewerManager = appContainer.viewerManager,
+          )
+        },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      HomeScreen(
+        uiState = state,
+        onNavigate = onNavigateToRoute,
+        onRefreshStorage = vm::refreshStorage,
+        onOpenRecentFile = { entry ->
+          openEntryOrArchive(entry, state.recentFiles, null)
+        },
+        onShareRecentFile = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
+        onShowMessage = onShowMessage,
+      )
+    }
+
+    composable<NovaRoute.Explorer> {
+      val vm: ExplorerViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          ExplorerViewModel(
+            storageRepository = appContainer.storageFoundationRepository,
+            themePreferencesRepository = appContainer.themePreferencesRepository,
+            errorHandler = appContainer.errorHandler,
+            viewerManager = appContainer.viewerManager,
+            archiveEngine = appContainer.archiveEngine,
+            archiveSessionCoordinator = appContainer.archiveSessionCoordinator,
+            categoryMediaRepository = appContainer.categoryMediaRepository,
+          )
+        },
+      )
+      LaunchedEffect(vm) {
+        vm.messages.collect { msg -> onShowMessage(msg) }
+      }
+      val pendingCrumbs by appContainer.pendingExplorerBreadcrumbs.collectAsStateWithLifecycle()
+      LaunchedEffect(pendingCrumbs) {
+        pendingCrumbs?.let { crumbs ->
+          vm.openBreadcrumbs(crumbs)
+          appContainer.consumeExplorerNavigation()
+        }
+      }
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      ExplorerScreen(
+        uiState = state,
+        onSafTreeSelected = vm::onSafTreeSelected,
+        onReleaseTree = vm::onReleaseTree,
+        onOpenTree = vm::openSafTree,
+        onOpenLocalWorkspace = vm::openLocalWorkspace,
+        onOpenFolder = vm::openFolder,
+        onOpenFile = { entry ->
+          openEntryOrArchive(entry, state.entries, state.currentLocation)
+        },
+        onBreadcrumbClick = vm::navigateToBreadcrumb,
+        onNavigateUp = vm::handleBack,
+        onRefresh = vm::refreshCurrentLocation,
+        onSetViewMode = vm::setViewMode,
+        onSetSortOrder = vm::setSortOrder,
+        onToggleFoldersFirst = vm::setFoldersFirst,
+        onToggleHiddenFiles = vm::setShowHiddenFiles,
+        onToggleSelection = vm::toggleSelection,
+        onEnterSelectionWith = vm::enterSelectionWith,
+        onSelectAll = vm::selectAll,
+        onClearSelection = vm::clearSelection,
+        onOpenFolderSearch = vm::openFolderSearch,
+        onCloseFolderSearch = vm::closeFolderSearch,
+        onFolderSearchQueryChange = vm::onFolderSearchQueryChange,
+        onOpenGlobalSearch = { onNavigateToRoute(NovaRoute.Search) },
+        onShowCreateFolder = vm::showCreateFolderDialog,
+        onCreateFolder = vm::createFolder,
+        onShowRename = vm::showRenameDialog,
+        onRenameEntry = vm::renameEntry,
+        onShowDelete = vm::showDeleteDialog,
+        onConfirmDelete = vm::confirmDelete,
+        onStageClipboard = vm::stageClipboard,
+        onClearClipboard = vm::clearClipboard,
+        onExecutePaste = vm::executePaste,
+        onCancelOperation = vm::cancelActiveOperation,
+        onShareEntries = { entries -> FileLauncher.shareEntries(context, entries, appContainer.errorHandler) },
+        onShowProperties = vm::showProperties,
+        onShowCreateArchive = vm::showCreateArchiveDialog,
+        onCreateZipArchive = vm::createZipArchive,
+        onDismissDialog = vm::dismissDialog,
+      )
+    }
+
+    composable<NovaRoute.Categories> {
+      val vm: CategoriesViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          CategoriesViewModel(appContainer.categoryMediaRepository)
+        },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      CategoriesScreen(
+        uiState = state,
+        onOpenCategory = { category ->
+          onNavigateToRoute(NovaRoute.CategoryDetail(category.name))
+        },
+        onOpenStorageAnalysis = { onNavigateToRoute(NovaRoute.Storage) },
+        onOpenSearch = { onNavigateToRoute(NovaRoute.Search) },
+        onRefresh = vm::refresh,
+      )
+    }
+
+    composable<NovaRoute.CategoryDetail> { backStackEntry ->
+      val route = backStackEntry.toRoute<NovaRoute.CategoryDetail>()
+      val category = MediaCategory.entries.firstOrNull { it.name == route.categoryKey } ?: MediaCategory.IMAGES
+      val vm: CategoryDetailViewModel = viewModel(
+        key = "category_${category.name}",
+        factory = NovaViewModelFactory {
+          CategoryDetailViewModel(
+            category = category,
+            categoryRepository = appContainer.categoryMediaRepository,
+            storageRepository = appContainer.storageFoundationRepository,
+            themePreferencesRepository = appContainer.themePreferencesRepository,
+            errorHandler = appContainer.errorHandler,
+          )
+        },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      CategoryDetailScreen(
+        uiState = state,
+        viewModel = vm,
+        onNavigateBack = { navController.popBackStack() },
+        onOpenViewer = { entry, peers ->
+          appContainer.viewerManager.prepareViewer(entry, peers, null)
+          onNavigateToRoute(NovaRoute.Viewer(entry.uri.toString()))
+        },
+        onOpenArchive = { entry ->
+          appContainer.archiveSessionCoordinator.openArchive(entry)
+          onNavigateToRoute(NovaRoute.ArchiveBrowser(entry.uri.toString()))
+        },
+        onOpenExternal = { entry -> FileLauncher.openFile(context, entry, appContainer.errorHandler) },
+        onInstallApk = { entry -> FileLauncher.installApk(context, entry, appContainer.errorHandler) },
+        onShareEntries = { entries -> FileLauncher.shareEntries(context, entries, appContainer.errorHandler) },
+        onNavigateToLocation = { crumbs ->
+          appContainer.requestExplorerNavigation(crumbs)
+          onNavigateToRoute(NovaRoute.Explorer)
+        },
+        onShowMessage = onShowMessage,
+      )
+    }
+
+    composable<NovaRoute.Search> {
+      val vm: SearchViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          SearchViewModel(
+            storageRepository = appContainer.storageFoundationRepository,
+            categoryRepository = appContainer.categoryMediaRepository,
+            themePreferencesRepository = appContainer.themePreferencesRepository,
+          )
+        },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      SearchScreen(
+        uiState = state,
+        onQueryChange = vm::onQueryChange,
+        onFilterChange = vm::onFilterChange,
+        onDateFilterChange = vm::onDateFilterChange,
+        onToggleMinSize = vm::onToggleMinSize,
+        onOpenEntry = { entry ->
+          openEntryOrArchive(entry, state.results, null)
+        },
+        onShareEntry = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
+        onInspectProperties = vm::openProperties,
+        onDismissProperties = vm::dismissProperties,
+        onNavigateBack = { navController.popBackStack() },
+        onShowMessage = onShowMessage,
+      )
+    }
+
+    composable<NovaRoute.Storage> {
+      val vm: StorageViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          StorageViewModel(appContainer.storageFoundationRepository)
+        },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      StorageScreen(
+        uiState = state,
+        onRefresh = vm::refresh,
+        onNavigateBack = { navController.popBackStack() },
+      )
+    }
+
+    composable<NovaRoute.Favorites> {
+      val vm: FavoritesViewModel = viewModel(
+        factory = NovaViewModelFactory { FavoritesViewModel() },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      FavoritesScreen(
+        uiState = state,
+        onNavigateBack = { navController.popBackStack() },
+      )
+    }
+
+    composable<NovaRoute.RecentFiles> {
+      val vm: RecentFilesViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          RecentFilesViewModel(
+            categoryRepository = appContainer.categoryMediaRepository,
+            storageRepository = appContainer.storageFoundationRepository,
+            themePreferencesRepository = appContainer.themePreferencesRepository,
+          )
+        },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      RecentFilesScreen(
+        uiState = state,
+        onNavigateBack = { navController.popBackStack() },
+        onRefresh = vm::refresh,
+        onOpenEntry = { entry, peers ->
+          openEntryOrArchive(entry, peers, null)
+        },
+        onShareEntry = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
+        onInspectProperties = vm::inspectProperties,
+        onDismissProperties = vm::dismissProperties,
+        onShowMessage = onShowMessage,
+      )
+    }
+
+    composable<NovaRoute.Settings> {
+      val vm: SettingsViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          SettingsViewModel(appContainer.themePreferencesRepository)
+        },
+      )
+      val settings by vm.themeSettings.collectAsStateWithLifecycle()
+      SettingsScreen(
+        themeSettings = settings,
+        onSelectThemeMode = vm::setThemeMode,
+        onSelectAccentPreset = vm::setAccentPreset,
+        onToggleReducedTransparency = vm::setReducedTransparency,
+        onSelectDefaultViewMode = vm::setDefaultViewMode,
+        onSelectSortOrder = vm::setDefaultSortOrder,
+        onToggleFoldersFirst = vm::setFoldersFirst,
+        onToggleShowExtensions = vm::setShowFileExtensions,
+        onToggleShowHiddenFiles = vm::setShowHiddenFiles,
+        onOpenStorageSettings = { onNavigateToRoute(NovaRoute.Storage) },
+      )
+    }
+
+    composable<NovaRoute.Viewer> {
+      val hostVm: ViewerHostViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          ViewerHostViewModel(
+            viewerManager = appContainer.viewerManager,
+            storageRepository = appContainer.storageFoundationRepository,
+            errorHandler = appContainer.errorHandler,
+          )
+        },
+      )
+      ViewerHostScreen(
+        appContainer = appContainer,
+        hostViewModel = hostVm,
+        onNavigateBack = { navController.popBackStack() },
+        onOpenExternal = { entry -> FileLauncher.openFile(context, entry, appContainer.errorHandler) },
+        onShare = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
+        onShowMessage = onShowMessage,
+      )
+    }
+
+    composable<NovaRoute.ArchiveBrowser> { backStackEntry ->
+      val route = backStackEntry.toRoute<NovaRoute.ArchiveBrowser>()
+      val vm: ArchiveBrowserViewModel = viewModel(
+        key = "archive_${route.uriString}",
+        factory = NovaViewModelFactory {
+          ArchiveBrowserViewModel(
+            archiveEngine = appContainer.archiveEngine,
+            archiveSessionCoordinator = appContainer.archiveSessionCoordinator,
+            storageRepository = appContainer.storageFoundationRepository,
+            viewerManager = appContainer.viewerManager,
+            categoryMediaRepository = appContainer.categoryMediaRepository,
+            errorHandler = appContainer.errorHandler,
+          )
+        },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      ArchiveBrowserScreen(
+        uiState = state,
+        viewModel = vm,
+        onNavigateBack = { navController.popBackStack() },
+        onOpenViewer = { previewUri ->
+          onNavigateToRoute(NovaRoute.Viewer(previewUri))
+        },
+        onOpenExternal = { entry -> FileLauncher.openFile(context, entry, appContainer.errorHandler) },
+        onShareEntry = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
+        onShowMessage = onShowMessage,
+      )
+    }
+  }
+}

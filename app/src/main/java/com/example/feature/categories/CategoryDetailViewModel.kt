@@ -1,0 +1,437 @@
+package com.example.feature.categories
+
+import android.content.IntentSender
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.core.categories.ApkMetadata
+import com.example.core.categories.ArchiveFormatInfo
+import com.example.core.categories.AudioGroup
+import com.example.core.categories.AudioTab
+import com.example.core.categories.CategoryCatalogHelper
+import com.example.core.categories.CategoryItem
+import com.example.core.categories.CategoryMediaRepository
+import com.example.core.categories.CategorySortOption
+import com.example.core.categories.DateRangeFilter
+import com.example.core.categories.DocumentExtensionFilter
+import com.example.core.categories.SizeThresholdPreset
+import com.example.core.error.ErrorHandler
+import com.example.core.result.NovaResult
+import com.example.core.storage.BrowseEntry
+import com.example.core.storage.BrowseLocation
+import com.example.core.storage.FilePropertiesInfo
+import com.example.core.storage.FileViewMode
+import com.example.core.storage.MediaCategory
+import com.example.core.storage.StorageFoundationRepository
+import com.example.core.theme.ThemePreferencesRepository
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed interface CategoryDialogState {
+  data class ConfirmDelete(val entries: List<BrowseEntry>) : CategoryDialogState
+  data class Properties(val info: FilePropertiesInfo) : CategoryDialogState
+  data class ApkDetails(val item: CategoryItem, val metadata: ApkMetadata) : CategoryDialogState
+  data class ArchiveDetails(val item: CategoryItem, val info: ArchiveFormatInfo) : CategoryDialogState
+}
+
+data class CategoryDetailUiState(
+  val category: MediaCategory,
+  val items: List<CategoryItem> = emptyList(),
+  val groupedImages: List<Pair<String, List<CategoryItem>>> = emptyList(),
+  val audioArtists: List<AudioGroup> = emptyList(),
+  val audioAlbums: List<AudioGroup> = emptyList(),
+  val selectedAudioGroupKey: String? = null,
+  val audioTab: AudioTab = AudioTab.SONGS,
+  val docFilter: DocumentExtensionFilter = DocumentExtensionFilter.ALL,
+  val sizeThreshold: SizeThresholdPreset = SizeThresholdPreset.MB_10,
+  val dateFilter: DateRangeFilter = DateRangeFilter.ALL,
+  val sortOption: CategorySortOption = CategorySortOption.DATE_DESC,
+  val viewMode: FileViewMode = FileViewMode.GRID,
+  val groupByDate: Boolean = true,
+  val searchQuery: String = "",
+  val showFileExtensions: Boolean = true,
+  val selectedUris: Set<Uri> = emptySet(),
+  val isScanning: Boolean = true,
+  val isDeleting: Boolean = false,
+  val activeDialog: CategoryDialogState? = null,
+) {
+  val isSelectionMode: Boolean get() = selectedUris.isNotEmpty()
+  val selectedItems: List<CategoryItem> get() = items.filter { it.entry.uri in selectedUris }
+  val allSelected: Boolean get() = items.isNotEmpty() && items.all { it.entry.uri in selectedUris }
+  val totalVisibleBytes: Long get() = items.sumOf { it.entry.sizeBytes.coerceAtLeast(0L) }
+}
+
+@OptIn(FlowPreview::class)
+class CategoryDetailViewModel(
+  private val category: MediaCategory,
+  private val categoryRepository: CategoryMediaRepository,
+  private val storageRepository: StorageFoundationRepository,
+  private val themePreferencesRepository: ThemePreferencesRepository,
+  private val errorHandler: ErrorHandler,
+) : ViewModel() {
+
+  private val searchQuery = MutableStateFlow("")
+  private val debouncedQuery = searchQuery.debounce(200)
+  private val dateFilter = MutableStateFlow(DateRangeFilter.ALL)
+  private val docFilter = MutableStateFlow(DocumentExtensionFilter.ALL)
+  private val sizeThreshold = MutableStateFlow(SizeThresholdPreset.MB_10)
+  private val audioTab = MutableStateFlow(AudioTab.SONGS)
+  private val selectedAudioGroupKey = MutableStateFlow<String?>(null)
+  private val sortOption = MutableStateFlow(
+    when (category) {
+      MediaCategory.LARGE_FILES -> CategorySortOption.SIZE_DESC
+      MediaCategory.RECENTLY_ADDED,
+      MediaCategory.IMAGES,
+      MediaCategory.VIDEO -> CategorySortOption.DATE_DESC
+      MediaCategory.AUDIO -> CategorySortOption.NAME_ASC
+      MediaCategory.DOCUMENTS,
+      MediaCategory.APK_FILES,
+      MediaCategory.ARCHIVES -> CategorySortOption.DATE_DESC
+    },
+  )
+  private val viewMode = MutableStateFlow(
+    when (category) {
+      MediaCategory.IMAGES, MediaCategory.VIDEO -> FileViewMode.GRID
+      else -> FileViewMode.LIST
+    },
+  )
+  private val groupByDate = MutableStateFlow(category == MediaCategory.IMAGES)
+  private val selectedUris = MutableStateFlow<Set<Uri>>(emptySet())
+  private val isDeleting = MutableStateFlow(false)
+  private val activeDialog = MutableStateFlow<CategoryDialogState?>(null)
+
+  private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+  val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+  private val _mediaStoreDeleteRequests = MutableSharedFlow<IntentSender>(extraBufferCapacity = 4)
+  val mediaStoreDeleteRequests: SharedFlow<IntentSender> = _mediaStoreDeleteRequests.asSharedFlow()
+
+  private val filterControlsFlow =
+    combine(
+      debouncedQuery,
+      dateFilter,
+      docFilter,
+      sizeThreshold,
+      sortOption,
+    ) { q, df, docF, threshold, sort ->
+      FilterControls(q, df, docF, threshold, sort)
+    }
+
+  private val presentationControlsFlow =
+    combine(
+      viewMode,
+      groupByDate,
+      audioTab,
+      selectedAudioGroupKey,
+      themePreferencesRepository.themeSettings,
+    ) { vm, grouped, tab, groupKey, settings ->
+      PresentationControls(vm, grouped, tab, groupKey, settings.showFileExtensions)
+    }
+
+  private val interactionFlow =
+    combine(
+      selectedUris,
+      isDeleting,
+      activeDialog,
+      searchQuery,
+    ) { selected, deleting, dialog, rawQuery ->
+      InteractionState(selected, deleting, dialog, rawQuery)
+    }
+
+  val uiState: StateFlow<CategoryDetailUiState> =
+    combine(
+      categoryRepository.snapshot,
+      categoryRepository.isScanning,
+      filterControlsFlow,
+      presentationControlsFlow,
+      interactionFlow,
+    ) { snapshot, scanning, filters, pres, interaction ->
+      val baseItems = snapshot.items.filter { item ->
+        CategoryCatalogHelper.matchesCategory(
+          item = item,
+          category = category,
+          largeThresholdBytes = filters.threshold.minBytes,
+        )
+      }.let { list ->
+        if (category == MediaCategory.DOCUMENTS) {
+          list.filter { CategoryCatalogHelper.matchesDocumentFilter(it.entry, filters.docFilter) }
+        } else {
+          list
+        }
+      }
+
+      val effectiveSort = if (category == MediaCategory.AUDIO && pres.audioTab == AudioTab.RECENTLY_ADDED) {
+        CategorySortOption.DATE_DESC
+      } else {
+        filters.sort
+      }
+
+      val filtered = CategoryCatalogHelper.filterAndSort(
+        items = baseItems,
+        query = filters.query,
+        dateFilter = filters.dateFilter,
+        minSizeBytes = if (category == MediaCategory.LARGE_FILES) filters.threshold.minBytes else null,
+        sortOption = effectiveSort,
+      ).let { result ->
+        if (category == MediaCategory.RECENTLY_ADDED) {
+          result.take(CategoryCatalogHelper.RECENT_FILES_LIMIT)
+        } else {
+          result
+        }
+      }
+
+      val groupedImages = if (category == MediaCategory.IMAGES && pres.groupByDate) {
+        CategoryCatalogHelper.groupByDateLabel(filtered)
+      } else {
+        emptyList()
+      }
+
+      val artists = if (category == MediaCategory.AUDIO) CategoryCatalogHelper.buildAudioArtists(filtered) else emptyList()
+      val albums = if (category == MediaCategory.AUDIO) CategoryCatalogHelper.buildAudioAlbums(filtered) else emptyList()
+
+      CategoryDetailUiState(
+        category = category,
+        items = filtered,
+        groupedImages = groupedImages,
+        audioArtists = artists,
+        audioAlbums = albums,
+        selectedAudioGroupKey = pres.selectedAudioGroupKey,
+        audioTab = pres.audioTab,
+        docFilter = filters.docFilter,
+        sizeThreshold = filters.threshold,
+        dateFilter = filters.dateFilter,
+        sortOption = effectiveSort,
+        viewMode = pres.viewMode,
+        groupByDate = pres.groupByDate,
+        searchQuery = interaction.rawQuery,
+        showFileExtensions = pres.showFileExtensions,
+        selectedUris = interaction.selectedUris,
+        isScanning = scanning,
+        isDeleting = interaction.isDeleting,
+        activeDialog = interaction.activeDialog,
+      )
+    }.stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(5_000),
+      initialValue = CategoryDetailUiState(
+        category = category,
+        sortOption = sortOption.value,
+        viewMode = viewMode.value,
+        groupByDate = groupByDate.value,
+      ),
+    )
+
+  init {
+    viewModelScope.launch {
+      categoryRepository.ensureLoaded(force = false)
+    }
+  }
+
+  fun refresh() {
+    viewModelScope.launch {
+      categoryRepository.refreshIfNeeded(force = true)
+    }
+  }
+
+  fun onSafTreeSelected(uri: Uri) {
+    viewModelScope.launch {
+      when (val res = storageRepository.registerSafTree(uri)) {
+        is NovaResult.Success -> {
+          _messages.tryEmit("Authorized \"${res.data.displayName}\"")
+          categoryRepository.refreshIfNeeded(force = true)
+        }
+        is NovaResult.Error -> errorHandler.report(res.error)
+        is NovaResult.Loading -> Unit
+      }
+    }
+  }
+
+  fun onSearchQueryChange(q: String) {
+    searchQuery.value = q
+  }
+
+  fun setDateFilter(filter: DateRangeFilter) {
+    dateFilter.value = filter
+  }
+
+  fun setDocFilter(filter: DocumentExtensionFilter) {
+    docFilter.value = filter
+  }
+
+  fun setSizeThreshold(preset: SizeThresholdPreset) {
+    sizeThreshold.value = preset
+  }
+
+  fun setSortOption(option: CategorySortOption) {
+    sortOption.value = option
+  }
+
+  fun setViewMode(mode: FileViewMode) {
+    viewModelScope.launch {
+      viewMode.value = mode
+    }
+  }
+
+  fun toggleGroupByDate() {
+    groupByDate.value = !groupByDate.value
+  }
+
+  fun setAudioTab(tab: AudioTab) {
+    audioTab.value = tab
+    selectedAudioGroupKey.value = null
+  }
+
+  fun selectAudioGroup(groupKey: String?) {
+    selectedAudioGroupKey.value = groupKey
+  }
+
+  fun toggleSelection(entry: BrowseEntry) {
+    val current = selectedUris.value
+    selectedUris.value = if (entry.uri in current) current - entry.uri else current + entry.uri
+  }
+
+  fun enterSelectionWith(entry: BrowseEntry) {
+    selectedUris.value = selectedUris.value + entry.uri
+  }
+
+  fun selectAll() {
+    selectedUris.value = uiState.value.items.map { it.entry.uri }.toSet()
+  }
+
+  fun clearSelection() {
+    selectedUris.value = emptySet()
+  }
+
+  fun requestDelete(entries: List<BrowseEntry>) {
+    if (entries.isNotEmpty()) {
+      activeDialog.value = CategoryDialogState.ConfirmDelete(entries)
+    }
+  }
+
+  fun confirmDelete(entries: List<BrowseEntry>) {
+    activeDialog.value = null
+    if (entries.isEmpty()) return
+
+    viewModelScope.launch {
+      isDeleting.value = true
+      try {
+        val mediaStoreUris = entries.filter { it.uri.authority == MediaStore.AUTHORITY }.map { it.uri }
+        val nonMediaEntries = entries.filter { it.uri.authority != MediaStore.AUTHORITY }
+
+        var deletedCount = 0
+        if (nonMediaEntries.isNotEmpty()) {
+          when (val result = storageRepository.fileOperationEngine.delete(nonMediaEntries) {}) {
+            is NovaResult.Success -> deletedCount += result.data
+            is NovaResult.Error -> errorHandler.report(result.error)
+            is NovaResult.Loading -> Unit
+          }
+        }
+
+        if (mediaStoreUris.isNotEmpty()) {
+          val mediaEntries = entries.filter { it.uri.authority == MediaStore.AUTHORITY }
+          when (val directRes = storageRepository.fileOperationEngine.delete(mediaEntries) {}) {
+            is NovaResult.Success -> deletedCount += directRes.data
+            is NovaResult.Error -> {
+              val sender = storageRepository.fileOperationEngine.createMediaStoreDeleteIntentSender(mediaStoreUris)
+              if (sender != null) {
+                _mediaStoreDeleteRequests.tryEmit(sender)
+              } else {
+                errorHandler.report(directRes.error)
+              }
+            }
+            is NovaResult.Loading -> Unit
+          }
+        }
+
+        if (deletedCount > 0) {
+          clearSelection()
+          _messages.tryEmit("Deleted $deletedCount file(s)")
+          categoryRepository.refreshIfNeeded(force = true)
+        }
+      } finally {
+        isDeleting.value = false
+      }
+    }
+  }
+
+  fun onMediaStoreDeleteCompleted(confirmed: Boolean) {
+    if (confirmed) {
+      clearSelection()
+      _messages.tryEmit("Deleted selected media")
+      viewModelScope.launch {
+        categoryRepository.refreshIfNeeded(force = true)
+      }
+    }
+  }
+
+  fun inspectProperties(entry: BrowseEntry) {
+    viewModelScope.launch {
+      val info = storageRepository.fileOperationEngine.inspectProperties(entry)
+      activeDialog.value = CategoryDialogState.Properties(info)
+    }
+  }
+
+  fun inspectApk(item: CategoryItem) {
+    viewModelScope.launch {
+      val metadata = categoryRepository.loadApkMetadata(item)
+      activeDialog.value = CategoryDialogState.ApkDetails(item, metadata)
+    }
+  }
+
+  fun inspectArchive(item: CategoryItem) {
+    activeDialog.value = CategoryDialogState.ArchiveDetails(
+      item = item,
+      info = CategoryCatalogHelper.recognizeArchive(item.entry),
+    )
+  }
+
+  fun dismissDialog() {
+    activeDialog.value = null
+  }
+
+  fun resolveParentBreadcrumbs(entry: BrowseEntry): List<BrowseLocation>? =
+    categoryRepository.resolveExplorerBreadcrumbs(entry)
+
+  suspend fun loadVideoThumbnail(uri: Uri): ImageBitmap? =
+    categoryRepository.loadVideoThumbnail(uri)
+
+  suspend fun loadAudioArtwork(item: CategoryItem): ImageBitmap? =
+    categoryRepository.loadAudioArtwork(item)
+
+  suspend fun loadApkMetadata(item: CategoryItem): ApkMetadata =
+    categoryRepository.loadApkMetadata(item)
+
+  private data class FilterControls(
+    val query: String,
+    val dateFilter: DateRangeFilter,
+    val docFilter: DocumentExtensionFilter,
+    val threshold: SizeThresholdPreset,
+    val sort: CategorySortOption,
+  )
+
+  private data class PresentationControls(
+    val viewMode: FileViewMode,
+    val groupByDate: Boolean,
+    val audioTab: AudioTab,
+    val selectedAudioGroupKey: String?,
+    val showFileExtensions: Boolean,
+  )
+
+  private data class InteractionState(
+    val selectedUris: Set<Uri>,
+    val isDeleting: Boolean,
+    val activeDialog: CategoryDialogState?,
+    val rawQuery: String,
+  )
+}

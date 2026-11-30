@@ -1,0 +1,153 @@
+<resources>
+    <string name="app_name">NOVA Files</string>
+    <string name="app_tagline">Manage your files effortlessly</string>
+
+    <!-- Navigation (4 Main Destinations) -->
+    <string name="nav_home">Home</string>
+    <string name="nav_browse">Browse</string>
+    <string name="nav_categories">Categories</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_storage">Storage</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_recent">Recent Files</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_open_search">Search files</string>
+    <string name="cd_open_settings">Open settings</string>
+    <string name="cd_cycle_theme">Switch theme mode</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_list_view">Switch to list view</string>
+    <string name="cd_grid_view">Switch to grid view</string>
+    <string name="cd_clear_search">Clear search query</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_storage_overview">Device Storage</string>
+    <string name="home_storage_unavailable">Storage telemetry unavailable</string>
+    <string name="home_storage_placeholder">Inspect device storage in Storage Settings</string>
+    <string name="home_quick_access">Quick Access</string>
+    <string name="home_recent_files">Recent Files</string>
+    <string name="home_favorites">Favorites</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_free_of_total">%1$s / %2$s</string>
+    <string name="home_available_label">%1$s available</string>
+    <string name="home_used_percent">%1$d%% used</string>
+    <string name="home_refresh">Refresh</string>
+    <string name="home_recent_empty_title">No recent files yet</string>
+    <string name="home_recent_empty_desc">Files inside your authorized folders and App Workspace will appear here.</string>
+    <string name="home_favorites_empty_title">Pin folders for instant access</string>
+    <string name="home_favorites_empty_desc">Authorized folders and bookmarks are ready to manage.</string>
+
+    <!-- Quick Access Labels -->
+    <string name="qa_internal_storage">Internal</string>
+    <string name="qa_downloads">Downloads</string>
+    <string name="qa_images">Images</string>
+    <string name="qa_videos">Videos</string>
+    <string name="qa_documents">Documents</string>
+    <string name="qa_audio">Audio</string>
+    <string name="qa_favorites">Favorites</string>
+    <string name="qa_recent">Recent</string>
+
+    <!-- Browse Screen & Operations -->
+    <string name="browse_title">Browse</string>
+    <string name="browse_accessible_locations">Accessible Locations</string>
+    <string name="browse_protected_locations">Protected Storage</string>
+    <string name="browse_internal_root">Internal Storage Root</string>
+    <string name="browse_internal_protected_desc">Protected by Android Scoped Storage. Authorize shared folders, SD cards, or USB OTG drives via SAF.</string>
+    <string name="browse_app_workspace">App Workspace</string>
+    <string name="browse_app_workspace_desc">Permitted app-scoped storage • Supports hidden dot-files</string>
+    <string name="browse_authorized_folders">Authorized SAF Folders</string>
+    <string name="browse_grant_saf">Authorize Folder (SAF)</string>
+    <string name="browse_empty_root_title">No external folders authorized</string>
+    <string name="browse_empty_root_desc">Tap Authorize Folder (SAF) to grant access to Downloads, Documents, SD cards, or USB drives.</string>
+    <string name="browse_empty_folder_title">This folder is empty</string>
+    <string name="browse_empty_folder_desc">No files or subfolders match the current view.</string>
+    <string name="browse_inaccessible_title">Location unavailable</string>
+    <string name="browse_inaccessible_desc">Permission may have been revoked or the volume was unmounted.</string>
+    <string name="browse_sort_label">Sort</string>
+    <string name="browse_filter_placeholder">Filter current folder…</string>
+    <string name="browse_new_folder">New Folder</string>
+    <string name="browse_select_all">Select All</string>
+    <string name="browse_deselect_all">Clear</string>
+    <string name="browse_selected_count">%1$d selected</string>
+    <string name="browse_paste_here">Paste Here</string>
+    <string name="browse_move_here">Move Here</string>
+    <string name="browse_cancel">Cancel</string>
+    <string name="browse_create">Create</string>
+    <string name="browse_rename_confirm">Rename</string>
+    <string name="browse_delete_confirm">Delete</string>
+
+    <!-- Categories Screen -->
+    <string name="categories_title">Categories</string>
+    <string name="categories_subtitle">Browse by scoped media &amp; file type</string>
+    <string name="categories_more_info">Storage Analysis</string>
+    <string name="categories_more_info_desc">Inspect mounted volumes and authorized SAF scopes</string>
+    <string name="categories_scoped_hint">Scoped access</string>
+
+    <!-- Search -->
+    <string name="search_title">Search</string>
+    <string name="search_subtitle">Search across accessible locations</string>
+    <string name="search_placeholder">Search files and folders…</string>
+    <string name="search_empty_title">Type to search workspace</string>
+    <string name="search_empty_desc">Searches files and folders across your App Workspace and authorized SAF folders.</string>
+    <string name="search_no_results_title">No matching items</string>
+    <string name="search_no_results_desc">Try another keyword or authorize additional folders in Browse.</string>
+
+    <!-- Storage, Favorites, Recent -->
+    <string name="storage_title">Storage</string>
+    <string name="storage_subtitle">Mounted volumes &amp; scoped access status</string>
+    <string name="storage_volumes_header">Detected Volumes</string>
+    <string name="storage_capabilities_header">Platform Compatibility</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_subtitle">Pinned folders &amp; priority items</string>
+    <string name="favorites_empty">No pinned items yet. Bookmarking can attach to authorized SAF folders.</string>
+    <string name="recent_title">Recent Files</string>
+    <string name="recent_subtitle">Chronological file activity stream</string>
+    <string name="recent_empty">No recent files found in App Workspace or authorized folders yet.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Appearance, browsing defaults &amp; storage</string>
+    <string name="settings_section_appearance">Appearance &amp; Theme</string>
+    <string name="settings_section_browsing">File Preferences</string>
+    <string name="settings_section_storage">Storage &amp; About</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_system">System Default</string>
+    <string name="settings_theme_light">Light Mode</string>
+    <string name="settings_theme_dark">Dark Mode</string>
+    <string name="settings_accent_label">Accent Color</string>
+    <string name="settings_default_view_label">Default File View</string>
+    <string name="settings_sort_label">Sorting Preferences</string>
+    <string name="settings_folders_first">Folders First</string>
+    <string name="settings_folders_first_desc">Group directories ahead of files regardless of sort order</string>
+    <string name="settings_show_extensions">Show File Extensions</string>
+    <string name="settings_show_extensions_desc">Display extensions such as .pdf, .jpg, and .apk in file rows</string>
+    <string name="settings_reduced_transparency">Reduced Transparency</string>
+    <string name="settings_reduced_transparency_desc">Use higher-opacity surfaces for crisp legibility and lower GPU overhead</string>
+    <string name="settings_storage_manage">Storage Settings</string>
+    <string name="settings_storage_manage_desc">View mounted volumes and manage SAF folder grants</string>
+    <string name="settings_about_title">About NOVA Files</string>
+    <string name="settings_about_version">Version 1.0 • Phase 6 Archive Manager</string>
+    <string name="settings_hidden_files">Show Hidden Files</string>
+    <string name="settings_hidden_files_desc">Display dot-prefixed files in permitted filesystem directories</string>
+
+    <!-- Contextual & Operation Actions -->
+    <string name="action_copy">Copy</string>
+    <string name="action_move">Move</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_share">Share</string>
+    <string name="action_details">Properties</string>
+    <string name="action_compress">Compress</string>
+    <string name="action_open_with">Open With</string>
+    <string name="action_coming_soon">Select a folder in Browse to manage files.</string>
+
+    <!-- Phase 4: Viewers -->
+    <string name="viewer_unsupported_title">Preview unavailable</string>
+    <string name="viewer_unsupported_desc">This file format is not supported by the built-in viewers or cannot be decoded safely.</string>
+    <string name="viewer_open_external">Open With External App</string>
+    <string name="viewer_fit_screen">Fit</string>
+    <string name="viewer_actual_size">1:1</string>
+    <string name="viewer_pdf_search">Search PDF</string>
+    <string name="viewer_text_search">Search text…</string>
+    <string name="viewer_copy_all">Copy text</string>
+</resources>

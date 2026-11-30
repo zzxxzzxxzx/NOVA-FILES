@@ -1,0 +1,6 @@
+{
+  "name": "NOVA Files",
+  "description": "Liquid Glass Android file manager foundation with adaptive light/dark theming, scoped storage architecture, and modular feature shells.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
