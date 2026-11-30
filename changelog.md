@@ -1,0 +1,32 @@
+# Changelog — NOVA Files
+
+All notable changes to NOVA Files will be documented in this file.
+
+## [v1.7.0] — 2026-11-30 (Phase 8: Full Storage Access Implementation)
+- **Primary Permission Strategy**: Upgraded storage permission model from SAF-only onboarding to native Full Storage Access (`MANAGE_EXTERNAL_STORAGE` on Android 11+ / API 30+, falling back to `ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION` and `ACTION_APPLICATION_DETAILS_SETTINGS`; runtime `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` with `maxSdkVersion="29"` for Android 8–10).
+- **Permission Onboarding UI & State Management**: Created centralized `StoragePermissionManager` and `StoragePermissionScreen` supporting clean live permission checks, OEM settings intent fallbacks, recheck actions, and limited-access continuation.
+- **Shared Storage & OS Protections**: Integrated direct browsing of Internal Shared Storage and removable volumes, added quick folder chips, and protected OS-restricted directories (`Android/data` and `Android/obb`).
+- **Testing & Verification**: Added comprehensive Robolectric unit tests for permission state machine transitions, settings fallbacks, and `Android/data`/`obb` security enforcement. Assembled `app-debug.apk`.
+
+## [v1.6.0] — 2026-11-30 (Phase 7: Storage Analyzer & Storage Management)
+- **Storage Dashboard**: Implemented capacity breakdown, used/available stats, category storage consumption charts, and partial/full analysis status indicators.
+- **Advanced Cleanups**: Added Large Files threshold selector, Old Files date/age preset filter, Duplicates detector (byte-verified SHA-256 comparison keeping newest copy), Empty Folders finder, and Cleanup Assistant with reclaimable space estimation and MediaStore delete intent integration.
+
+## [v1.5.0] — 2026-11-30 (Phase 6: Archive Manager)
+- **Archive Management**: Implemented ZIP archive browsing, creation with compression level selection, password protection support, and selective extraction.
+
+## [v1.4.0] — 2026-11-30 (Phase 5: Categories & Media Management)
+- **Media Discovery**: Implemented structured category views for Images, Videos, Audio, Documents, APK files, and Archives backed by MediaStore and storage repositories.
+- **Media Gallery**: Responsive thumbnail grid gallery with multi-select and batch actions.
+
+## [v1.3.0] — 2026-11-30 (Phase 4: File Viewer & Media Preview)
+- **In-App Viewers**: Implemented fullscreen image viewer with pinch-to-zoom and pan, video player, audio player, text reader, PDF viewer, and external application intent launcher for unsupported formats.
+
+## [v1.2.0] — 2026-11-30 (Phase 3: Real File Explorer Engine)
+- **Storage Engine**: Connected Browse to real local permitted storage, Storage Access Framework (SAF) tree permissions, ContentResolver, and DocumentFile operations (copy, move, rename, delete, create folder, search).
+
+## [v1.1.0] — 2026-11-30 (App Icon Generation)
+- **Adaptive Launcher Icon**: Created custom adaptive vector launcher icon with clean Liquid Glass branding.
+
+## [v1.0.0] — 2026-11-30 (Phase 1: UI/UX & Main Navigation)
+- **Core Architecture**: Established Jetpack Compose UI, Clean Liquid Glass design system, Oceanic Blue/Cyan theme, dynamic light/dark modes, and 4-destination bottom navigation (Home, Browse, Categories, Settings).

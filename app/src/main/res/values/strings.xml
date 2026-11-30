@@ -126,7 +126,7 @@
     <string name="settings_storage_manage">Storage Analyzer</string>
     <string name="settings_storage_manage_desc">Analyze storage, duplicates, large/old files &amp; SAF grants</string>
     <string name="settings_about_title">About NOVA Files</string>
-    <string name="settings_about_version">Version 1.0 • Phase 7 Storage Analyzer</string>
+    <string name="settings_about_version">Version 1.7.0 • Full Storage Access</string>
     <string name="settings_hidden_files">Show Hidden Files</string>
     <string name="settings_hidden_files_desc">Display dot-prefixed files in permitted filesystem directories</string>
 
