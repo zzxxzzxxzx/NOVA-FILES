@@ -29,6 +29,8 @@ import com.example.core.storage.FileViewMode
 import com.example.core.storage.MediaCategory
 import com.example.core.storage.StorageFoundationRepository
 import com.example.core.theme.ThemePreferencesRepository
+import com.example.core.trash.TrashRepository
+import com.example.core.trash.UnsupportedTrashCandidate
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +46,7 @@ import kotlinx.coroutines.launch
 
 sealed interface CategoryDialogState {
   data class ConfirmDelete(val entries: List<BrowseEntry>) : CategoryDialogState
+  data class ConfirmPermanentDeleteFallback(val candidates: List<UnsupportedTrashCandidate>) : CategoryDialogState
   data class Properties(val info: FilePropertiesInfo) : CategoryDialogState
   data class ApkDetails(val item: CategoryItem, val metadata: ApkMetadata) : CategoryDialogState
   data class ArchiveDetails(val item: CategoryItem, val info: ArchiveFormatInfo) : CategoryDialogState
@@ -88,6 +91,7 @@ class CategoryDetailViewModel(
   private val errorHandler: ErrorHandler,
   private val favoritesRepository: FavoritesRepository? = null,
   private val recentFilesRepository: RecentFilesRepository? = null,
+  private val trashRepository: TrashRepository? = null,
 ) : ViewModel() {
 
   private val searchQuery = MutableStateFlow("")
@@ -138,6 +142,7 @@ class CategoryDetailViewModel(
     }
 
   private var pendingMediaStoreDeleteEntries: List<BrowseEntry> = emptyList()
+  private var pendingMediaStoreActionIsTrash: Boolean = false
 
   private val favoriteKeysFlow = favoritesRepository?.favoriteKeys ?: flowOf(emptySet())
 
@@ -361,6 +366,43 @@ class CategoryDetailViewModel(
     activeDialog.value = null
     if (entries.isEmpty()) return
 
+    val trash = trashRepository
+    if (trash == null) {
+      confirmPermanentDeleteFallback(entries)
+      return
+    }
+
+    viewModelScope.launch {
+      isDeleting.value = true
+      try {
+        val outcome = trash.moveToTrash(entries)
+        if (outcome.trashedEntries.isNotEmpty()) {
+          favoritesRepository?.onEntriesDeleted(outcome.trashedEntries)
+          recentFilesRepository?.onEntriesDeleted(outcome.trashedEntries)
+          clearSelection()
+          _messages.tryEmit("Moved ${outcome.trashedCount} item(s) to Trash")
+          categoryRepository.refreshIfNeeded(force = true)
+        }
+        outcome.mediaStoreConsentIntent?.let { sender ->
+          pendingMediaStoreDeleteEntries = outcome.mediaStorePendingEntries
+          pendingMediaStoreActionIsTrash = true
+          _mediaStoreDeleteRequests.tryEmit(sender)
+        }
+        if (outcome.unsupportedCandidates.isNotEmpty()) {
+          activeDialog.value = CategoryDialogState.ConfirmPermanentDeleteFallback(outcome.unsupportedCandidates)
+        } else if (outcome.failedMessages.isNotEmpty()) {
+          _messages.tryEmit(outcome.failedMessages.first())
+        }
+      } finally {
+        isDeleting.value = false
+      }
+    }
+  }
+
+  fun confirmPermanentDeleteFallback(entries: List<BrowseEntry>) {
+    activeDialog.value = null
+    if (entries.isEmpty()) return
+
     viewModelScope.launch {
       isDeleting.value = true
       try {
@@ -391,6 +433,7 @@ class CategoryDetailViewModel(
               val sender = storageRepository.fileOperationEngine.createMediaStoreDeleteIntentSender(mediaStoreUris)
               if (sender != null) {
                 pendingMediaStoreDeleteEntries = mediaEntries
+                pendingMediaStoreActionIsTrash = false
                 _mediaStoreDeleteRequests.tryEmit(sender)
               } else {
                 errorHandler.report(directRes.error)
@@ -407,7 +450,7 @@ class CategoryDetailViewModel(
 
         if (deletedCount > 0) {
           clearSelection()
-          _messages.tryEmit("Deleted $deletedCount file(s)")
+          _messages.tryEmit("Permanently deleted $deletedCount file(s)")
           categoryRepository.refreshIfNeeded(force = true)
         }
       } finally {
@@ -418,11 +461,18 @@ class CategoryDetailViewModel(
 
   fun onMediaStoreDeleteCompleted(confirmed: Boolean) {
     val pending = pendingMediaStoreDeleteEntries
+    val wasTrash = pendingMediaStoreActionIsTrash
     pendingMediaStoreDeleteEntries = emptyList()
+    pendingMediaStoreActionIsTrash = false
     if (confirmed) {
       clearSelection()
-      _messages.tryEmit("Deleted selected media")
       viewModelScope.launch {
+        if (wasTrash && pending.isNotEmpty()) {
+          val count = trashRepository?.completeMediaStoreTrashConsent(pending, true) ?: pending.size
+          _messages.tryEmit("Moved $count media item(s) to Trash")
+        } else {
+          _messages.tryEmit("Permanently deleted selected media")
+        }
         if (pending.isNotEmpty()) {
           favoritesRepository?.onEntriesDeleted(pending)
           recentFilesRepository?.onEntriesDeleted(pending)

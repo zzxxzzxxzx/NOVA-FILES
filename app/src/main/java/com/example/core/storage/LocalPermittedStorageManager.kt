@@ -120,6 +120,9 @@ class LocalPermittedStorageManager(private val context: Context) {
     files
       .asSequence()
       .filter { file ->
+        if (file.name == "nova_trash_vault" && file.parentFile?.absolutePath == context.filesDir.absolutePath) {
+          return@filter false
+        }
         val hidden = file.isHidden || file.name.startsWith(".")
         showHidden || !hidden
       }

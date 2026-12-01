@@ -1,7 +1,10 @@
 package com.example.feature.explorer
 
+import android.app.Activity
+import android.content.IntentSender
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -38,6 +41,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.FolderOpen
@@ -68,6 +72,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -139,6 +144,10 @@ fun ExplorerScreen(
   onRenameEntry: (BrowseEntry, String) -> Unit,
   onShowDelete: (List<BrowseEntry>) -> Unit,
   onConfirmDelete: (List<BrowseEntry>) -> Unit,
+  onConfirmPermanentDeleteFallback: (List<BrowseEntry>) -> Unit = {},
+  mediaStoreTrashRequests: kotlinx.coroutines.flow.SharedFlow<IntentSender>? = null,
+  onMediaStoreTrashCompleted: (Boolean) -> Unit = {},
+  onOpenTrash: () -> Unit = {},
   onStageClipboard: (ClipboardMode, List<BrowseEntry>) -> Unit,
   onClearClipboard: () -> Unit,
   onExecutePaste: () -> Unit,
@@ -154,6 +163,18 @@ fun ExplorerScreen(
 ) {
   BackHandler(enabled = !uiState.isAtRoot || uiState.isSelectionMode || uiState.folderSearchActive) {
     onNavigateUp()
+  }
+
+  val mediaTrashLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.StartIntentSenderForResult(),
+  ) { result ->
+    onMediaStoreTrashCompleted(result.resultCode == Activity.RESULT_OK)
+  }
+
+  LaunchedEffect(mediaStoreTrashRequests) {
+    mediaStoreTrashRequests?.collect { sender ->
+      mediaTrashLauncher.launch(IntentSenderRequest.Builder(sender).build())
+    }
   }
 
   val safLauncher = rememberLauncherForActivityResult(
@@ -192,6 +213,12 @@ fun ExplorerScreen(
               modifier = Modifier.testTag("browse_new_folder_button"),
             )
           }
+          NovaIconActionButton(
+            icon = Icons.Filled.DeleteOutline,
+            contentDescription = stringResource(R.string.trash_title),
+            onClick = onOpenTrash,
+            modifier = Modifier.testTag("browse_trash_button"),
+          )
           NovaIconActionButton(
             icon = Icons.Filled.Refresh,
             contentDescription = stringResource(R.string.home_refresh),
@@ -439,6 +466,15 @@ fun ExplorerScreen(
       ConfirmDeleteDialog(
         entries = dialog.entries,
         onConfirm = { onConfirmDelete(dialog.entries) },
+        onDismiss = onDismissDialog,
+      )
+    }
+    is ExplorerDialog.ConfirmPermanentDeleteFallback -> {
+      ConfirmUnsupportedPermanentDeleteDialog(
+        candidates = dialog.candidates,
+        onConfirmPermanentDelete = {
+          onConfirmPermanentDeleteFallback(dialog.candidates.map { it.entry })
+        },
         onDismiss = onDismissDialog,
       )
     }

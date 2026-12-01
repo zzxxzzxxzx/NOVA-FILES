@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Refresh
@@ -64,6 +65,7 @@ import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaStorageUsageCard
 import com.example.core.ui.components.NovaTopBar
 import com.example.feature.explorer.ConfirmDeleteDialog
+import com.example.feature.explorer.ConfirmUnsupportedPermanentDeleteDialog
 import com.example.feature.explorer.FilePropertiesDialog
 import com.example.feature.permissions.StoragePermissionStatusBanner
 import com.example.ui.theme.NovaTheme
@@ -76,6 +78,7 @@ fun StorageScreen(
   onOpenEntry: (BrowseEntry, List<BrowseEntry>) -> Unit,
   onOpenCategory: (MediaCategory) -> Unit,
   onShareEntries: (List<BrowseEntry>) -> Unit,
+  onOpenTrash: () -> Unit = {},
   onRequestFullStorageAccess: () -> Unit = {},
   onShowMessage: (String) -> Unit,
   modifier: Modifier = Modifier,
@@ -131,6 +134,12 @@ fun StorageScreen(
         subtitle = stringResource(R.string.storage_subtitle),
         onNavigateBack = onNavigateBack,
         actions = {
+          NovaIconActionButton(
+            icon = Icons.Filled.DeleteOutline,
+            contentDescription = stringResource(R.string.trash_title),
+            onClick = onOpenTrash,
+            modifier = Modifier.testTag("storage_trash_button"),
+          )
           NovaIconActionButton(
             icon = Icons.Filled.CreateNewFolder,
             contentDescription = "Authorize storage folder",
@@ -285,6 +294,13 @@ fun StorageScreen(
     is StorageDialogState.ConfirmDelete -> ConfirmDeleteDialog(
       entries = dlg.entries,
       onConfirm = { viewModel.confirmDelete(dlg.entries) },
+      onDismiss = viewModel::dismissDialog,
+    )
+    is StorageDialogState.ConfirmPermanentDeleteFallback -> ConfirmUnsupportedPermanentDeleteDialog(
+      candidates = dlg.candidates,
+      onConfirmPermanentDelete = {
+        viewModel.confirmPermanentDeleteFallback(dlg.candidates.map { it.entry })
+      },
       onDismiss = viewModel::dismissDialog,
     )
     is StorageDialogState.Properties -> FilePropertiesDialog(

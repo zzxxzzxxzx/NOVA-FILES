@@ -7,9 +7,12 @@ import com.example.core.error.NovaError
 import com.example.core.favorites.FavoritesRepository
 import com.example.core.favorites.RecentFilesRepository
 import com.example.core.result.NovaResult
+import android.content.IntentSender
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.FilePropertiesInfo
 import com.example.core.storage.StorageFoundationRepository
+import com.example.core.trash.TrashRepository
+import com.example.core.trash.UnsupportedTrashCandidate
 import com.example.core.viewer.ViewerManager
 import com.example.core.viewer.ViewerSession
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,6 +26,7 @@ import kotlinx.coroutines.launch
 sealed interface ViewerDialog {
   data class Rename(val entry: BrowseEntry, val errorMessage: String? = null) : ViewerDialog
   data class ConfirmDelete(val entry: BrowseEntry) : ViewerDialog
+  data class ConfirmPermanentDeleteFallback(val candidates: List<UnsupportedTrashCandidate>) : ViewerDialog
   data class Properties(val info: FilePropertiesInfo) : ViewerDialog
 }
 
@@ -32,6 +36,7 @@ class ViewerHostViewModel(
   private val errorHandler: ErrorHandler,
   private val favoritesRepository: FavoritesRepository? = null,
   private val recentFilesRepository: RecentFilesRepository? = null,
+  private val trashRepository: TrashRepository? = null,
 ) : ViewModel() {
 
   val session: StateFlow<ViewerSession?> = viewerManager.currentSession
@@ -50,6 +55,11 @@ class ViewerHostViewModel(
 
   private val _navigateBack = MutableSharedFlow<Unit>(extraBufferCapacity = 2)
   val navigateBack: SharedFlow<Unit> = _navigateBack.asSharedFlow()
+
+  private val _mediaStoreTrashRequests = MutableSharedFlow<IntentSender>(extraBufferCapacity = 4)
+  val mediaStoreTrashRequests: SharedFlow<IntentSender> = _mediaStoreTrashRequests.asSharedFlow()
+
+  private var pendingMediaStoreTrashEntry: BrowseEntry? = null
 
   fun verifyAccess(entry: BrowseEntry) {
     viewModelScope.launch {
@@ -133,13 +143,61 @@ class ViewerHostViewModel(
   fun confirmDelete(entry: BrowseEntry) {
     val currentSession = session.value
     _activeDialog.value = null
+    val trash = trashRepository
+    if (trash == null) {
+      confirmPermanentDeleteFallback(entry)
+      return
+    }
+
+    viewModelScope.launch {
+      val outcome = trash.moveToTrash(listOf(entry))
+      if (outcome.trashedEntries.isNotEmpty()) {
+        viewerManager.notifyDeleted(entry.uri, currentSession?.sourceLocation)
+        favoritesRepository?.onEntriesDeleted(outcome.trashedEntries)
+        recentFilesRepository?.onEntriesDeleted(outcome.trashedEntries)
+        _events.tryEmit("Moved \"${entry.name}\" to Trash")
+        _navigateBack.tryEmit(Unit)
+        return@launch
+      }
+      outcome.mediaStoreConsentIntent?.let { sender ->
+        pendingMediaStoreTrashEntry = outcome.mediaStorePendingEntries.firstOrNull() ?: entry
+        _mediaStoreTrashRequests.tryEmit(sender)
+        return@launch
+      }
+      if (outcome.unsupportedCandidates.isNotEmpty()) {
+        _activeDialog.value = ViewerDialog.ConfirmPermanentDeleteFallback(outcome.unsupportedCandidates)
+      } else if (outcome.failedMessages.isNotEmpty()) {
+        errorHandler.report(NovaError.OperationFailed("Move to Trash Failed", outcome.failedMessages.first()))
+      }
+    }
+  }
+
+  fun onMediaStoreTrashCompleted(confirmed: Boolean) {
+    val pending = pendingMediaStoreTrashEntry
+    pendingMediaStoreTrashEntry = null
+    if (confirmed && pending != null) {
+      val currentSession = session.value
+      viewModelScope.launch {
+        trashRepository?.completeMediaStoreTrashConsent(listOf(pending), true)
+        viewerManager.notifyDeleted(pending.uri, currentSession?.sourceLocation)
+        favoritesRepository?.onEntriesDeleted(listOf(pending))
+        recentFilesRepository?.onEntriesDeleted(listOf(pending))
+        _events.tryEmit("Moved \"${pending.name}\" to Trash")
+        _navigateBack.tryEmit(Unit)
+      }
+    }
+  }
+
+  fun confirmPermanentDeleteFallback(entry: BrowseEntry) {
+    val currentSession = session.value
+    _activeDialog.value = null
     viewModelScope.launch {
       when (val result = storageRepository.fileOperationEngine.delete(listOf(entry)) {}) {
         is NovaResult.Success -> {
           viewerManager.notifyDeleted(entry.uri, currentSession?.sourceLocation)
           favoritesRepository?.onEntriesDeleted(listOf(entry))
           recentFilesRepository?.onEntriesDeleted(listOf(entry))
-          _events.tryEmit("Deleted \"${entry.name}\"")
+          _events.tryEmit("Permanently deleted \"${entry.name}\"")
           _navigateBack.tryEmit(Unit)
         }
         is NovaResult.Error -> {

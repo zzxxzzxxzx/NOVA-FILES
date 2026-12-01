@@ -1,5 +1,9 @@
 package com.example.feature.viewer
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +19,7 @@ import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.viewer.ViewerKind
 import com.example.feature.explorer.ConfirmDeleteDialog
+import com.example.feature.explorer.ConfirmUnsupportedPermanentDeleteDialog
 import com.example.feature.explorer.FilePropertiesDialog
 import com.example.feature.explorer.RenameEntryDialog
 
@@ -33,11 +38,22 @@ fun ViewerHostScreen(
   val isReadable by hostViewModel.isEntryReadable.collectAsStateWithLifecycle()
   val favoriteKeys by hostViewModel.favoriteKeys.collectAsStateWithLifecycle()
 
+  val mediaTrashLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.StartIntentSenderForResult(),
+  ) { result ->
+    hostViewModel.onMediaStoreTrashCompleted(result.resultCode == Activity.RESULT_OK)
+  }
+
   LaunchedEffect(hostViewModel) {
     hostViewModel.events.collect { msg -> onShowMessage(msg) }
   }
   LaunchedEffect(hostViewModel) {
     hostViewModel.navigateBack.collect { onNavigateBack() }
+  }
+  LaunchedEffect(hostViewModel) {
+    hostViewModel.mediaStoreTrashRequests.collect { sender ->
+      mediaTrashLauncher.launch(IntentSenderRequest.Builder(sender).build())
+    }
   }
 
   val session = sessionState
@@ -231,6 +247,15 @@ fun ViewerHostScreen(
       ConfirmDeleteDialog(
         entries = listOf(dialog.entry),
         onConfirm = { hostViewModel.confirmDelete(dialog.entry) },
+        onDismiss = hostViewModel::dismissDialog,
+      )
+    }
+    is ViewerDialog.ConfirmPermanentDeleteFallback -> {
+      ConfirmUnsupportedPermanentDeleteDialog(
+        candidates = dialog.candidates,
+        onConfirmPermanentDelete = {
+          dialog.candidates.firstOrNull()?.let { hostViewModel.confirmPermanentDeleteFallback(it.entry) }
+        },
         onDismiss = hostViewModel::dismissDialog,
       )
     }

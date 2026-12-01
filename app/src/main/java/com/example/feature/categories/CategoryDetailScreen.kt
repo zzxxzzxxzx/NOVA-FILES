@@ -81,6 +81,7 @@ import com.example.core.ui.components.NovaSearchBar
 import com.example.core.ui.components.NovaTopBar
 import com.example.core.ui.components.solidBadgeTint
 import com.example.feature.explorer.ConfirmDeleteDialog
+import com.example.feature.explorer.ConfirmUnsupportedPermanentDeleteDialog
 import com.example.feature.explorer.FilePropertiesDialog
 import com.example.ui.theme.NovaTheme
 
@@ -428,6 +429,15 @@ fun CategoryDetailScreen(
       ConfirmDeleteDialog(
         entries = dialog.entries,
         onConfirm = { viewModel.confirmDelete(dialog.entries) },
+        onDismiss = viewModel::dismissDialog,
+      )
+    }
+    is CategoryDialogState.ConfirmPermanentDeleteFallback -> {
+      ConfirmUnsupportedPermanentDeleteDialog(
+        candidates = dialog.candidates,
+        onConfirmPermanentDelete = {
+          viewModel.confirmPermanentDeleteFallback(dialog.candidates.map { it.entry })
+        },
         onDismiss = viewModel::dismissDialog,
       )
     }

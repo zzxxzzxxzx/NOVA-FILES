@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Colorize
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
@@ -93,6 +94,7 @@ fun SettingsScreen(
   onToggleShowExtensions: (Boolean) -> Unit,
   onToggleShowHiddenFiles: (Boolean) -> Unit,
   onOpenStorageSettings: () -> Unit,
+  onOpenTrash: () -> Unit = {},
   onOpenPermissionSettings: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
@@ -359,6 +361,17 @@ fun SettingsScreen(
             valueText = null,
             onClick = onOpenStorageSettings,
             modifier = Modifier.testTag("settings_storage_row"),
+          )
+
+          SettingsDivider()
+
+          SettingsActionRow(
+            icon = Icons.Filled.DeleteOutline,
+            title = stringResource(R.string.trash_title),
+            subtitle = stringResource(R.string.settings_trash_desc),
+            valueText = null,
+            onClick = onOpenTrash,
+            modifier = Modifier.testTag("settings_trash_row"),
           )
 
           SettingsDivider()

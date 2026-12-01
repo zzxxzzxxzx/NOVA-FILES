@@ -25,6 +25,8 @@ import com.example.core.storage.StorageFoundationRepository
 import com.example.core.storage.StoragePermissionManager
 import com.example.core.theme.DataStoreThemePreferencesRepository
 import com.example.core.theme.ThemePreferencesRepository
+import com.example.core.trash.DataStoreTrashRepository
+import com.example.core.trash.TrashRepository
 import com.example.core.viewer.PlaybackPositionRepository
 import com.example.core.viewer.ViewerManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +48,7 @@ interface AppContainer {
   val archiveSessionCoordinator: ArchiveSessionCoordinator
   val favoritesRepository: FavoritesRepository
   val recentFilesRepository: RecentFilesRepository
+  val trashRepository: TrashRepository
   val pendingExplorerBreadcrumbs: StateFlow<List<BrowseLocation>?>
   fun requestExplorerNavigation(breadcrumbs: List<BrowseLocation>)
   fun consumeExplorerNavigation()
@@ -182,6 +185,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
     DataStoreRecentFilesRepository(
       context = appContext,
       availabilityResolver = entryAvailabilityResolver,
+      dispatchers = dispatchers,
+    )
+  }
+
+  override val trashRepository: TrashRepository by lazy {
+    DataStoreTrashRepository(
+      context = appContext,
+      safManager = safTreeAccessManager,
+      localManager = localPermittedStorageManager,
       dispatchers = dispatchers,
     )
   }

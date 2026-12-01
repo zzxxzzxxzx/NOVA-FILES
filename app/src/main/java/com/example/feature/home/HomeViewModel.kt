@@ -19,6 +19,7 @@ import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.storage.StorageVolumeSummary
 import com.example.core.theme.ThemePreferencesRepository
 import com.example.core.theme.ThemeSettings
+import com.example.core.trash.TrashRepository
 import com.example.core.viewer.ViewerManager
 import java.util.Calendar
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -44,6 +45,8 @@ data class HomeUiState(
   val favoriteKeys: Set<String> = emptySet(),
   val categoryCounts: Map<MediaCategory, Int> = emptyMap(),
   val favoriteCount: Int = 0,
+  val trashCount: Int = 0,
+  val trashBytes: Long = 0L,
   val isLoadingStorage: Boolean = true,
   val isLoadingRecent: Boolean = false,
   val isLoadingFavorites: Boolean = false,
@@ -60,6 +63,7 @@ class HomeViewModel(
   private val viewerManager: ViewerManager? = null,
   private val favoritesRepository: FavoritesRepository? = null,
   private val recentFilesRepository: RecentFilesRepository? = null,
+  private val trashRepository: TrashRepository? = null,
 ) : ViewModel() {
 
   private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -107,13 +111,16 @@ class HomeViewModel(
     Triple(recents.take(4), loading, err)
   }
 
+  private val trashItemsFlow =
+    trashRepository?.trashItems ?: flowOf(emptyList())
+
   private val sideDataFlow = combine(
     themePreferencesRepository.themeSettings,
     categorySnapshotFlow,
     favoritesSummaryFlow,
     recentSummaryFlow,
-    propertiesDialog,
-  ) { theme, catSnap, favSlice, (recents, recLoading, recErr), props ->
+    combine(propertiesDialog, trashItemsFlow) { props, trash -> props to trash },
+  ) { theme, catSnap, favSlice, (recents, recLoading, recErr), (props, trash) ->
     HomeSideData(
       theme = theme,
       recent = recents,
@@ -121,6 +128,8 @@ class HomeViewModel(
       favoriteCount = favSlice.favoriteCount,
       favoriteKeys = favSlice.favoriteKeys,
       categoryCounts = catSnap.countsByCategory,
+      trashCount = trash.size,
+      trashBytes = trash.sumOf { it.totalSizeBytes.coerceAtLeast(0L) },
       isLoadingRecent = recLoading,
       isLoadingFavorites = favSlice.isLoading,
       recentError = recErr,
@@ -151,6 +160,8 @@ class HomeViewModel(
             favoriteKeys = side.favoriteKeys,
             categoryCounts = side.categoryCounts,
             favoriteCount = side.favoriteCount,
+            trashCount = side.trashCount,
+            trashBytes = side.trashBytes,
             isLoadingStorage = true,
             isLoadingRecent = side.isLoadingRecent,
             isLoadingFavorites = side.isLoadingFavorites,
@@ -171,6 +182,8 @@ class HomeViewModel(
             favoriteKeys = side.favoriteKeys,
             categoryCounts = side.categoryCounts,
             favoriteCount = side.favoriteCount,
+            trashCount = side.trashCount,
+            trashBytes = side.trashBytes,
             isLoadingStorage = false,
             isLoadingRecent = side.isLoadingRecent,
             isLoadingFavorites = side.isLoadingFavorites,
@@ -189,6 +202,8 @@ class HomeViewModel(
             favoriteKeys = side.favoriteKeys,
             categoryCounts = side.categoryCounts,
             favoriteCount = side.favoriteCount,
+            trashCount = side.trashCount,
+            trashBytes = side.trashBytes,
             isLoadingStorage = false,
             isLoadingRecent = side.isLoadingRecent,
             isLoadingFavorites = side.isLoadingFavorites,
@@ -227,6 +242,7 @@ class HomeViewModel(
       categoryMediaRepository?.ensureLoaded(force = false)
       favoritesRepository?.refreshAvailability()
       recentFilesRepository?.refreshAvailability()
+      trashRepository?.refresh()
     }
   }
 
@@ -340,6 +356,8 @@ class HomeViewModel(
     val favoriteCount: Int,
     val favoriteKeys: Set<String>,
     val categoryCounts: Map<MediaCategory, Int>,
+    val trashCount: Int,
+    val trashBytes: Long,
     val isLoadingRecent: Boolean,
     val isLoadingFavorites: Boolean,
     val recentError: String?,

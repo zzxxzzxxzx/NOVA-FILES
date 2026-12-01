@@ -2,6 +2,11 @@
 
 All notable changes to NOVA Files will be documented in this file.
 
+## [v1.10.0] — 2026-12-01 (NOVA Files — Trash & File Recovery)
+- **Trash Core & Storage Compatibility**: Added persistent `DataStoreTrashRepository` (`TrashModels.kt`, `TrashRepository.kt`) routing deletions into safe recovery across local filesystem (`LOCAL_VAULT` recursive verified move/copy), SAF providers (`SAF_VAULT` verified backup with `FLAG_SUPPORTS_DELETE`/`FLAG_SUPPORTS_MOVE` checks), and Android 11+ MediaStore (`MEDIA_STORE_NATIVE` via `MediaStore.createTrashRequest`), with explicit confirmation dialogs whenever safe trashing is unsupported.
+- **Trash Management UI & Safe Recovery**: Implemented `TrashScreen` and `TrashViewModel` matching the Clean Minimal Design System with List/Grid toggle, search, sorting, multi-select restore/delete, Empty Trash confirmation, original location metadata, conflict resolution (`Keep Both`, `Replace`, `Cancel`), and missing-parent folder recovery prompts.
+- **Cross-App Integration**: Routed deletions in Explorer, Categories, Storage Analyzer, and Viewers through Trash while syncing Favorites, Recent Files, Categories, and Storage Analyzer state, plus Trash shortcuts on Home, Browse, Storage Analyzer, and Settings. Updated version to `v1.10.0` (`versionCode = 13`) and rebuilt `app-debug.apk`.
+
 ## [v1.9.1] — 2026-12-01 (NOVA Files — Favorites & Recent Files Loading/Error Polish)
 - **Loading & Error States**: Added explicit `isLoading` and `errorMessage` state tracking in `FavoritesRepository` and `RecentFilesRepository`, propagating DataStore load/decode/write failures cleanly to `HomeScreen`, `FavoritesScreen`, and `RecentFilesScreen` with dedicated loading indicators, retry actions, and empty states.
 - **Home Properties Support**: Wired real `FilePropertiesDialog` inspection (`inspectProperties` / `dismissProperties`) for Favorite and Recent File rows on Home.

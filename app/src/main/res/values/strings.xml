@@ -124,7 +124,8 @@
     <string name="settings_storage_manage">Storage Analyzer</string>
     <string name="settings_storage_manage_desc">Analyze storage, duplicates, large/old files &amp; SAF grants</string>
     <string name="settings_about_title">About NOVA Files</string>
-    <string name="settings_about_version">Version 1.9.1 • Favorites &amp; Recent Files</string>
+    <string name="settings_about_version">Version 1.10.0 • Trash &amp; File Recovery</string>
+    <string name="settings_trash_desc">Restore deleted items or permanently clear Trash</string>
     <string name="settings_hidden_files">Show Hidden Files</string>
     <string name="settings_hidden_files_desc">Display dot-prefixed files in permitted filesystem directories</string>
 
@@ -153,4 +154,30 @@
     <string name="viewer_pdf_search">Search PDF</string>
     <string name="viewer_text_search">Search text…</string>
     <string name="viewer_copy_all">Copy text</string>
+
+    <!-- Trash & File Recovery -->
+    <string name="trash_title">Trash</string>
+    <string name="trash_subtitle_empty">Recycle bin is empty</string>
+    <string name="trash_search_placeholder">Search deleted files &amp; locations…</string>
+    <string name="trash_loading">Loading Trash items…</string>
+    <string name="trash_error_title">Unable to load Trash</string>
+    <string name="trash_empty_title">Trash is empty</string>
+    <string name="trash_empty_desc">Deleted files and folders that support safe recovery will appear here until you restore or permanently delete them.</string>
+    <string name="trash_no_search_results_title">No matching trashed items</string>
+    <string name="trash_no_search_results_desc">Try another filename or original folder name.</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_delete_permanently">Delete Permanently</string>
+    <string name="trash_delete_short">Delete</string>
+    <string name="trash_empty_action">Empty Trash</string>
+    <string name="trash_permanent_delete_title">Delete Permanently?</string>
+    <string name="trash_empty_confirm_title">Empty Trash?</string>
+    <string name="trash_conflict_title">Filename Already Exists</string>
+    <string name="trash_conflict_keep_both">Keep Both</string>
+    <string name="trash_conflict_replace">Replace</string>
+    <string name="trash_missing_parent_title">Original Folder Missing</string>
+    <string name="trash_restore_anyway">Restore</string>
+    <string name="trash_move_dialog_title">Move to Trash?</string>
+    <string name="trash_move_action">Move to Trash</string>
+    <string name="trash_unsupported_title">Cannot Move to Trash</string>
+    <string name="trash_home_empty_desc">No deleted items waiting for recovery</string>
 </resources>

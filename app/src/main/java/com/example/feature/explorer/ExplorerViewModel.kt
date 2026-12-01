@@ -26,7 +26,10 @@ import com.example.core.storage.SortOrder
 import com.example.core.storage.StorageFoundationRepository
 import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.storage.StorageVolumeSummary
+import android.content.IntentSender
 import com.example.core.theme.ThemePreferencesRepository
+import com.example.core.trash.TrashRepository
+import com.example.core.trash.UnsupportedTrashCandidate
 import com.example.core.viewer.ViewerManager
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -50,6 +53,7 @@ sealed interface ExplorerDialog {
   data class CreateFolder(val errorMessage: String? = null) : ExplorerDialog
   data class Rename(val entry: BrowseEntry, val errorMessage: String? = null) : ExplorerDialog
   data class ConfirmDelete(val entries: List<BrowseEntry>) : ExplorerDialog
+  data class ConfirmPermanentDeleteFallback(val candidates: List<UnsupportedTrashCandidate>) : ExplorerDialog
   data class Properties(val info: FilePropertiesInfo) : ExplorerDialog
   data class CreateArchive(val sources: List<BrowseEntry>, val errorMessage: String? = null) : ExplorerDialog
 }
@@ -101,6 +105,7 @@ class ExplorerViewModel(
   private val categoryMediaRepository: CategoryMediaRepository? = null,
   private val favoritesRepository: FavoritesRepository? = null,
   private val recentFilesRepository: RecentFilesRepository? = null,
+  private val trashRepository: TrashRepository? = null,
 ) : ViewModel() {
 
   private val breadcrumbs = MutableStateFlow<List<BrowseLocation>>(listOf(BrowseLocation.Root))
@@ -118,6 +123,10 @@ class ExplorerViewModel(
   private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
   val messages: SharedFlow<String> = _messages.asSharedFlow()
 
+  private val _mediaStoreTrashRequests = MutableSharedFlow<IntentSender>(extraBufferCapacity = 4)
+  val mediaStoreTrashRequests: SharedFlow<IntentSender> = _mediaStoreTrashRequests.asSharedFlow()
+
+  private var pendingMediaStoreTrashEntries: List<BrowseEntry> = emptyList()
   private var activeOperationJob: Job? = null
 
   private val debouncedFolderSearchFlow =
@@ -521,6 +530,68 @@ class ExplorerViewModel(
   fun confirmDelete(entries: List<BrowseEntry>) {
     val location = uiState.value.currentLocation
     activeDialog.value = null
+    if (entries.isEmpty()) return
+
+    val trash = trashRepository
+    if (trash == null) {
+      confirmPermanentDeleteFallback(entries)
+      return
+    }
+
+    activeOperationJob?.cancel()
+    activeOperationJob = viewModelScope.launch {
+      isLoading.value = true
+      try {
+        val outcome = trash.moveToTrash(entries)
+        if (outcome.trashedEntries.isNotEmpty()) {
+          clearSelection()
+          favoritesRepository?.onEntriesDeleted(outcome.trashedEntries)
+          recentFilesRepository?.onEntriesDeleted(outcome.trashedEntries)
+          categoryMediaRepository?.refreshIfNeeded(force = true)
+          _messages.tryEmit("Moved ${outcome.trashedCount} item(s) to Trash")
+          loadLocation(location, asRefresh = false)
+        }
+        outcome.mediaStoreConsentIntent?.let { sender ->
+          pendingMediaStoreTrashEntries = outcome.mediaStorePendingEntries
+          _mediaStoreTrashRequests.tryEmit(sender)
+        }
+        if (outcome.unsupportedCandidates.isNotEmpty()) {
+          activeDialog.value = ExplorerDialog.ConfirmPermanentDeleteFallback(outcome.unsupportedCandidates)
+        } else if (outcome.failedMessages.isNotEmpty()) {
+          errorHandler.report(
+            NovaError.OperationFailed("Move to Trash Failed", outcome.failedMessages.first()),
+          )
+        }
+      } catch (_: CancellationException) {
+        _messages.tryEmit("Operation cancelled")
+      } finally {
+        isLoading.value = false
+      }
+    }
+  }
+
+  fun onMediaStoreTrashCompleted(confirmed: Boolean) {
+    val pending = pendingMediaStoreTrashEntries
+    pendingMediaStoreTrashEntries = emptyList()
+    if (confirmed && pending.isNotEmpty()) {
+      val location = uiState.value.currentLocation
+      viewModelScope.launch {
+        val count = trashRepository?.completeMediaStoreTrashConsent(pending, true) ?: 0
+        clearSelection()
+        favoritesRepository?.onEntriesDeleted(pending)
+        recentFilesRepository?.onEntriesDeleted(pending)
+        categoryMediaRepository?.refreshIfNeeded(force = true)
+        _messages.tryEmit("Moved $count item(s) to Trash")
+        if (location !is BrowseLocation.Root) {
+          loadLocation(location, asRefresh = false)
+        }
+      }
+    }
+  }
+
+  fun confirmPermanentDeleteFallback(entries: List<BrowseEntry>) {
+    val location = uiState.value.currentLocation
+    activeDialog.value = null
     activeOperationJob?.cancel()
     activeOperationJob = viewModelScope.launch {
       try {
@@ -533,7 +604,8 @@ class ExplorerViewModel(
             clearSelection()
             favoritesRepository?.onEntriesDeleted(entries)
             recentFilesRepository?.onEntriesDeleted(entries)
-            _messages.tryEmit("Deleted ${result.data} item(s)")
+            categoryMediaRepository?.refreshIfNeeded(force = true)
+            _messages.tryEmit("Permanently deleted ${result.data} item(s)")
             loadLocation(location, asRefresh = false)
           }
           is NovaResult.Error -> {

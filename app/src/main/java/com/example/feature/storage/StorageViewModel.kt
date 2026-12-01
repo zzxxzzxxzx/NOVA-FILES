@@ -30,6 +30,8 @@ import com.example.core.storage.StorageCapabilitySnapshot
 import com.example.core.storage.StorageFoundationRepository
 import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.storage.StorageVolumeSummary
+import com.example.core.trash.TrashRepository
+import com.example.core.trash.UnsupportedTrashCandidate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -53,6 +55,7 @@ enum class StorageAnalyzerTab(val label: String) {
 
 sealed interface StorageDialogState {
   data class ConfirmDelete(val entries: List<BrowseEntry>) : StorageDialogState
+  data class ConfirmPermanentDeleteFallback(val candidates: List<UnsupportedTrashCandidate>) : StorageDialogState
   data class Properties(val info: FilePropertiesInfo) : StorageDialogState
   data class CompareDuplicates(val group: DuplicateGroup) : StorageDialogState
   data object CustomLargeThreshold : StorageDialogState
@@ -99,6 +102,7 @@ class StorageViewModel(
   private val errorHandler: ErrorHandler,
   private val favoritesRepository: FavoritesRepository? = null,
   private val recentFilesRepository: RecentFilesRepository? = null,
+  private val trashRepository: TrashRepository? = null,
 ) : ViewModel() {
 
   private val activeTab = MutableStateFlow(StorageAnalyzerTab.OVERVIEW)
@@ -117,6 +121,7 @@ class StorageViewModel(
 
   private var activeScanJob: Job? = null
   private var pendingMediaStoreDeleteEntries: List<BrowseEntry> = emptyList()
+  private var pendingMediaStoreActionIsTrash: Boolean = false
 
   private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
   val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -378,6 +383,47 @@ class StorageViewModel(
     activeDialog.value = null
     if (entries.isEmpty()) return
 
+    val trash = trashRepository
+    if (trash == null) {
+      confirmPermanentDeleteFallback(entries)
+      return
+    }
+
+    viewModelScope.launch {
+      isDeleting.value = true
+      try {
+        val outcome = trash.moveToTrash(entries)
+        if (outcome.trashedEntries.isNotEmpty()) {
+          favoritesRepository?.onEntriesDeleted(outcome.trashedEntries)
+          recentFilesRepository?.onEntriesDeleted(outcome.trashedEntries)
+          clearSelection()
+          analyzerRepository.invalidateAnalysis()
+          categoryRepository.refreshIfNeeded(force = true)
+          refresh(force = false)
+          val freedLabel = outcome.trashedEntries.sumOf { it.sizeBytes.coerceAtLeast(0L) }
+          val suffix = if (freedLabel > 0L) " (~${ByteFormatter.format(freedLabel)})" else ""
+          _messages.tryEmit("Moved ${outcome.trashedCount} item(s) to Trash$suffix")
+        }
+        outcome.mediaStoreConsentIntent?.let { sender ->
+          pendingMediaStoreDeleteEntries = outcome.mediaStorePendingEntries
+          pendingMediaStoreActionIsTrash = true
+          _mediaStoreDeleteRequests.tryEmit(sender)
+        }
+        if (outcome.unsupportedCandidates.isNotEmpty()) {
+          activeDialog.value = StorageDialogState.ConfirmPermanentDeleteFallback(outcome.unsupportedCandidates)
+        } else if (outcome.failedMessages.isNotEmpty()) {
+          _messages.tryEmit(outcome.failedMessages.first())
+        }
+      } finally {
+        isDeleting.value = false
+      }
+    }
+  }
+
+  fun confirmPermanentDeleteFallback(entries: List<BrowseEntry>) {
+    activeDialog.value = null
+    if (entries.isEmpty()) return
+
     val expectedReclaimed = entries.sumOf { it.sizeBytes.coerceAtLeast(0L) }
     viewModelScope.launch {
       isDeleting.value = true
@@ -409,6 +455,7 @@ class StorageViewModel(
               val sender = storageRepository.fileOperationEngine.createMediaStoreDeleteIntentSender(uris)
               if (sender != null) {
                 pendingMediaStoreDeleteEntries = mediaStoreEntries
+                pendingMediaStoreActionIsTrash = false
                 _mediaStoreDeleteRequests.tryEmit(sender)
               } else {
                 errorHandler.report(directRes.error)
@@ -426,7 +473,7 @@ class StorageViewModel(
           categoryRepository.refreshIfNeeded(force = true)
           refresh(force = false)
           val freedLabel = if (expectedReclaimed > 0L) " (~${ByteFormatter.format(expectedReclaimed)} freed)" else ""
-          _messages.tryEmit("Deleted $deletedCount item(s)$freedLabel")
+          _messages.tryEmit("Permanently deleted $deletedCount item(s)$freedLabel")
         }
       } finally {
         isDeleting.value = false
@@ -436,12 +483,19 @@ class StorageViewModel(
 
   fun onMediaStoreDeleteCompleted(confirmed: Boolean) {
     val pending = pendingMediaStoreDeleteEntries
+    val wasTrash = pendingMediaStoreActionIsTrash
     pendingMediaStoreDeleteEntries = emptyList()
+    pendingMediaStoreActionIsTrash = false
     if (confirmed) {
       clearSelection()
-      _messages.tryEmit("Deleted selected media files")
       analyzerRepository.invalidateAnalysis()
       viewModelScope.launch {
+        if (wasTrash && pending.isNotEmpty()) {
+          val count = trashRepository?.completeMediaStoreTrashConsent(pending, true) ?: pending.size
+          _messages.tryEmit("Moved $count media file(s) to Trash")
+        } else {
+          _messages.tryEmit("Permanently deleted selected media files")
+        }
         if (pending.isNotEmpty()) {
           favoritesRepository?.onEntriesDeleted(pending)
           recentFilesRepository?.onEntriesDeleted(pending)

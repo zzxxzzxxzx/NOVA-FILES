@@ -148,19 +148,71 @@ fun ConfirmDeleteDialog(
   onDismiss: () -> Unit,
 ) {
   val description = if (entries.size == 1) {
-    "Permanently delete \"${entries.first().name}\"? Nested folder contents will also be removed."
+    "Move \"${entries.first().name}\" to Trash? You can restore it or delete it permanently later."
   } else {
-    "Permanently delete ${entries.size} selected items? Nested folder contents will also be removed."
+    "Move ${entries.size} selected items to Trash? Nested folder contents will be moved together."
   }
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Confirm Delete") },
+    title = { Text(stringResource(R.string.trash_move_dialog_title)) },
     text = { Text(description) },
     confirmButton = {
-      TextButton(onClick = onConfirm) {
+      TextButton(
+        onClick = onConfirm,
+        modifier = Modifier.testTag("confirm_move_to_trash_button"),
+      ) {
         Text(
-          text = stringResource(R.string.browse_delete_confirm),
+          text = stringResource(R.string.trash_move_action),
+          color = MaterialTheme.colorScheme.error,
+        )
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(stringResource(R.string.browse_cancel))
+      }
+    },
+  )
+}
+
+@Composable
+fun ConfirmUnsupportedPermanentDeleteDialog(
+  candidates: List<com.example.core.trash.UnsupportedTrashCandidate>,
+  onConfirmPermanentDelete: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val reasons = candidates.map { "• ${it.entry.name}: ${it.reason}" }.distinct().take(4).joinToString("\n")
+  val extra = if (candidates.size > 4) "\n• …and ${candidates.size - 4} more item(s)" else ""
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.trash_unsupported_title)) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+          text = "These item(s) cannot be moved safely to Trash and recovered reliably:",
+          style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+          text = reasons + extra,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+          text = "Do you want to permanently delete them instead? This cannot be undone.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.error,
+        )
+      }
+    },
+    confirmButton = {
+      TextButton(
+        onClick = onConfirmPermanentDelete,
+        modifier = Modifier.testTag("confirm_fallback_permanent_delete_button"),
+      ) {
+        Text(
+          text = stringResource(R.string.trash_delete_permanently),
           color = MaterialTheme.colorScheme.error,
         )
       }

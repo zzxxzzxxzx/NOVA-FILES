@@ -65,6 +65,8 @@ import com.example.feature.settings.SettingsScreen
 import com.example.feature.settings.SettingsViewModel
 import com.example.feature.storage.StorageScreen
 import com.example.feature.storage.StorageViewModel
+import com.example.feature.trash.TrashScreen
+import com.example.feature.trash.TrashViewModel
 import com.example.feature.viewer.ViewerHostScreen
 import com.example.feature.viewer.ViewerHostViewModel
 import kotlinx.coroutines.launch
@@ -144,6 +146,7 @@ fun NovaAppShell(
       NovaRoute.Storage,
       NovaRoute.Favorites,
       NovaRoute.RecentFiles,
+      NovaRoute.Trash,
       NovaRoute.PermissionOnboarding,
       is NovaRoute.Viewer,
       is NovaRoute.CategoryDetail,
@@ -258,6 +261,7 @@ private fun NovaNavHost(
             viewerManager = appContainer.viewerManager,
             favoritesRepository = appContainer.favoritesRepository,
             recentFilesRepository = appContainer.recentFilesRepository,
+            trashRepository = appContainer.trashRepository,
           )
         },
       )
@@ -334,6 +338,7 @@ private fun NovaNavHost(
             categoryMediaRepository = appContainer.categoryMediaRepository,
             favoritesRepository = appContainer.favoritesRepository,
             recentFilesRepository = appContainer.recentFilesRepository,
+            trashRepository = appContainer.trashRepository,
           )
         },
       )
@@ -381,6 +386,10 @@ private fun NovaNavHost(
         onRenameEntry = vm::renameEntry,
         onShowDelete = vm::showDeleteDialog,
         onConfirmDelete = vm::confirmDelete,
+        onConfirmPermanentDeleteFallback = vm::confirmPermanentDeleteFallback,
+        mediaStoreTrashRequests = vm.mediaStoreTrashRequests,
+        onMediaStoreTrashCompleted = vm::onMediaStoreTrashCompleted,
+        onOpenTrash = { onNavigateToRoute(NovaRoute.Trash) },
         onStageClipboard = vm::stageClipboard,
         onClearClipboard = vm::clearClipboard,
         onExecutePaste = vm::executePaste,
@@ -427,6 +436,7 @@ private fun NovaNavHost(
             errorHandler = appContainer.errorHandler,
             favoritesRepository = appContainer.favoritesRepository,
             recentFilesRepository = appContainer.recentFilesRepository,
+            trashRepository = appContainer.trashRepository,
           )
         },
       )
@@ -523,6 +533,7 @@ private fun NovaNavHost(
             errorHandler = appContainer.errorHandler,
             favoritesRepository = appContainer.favoritesRepository,
             recentFilesRepository = appContainer.recentFilesRepository,
+            trashRepository = appContainer.trashRepository,
           )
         },
       )
@@ -540,6 +551,7 @@ private fun NovaNavHost(
         onShareEntries = { entries ->
           FileLauncher.shareEntries(context, entries, appContainer.errorHandler)
         },
+        onOpenTrash = { onNavigateToRoute(NovaRoute.Trash) },
         onRequestFullStorageAccess = { onNavigateToRoute(NovaRoute.PermissionOnboarding) },
         onShowMessage = onShowMessage,
       )
@@ -632,6 +644,27 @@ private fun NovaNavHost(
       )
     }
 
+    composable<NovaRoute.Trash> {
+      val vm: TrashViewModel = viewModel(
+        factory = NovaViewModelFactory {
+          TrashViewModel(
+            trashRepository = appContainer.trashRepository,
+            categoryRepository = appContainer.categoryMediaRepository,
+            analyzerRepository = appContainer.storageAnalyzerRepository,
+            favoritesRepository = appContainer.favoritesRepository,
+            recentFilesRepository = appContainer.recentFilesRepository,
+          )
+        },
+      )
+      val state by vm.uiState.collectAsStateWithLifecycle()
+      TrashScreen(
+        uiState = state,
+        viewModel = vm,
+        onNavigateBack = { navController.popBackStack() },
+        onShowMessage = onShowMessage,
+      )
+    }
+
     composable<NovaRoute.Settings> {
       val vm: SettingsViewModel = viewModel(
         factory = NovaViewModelFactory {
@@ -652,6 +685,7 @@ private fun NovaNavHost(
         onToggleShowExtensions = vm::setShowFileExtensions,
         onToggleShowHiddenFiles = vm::setShowHiddenFiles,
         onOpenStorageSettings = { onNavigateToRoute(NovaRoute.Storage) },
+        onOpenTrash = { onNavigateToRoute(NovaRoute.Trash) },
         onOpenPermissionSettings = { onNavigateToRoute(NovaRoute.PermissionOnboarding) },
       )
     }
@@ -678,6 +712,7 @@ private fun NovaNavHost(
             errorHandler = appContainer.errorHandler,
             favoritesRepository = appContainer.favoritesRepository,
             recentFilesRepository = appContainer.recentFilesRepository,
+            trashRepository = appContainer.trashRepository,
           )
         },
       )

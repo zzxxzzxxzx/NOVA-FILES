@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
@@ -142,6 +143,12 @@ fun HomeScreen(
       }
 
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NovaIconActionButton(
+          icon = Icons.Filled.DeleteOutline,
+          contentDescription = stringResource(R.string.trash_title),
+          onClick = { onNavigate(NovaRoute.Trash) },
+          modifier = Modifier.testTag("home_trash_button"),
+        )
         NovaIconActionButton(
           icon = Icons.Filled.Search,
           contentDescription = stringResource(R.string.cd_open_search),
@@ -520,6 +527,56 @@ fun HomeScreen(
                   }
                 }
               }
+            }
+          }
+
+          // Trash & Recovery Summary Entry
+          val trashTint = MaterialTheme.colorScheme.error
+          NovaCard(
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("home_trash_card"),
+            onClick = { onNavigate(NovaRoute.Trash) },
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(44.dp)
+                  .clip(NovaTheme.shapes.chip)
+                  .background(solidBadgeTint(trashTint, MaterialTheme.colorScheme.surface)),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.DeleteOutline,
+                  contentDescription = null,
+                  tint = trashTint,
+                )
+              }
+              Spacer(modifier = Modifier.width(12.dp))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = stringResource(R.string.trash_title),
+                  style = MaterialTheme.typography.titleSmall,
+                  color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                  text = if (uiState.trashCount == 0) {
+                    stringResource(R.string.trash_home_empty_desc)
+                  } else {
+                    "${uiState.trashCount} item(s) • ${ByteFormatter.format(uiState.trashBytes)}"
+                  },
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+              Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
             }
           }
         }
