@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +53,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.favorites.FavoriteItem
+import com.example.core.favorites.RecentFileItem
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
+import com.example.core.storage.ByteFormatter
 import com.example.core.storage.FileViewMode
 import com.example.core.storage.MediaCategory
 import com.example.core.ui.components.ItemContextAction
@@ -60,12 +65,16 @@ import com.example.core.ui.components.NovaAdaptiveLayoutBox
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
 import com.example.core.ui.components.NovaFileItem
+import com.example.core.ui.components.NovaFolderItem
 import com.example.core.ui.components.NovaIconActionButton
+import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaQuickAccessTile
 import com.example.core.ui.components.NovaStorageUsageCard
 import com.example.core.ui.components.NovaWindowWidthClass
 import com.example.core.ui.components.solidBadgeTint
+import com.example.feature.explorer.FilePropertiesDialog
 import com.example.feature.permissions.StoragePermissionStatusBanner
+import com.example.feature.recent.formatRelativeOpenedTime
 import com.example.navigation.NovaRoute
 import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
@@ -78,8 +87,14 @@ fun HomeScreen(
   onRequestFullStorageAccess: () -> Unit = {},
   onOpenInternalStorage: () -> Unit = { onNavigate(NovaRoute.Explorer) },
   onOpenDownloads: () -> Unit = { onNavigate(NovaRoute.Explorer) },
-  onOpenRecentFile: (BrowseEntry) -> Unit = {},
-  onShareRecentFile: (BrowseEntry) -> Unit = {},
+  onOpenRecentFile: (RecentFileItem) -> Unit = {},
+  onOpenFavorite: (FavoriteItem) -> Unit = {},
+  onOpenLocation: (BrowseEntry) -> Unit = {},
+  onToggleFavorite: (BrowseEntry) -> Unit = {},
+  onRemoveRecent: (RecentFileItem) -> Unit = {},
+  onShareEntry: (BrowseEntry) -> Unit = {},
+  onInspectProperties: (BrowseEntry) -> Unit = {},
+  onDismissProperties: () -> Unit = {},
   onShowMessage: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -329,7 +344,7 @@ fun HomeScreen(
             }
           }
 
-          // Recent Files Section
+          // Recent Files Section (Recently Opened)
           Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
             SectionHeader(
               title = stringResource(R.string.home_recent_files),
@@ -337,7 +352,15 @@ fun HomeScreen(
               onAction = { onNavigate(NovaRoute.RecentFiles) },
             )
 
-            if (uiState.recentFiles.isEmpty()) {
+            if (uiState.recentError != null) {
+              HomeSectionErrorCard(
+                message = uiState.recentError,
+                onRetry = onRefreshStorage,
+              )
+            }
+            if (uiState.isLoadingRecent && uiState.recentFiles.isEmpty()) {
+              NovaLoadingIndicator(label = "Loading recent files…")
+            } else if (uiState.recentFiles.isEmpty()) {
               NovaEmptyState(
                 icon = Icons.Filled.History,
                 title = stringResource(R.string.home_recent_empty_title),
@@ -345,18 +368,34 @@ fun HomeScreen(
               )
             } else {
               Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
-                uiState.recentFiles.forEach { entry ->
+                uiState.recentFiles.forEach { item ->
+                  val entry = item.entry
+                  val isFav = entryKeySet(entry).any { it in uiState.favoriteKeys }
+                  val subtitle = if (!item.isAvailable) {
+                    "Unavailable • Moved or deleted"
+                  } else {
+                    "${ByteFormatter.format(entry.sizeBytes)} • ${formatRelativeOpenedTime(item.lastOpenedAtMillis)}"
+                  }
                   NovaFileItem(
                     entry = entry,
                     viewMode = FileViewMode.LIST,
                     showExtension = uiState.themeSettings.showFileExtensions,
+                    isFavorite = isFav,
+                    showFavoriteAction = true,
+                    showOpenLocationAction = item.isAvailable,
+                    showRemoveFromRecentAction = true,
+                    isUnavailable = !item.isAvailable,
+                    subtitleOverride = subtitle,
                     allowMutatingActions = false,
-                    onClick = { onOpenRecentFile(entry) },
+                    onClick = { onOpenRecentFile(item) },
                     onAction = { action ->
                       when (action) {
-                        ItemContextAction.SHARE -> onShareRecentFile(entry)
-                        ItemContextAction.PROPERTIES -> onOpenRecentFile(entry)
-                        else -> onShowMessage("${entry.name} — Open Browse to modify")
+                        ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
+                        ItemContextAction.OPEN_LOCATION -> onOpenLocation(entry)
+                        ItemContextAction.REMOVE_FROM_RECENT -> onRemoveRecent(item)
+                        ItemContextAction.SHARE -> onShareEntry(entry)
+                        ItemContextAction.PROPERTIES -> onInspectProperties(entry)
+                        else -> Unit
                       }
                     },
                   )
@@ -365,7 +404,7 @@ fun HomeScreen(
             }
           }
 
-          // Favorites Shortcut Section
+          // Favorites Section
           Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
             SectionHeader(
               title = stringResource(R.string.home_favorites),
@@ -373,56 +412,158 @@ fun HomeScreen(
               onAction = { onNavigate(NovaRoute.Favorites) },
             )
 
-            val favTint = NovaTheme.surface.folderTint
-            NovaCard(
-              modifier = Modifier
-                .fillMaxWidth()
-                .testTag("home_favorites_card"),
-              onClick = { onNavigate(NovaRoute.Favorites) },
-            ) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            if (uiState.favoritesError != null) {
+              HomeSectionErrorCard(
+                message = uiState.favoritesError,
+                onRetry = onRefreshStorage,
+              )
+            }
+            if (uiState.isLoadingFavorites && uiState.favorites.isEmpty()) {
+              NovaLoadingIndicator(label = "Loading favorites…")
+            } else if (uiState.favorites.isEmpty()) {
+              val favTint = NovaTheme.surface.folderTint
+              NovaCard(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("home_favorites_card"),
+                onClick = { onNavigate(NovaRoute.Favorites) },
               ) {
-                Box(
-                  modifier = Modifier
-                    .size(44.dp)
-                    .clip(NovaTheme.shapes.chip)
-                    .background(solidBadgeTint(favTint, MaterialTheme.colorScheme.surface)),
-                  contentAlignment = Alignment.Center,
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  verticalAlignment = Alignment.CenterVertically,
                 ) {
+                  Box(
+                    modifier = Modifier
+                      .size(44.dp)
+                      .clip(NovaTheme.shapes.chip)
+                      .background(solidBadgeTint(favTint, MaterialTheme.colorScheme.surface)),
+                    contentAlignment = Alignment.Center,
+                  ) {
+                    Icon(
+                      imageVector = Icons.Filled.Star,
+                      contentDescription = null,
+                      tint = favTint,
+                    )
+                  }
+                  Spacer(modifier = Modifier.width(12.dp))
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = stringResource(R.string.home_favorites_empty_title),
+                      style = MaterialTheme.typography.titleSmall,
+                      color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                      text = stringResource(R.string.home_favorites_empty_desc),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
                   Icon(
-                    imageVector = Icons.Filled.Star,
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = favTint,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                  Text(
-                    text = stringResource(R.string.home_favorites_empty_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                  )
-                  Text(
-                    text = if (uiState.favoriteCount > 0) {
-                      "${uiState.favoriteCount} authorized folder(s) available to pin"
+              }
+            } else {
+              Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
+                uiState.favorites.forEach { fav ->
+                  val entry = fav.entry
+                  val subtitle = if (!fav.isAvailable) {
+                    "Unavailable • Moved or deleted"
+                  } else if (entry.isDirectory) {
+                    if (entry.locationLabel.isNotBlank()) "Folder • ${entry.locationLabel}" else "Folder"
+                  } else {
+                    if (entry.locationLabel.isNotBlank()) {
+                      "${ByteFormatter.format(entry.sizeBytes)} • ${entry.locationLabel}"
                     } else {
-                      stringResource(R.string.home_favorites_empty_desc)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
+                      ByteFormatter.format(entry.sizeBytes)
+                    }
+                  }
+                  val onAction: (ItemContextAction) -> Unit = { action ->
+                    when (action) {
+                      ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
+                      ItemContextAction.OPEN_LOCATION -> onOpenLocation(entry)
+                      ItemContextAction.SHARE -> onShareEntry(entry)
+                      ItemContextAction.PROPERTIES -> onInspectProperties(entry)
+                      else -> onShowMessage("Open Browse to modify ${entry.name}")
+                    }
+                  }
+                  if (entry.isDirectory) {
+                    NovaFolderItem(
+                      name = entry.name,
+                      subtitle = subtitle,
+                      viewMode = FileViewMode.LIST,
+                      isHidden = entry.isHidden,
+                      isFavorite = true,
+                      showFavoriteAction = true,
+                      showOpenLocationAction = fav.isAvailable,
+                      isUnavailable = !fav.isAvailable,
+                      allowMutatingActions = false,
+                      onClick = { onOpenFavorite(fav) },
+                      onAction = onAction,
+                    )
+                  } else {
+                    NovaFileItem(
+                      entry = entry,
+                      viewMode = FileViewMode.LIST,
+                      showExtension = uiState.themeSettings.showFileExtensions,
+                      isFavorite = true,
+                      showFavoriteAction = true,
+                      showOpenLocationAction = fav.isAvailable,
+                      isUnavailable = !fav.isAvailable,
+                      subtitleOverride = subtitle,
+                      allowMutatingActions = false,
+                      onClick = { onOpenFavorite(fav) },
+                      onAction = onAction,
+                    )
+                  }
                 }
-                Icon(
-                  imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
               }
             }
           }
         }
+      }
+    }
+  }
+
+  uiState.propertiesDialog?.let { info ->
+    FilePropertiesDialog(info = info, onDismiss = onDismissProperties)
+  }
+}
+
+@Composable
+private fun HomeSectionErrorCard(
+  message: String,
+  onRetry: () -> Unit,
+) {
+  NovaCard(
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Row(
+        modifier = Modifier.weight(1f),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Icon(
+          imageVector = Icons.Outlined.ErrorOutline,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.error,
+          modifier = Modifier.size(20.dp),
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+          text = message,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+      }
+      TextButton(onClick = onRetry) {
+        Text("Retry")
       }
     }
   }

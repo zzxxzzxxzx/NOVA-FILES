@@ -7,6 +7,7 @@ import com.example.core.categories.CategoryMediaRepository
 import com.example.core.categories.CategorySortOption
 import com.example.core.categories.DateRangeFilter
 import com.example.core.categories.SizeThresholdPreset
+import com.example.core.favorites.FavoritesRepository
 import com.example.core.result.NovaResult
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseEntryKind
@@ -16,13 +17,17 @@ import com.example.core.storage.StorageFoundationRepository
 import com.example.core.theme.ThemePreferencesRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -43,6 +48,7 @@ data class SearchUiState(
   val dateFilter: DateRangeFilter = DateRangeFilter.ALL,
   val minSize: SizeThresholdPreset? = null,
   val results: List<BrowseEntry> = emptyList(),
+  val favoriteKeys: Set<String> = emptySet(),
   val showFileExtensions: Boolean = true,
   val isSearching: Boolean = false,
   val propertiesDialog: FilePropertiesInfo? = null,
@@ -53,6 +59,7 @@ class SearchViewModel(
   private val storageRepository: StorageFoundationRepository,
   private val categoryRepository: CategoryMediaRepository,
   private val themePreferencesRepository: ThemePreferencesRepository,
+  private val favoritesRepository: FavoritesRepository? = null,
 ) : ViewModel() {
 
   private val query = MutableStateFlow("")
@@ -60,6 +67,11 @@ class SearchViewModel(
   private val dateFilter = MutableStateFlow(DateRangeFilter.ALL)
   private val minSize = MutableStateFlow<SizeThresholdPreset?>(null)
   private val propertiesDialog = MutableStateFlow<FilePropertiesInfo?>(null)
+
+  private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+  val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+  private val favoriteKeysFlow = favoritesRepository?.favoriteKeys ?: flowOf(emptySet())
 
   init {
     viewModelScope.launch {
@@ -103,9 +115,11 @@ class SearchViewModel(
       filterControlsFlow,
       categoryRepository.snapshot,
       folderMatchesFlow,
-      themePreferencesRepository.themeSettings,
+      combine(themePreferencesRepository.themeSettings, favoriteKeysFlow) { settings, favKeys ->
+        settings to favKeys
+      },
       propertiesDialog,
-    ) { controls, snapshot, (searchingFolders, folderMatches), settings, props ->
+    ) { controls, snapshot, (searchingFolders, folderMatches), (settings, favKeys), props ->
       val hasQueryOrFilter = controls.query.isNotBlank() ||
         controls.filter != SearchFilter.ALL ||
         controls.dateFilter != DateRangeFilter.ALL ||
@@ -156,6 +170,7 @@ class SearchViewModel(
         dateFilter = controls.dateFilter,
         minSize = controls.minSize,
         results = filtered.take(300),
+        favoriteKeys = favKeys,
         showFileExtensions = settings.showFileExtensions,
         isSearching = searchingFolders,
         propertiesDialog = props,
@@ -191,6 +206,20 @@ class SearchViewModel(
   fun dismissProperties() {
     propertiesDialog.value = null
   }
+
+  fun toggleFavorite(entry: BrowseEntry) {
+    val repo = favoritesRepository ?: return
+    viewModelScope.launch {
+      val added = repo.toggleFavorite(entry)
+      _messages.tryEmit(
+        if (added) "Added \"${entry.name}\" to Favorites" else "Removed \"${entry.name}\" from Favorites",
+      )
+    }
+  }
+
+  fun resolveFolderBreadcrumbs(entry: BrowseEntry, openDirectory: Boolean): List<BrowseLocation>? =
+    favoritesRepository?.resolveExplorerBreadcrumbs(entry, openDirectoryTarget = openDirectory)
+      ?: if (!openDirectory) categoryRepository.resolveExplorerBreadcrumbs(entry) else null
 
   private data class SearchControls(
     val query: String,

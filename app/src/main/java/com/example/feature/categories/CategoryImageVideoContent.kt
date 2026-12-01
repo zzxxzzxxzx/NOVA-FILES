@@ -31,12 +31,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -65,6 +67,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.core.categories.CategoryCatalogHelper
 import com.example.core.categories.CategoryItem
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
 import com.example.core.storage.FileViewMode
@@ -78,11 +81,13 @@ fun ImagesGalleryContent(
   groupedImages: List<Pair<String, List<CategoryItem>>>,
   groupByDate: Boolean,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String> = emptySet(),
   isSelectionMode: Boolean,
   showExtensions: Boolean,
   onOpenItem: (CategoryItem) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -106,15 +111,18 @@ fun ImagesGalleryContent(
           )
         }
         items(groupItems, key = { it.entry.uri.toString() }) { item ->
+          val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
           ImageGridTile(
             item = item,
             isSelected = item.entry.uri in selectedUris,
+            isFavorite = isFav,
             isSelectionMode = isSelectionMode,
             showExtension = showExtensions,
             onClick = {
               if (isSelectionMode) onToggleSelect(item.entry) else onOpenItem(item)
             },
             onLongClick = { onLongPressItem(item.entry) },
+            onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
             onShare = { onShareItem(item.entry) },
             onDelete = { onDeleteItem(item.entry) },
             onProperties = { onInspectProperties(item.entry) },
@@ -124,15 +132,18 @@ fun ImagesGalleryContent(
       }
     } else {
       items(items, key = { it.entry.uri.toString() }) { item ->
+        val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
         ImageGridTile(
           item = item,
           isSelected = item.entry.uri in selectedUris,
+          isFavorite = isFav,
           isSelectionMode = isSelectionMode,
           showExtension = showExtensions,
           onClick = {
             if (isSelectionMode) onToggleSelect(item.entry) else onOpenItem(item)
           },
           onLongClick = { onLongPressItem(item.entry) },
+          onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
           onShare = { onShareItem(item.entry) },
           onDelete = { onDeleteItem(item.entry) },
           onProperties = { onInspectProperties(item.entry) },
@@ -148,10 +159,12 @@ fun ImagesGalleryContent(
 private fun ImageGridTile(
   item: CategoryItem,
   isSelected: Boolean,
+  isFavorite: Boolean,
   isSelectionMode: Boolean,
   showExtension: Boolean,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
+  onToggleFavorite: (() -> Unit)?,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -196,6 +209,19 @@ private fun ImageGridTile(
           contentScale = ContentScale.Crop,
           modifier = Modifier.fillMaxSize(),
         )
+        if (isFavorite && !isSelectionMode) {
+          Icon(
+            imageVector = Icons.Filled.Star,
+            contentDescription = "Favorite",
+            tint = NovaTheme.surface.folderTint,
+            modifier = Modifier
+              .align(Alignment.TopStart)
+              .padding(6.dp)
+              .size(18.dp)
+              .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+              .padding(2.dp),
+          )
+        }
         if (isSelectionMode) {
           Icon(
             imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
@@ -214,6 +240,8 @@ private fun ImageGridTile(
               .padding(2.dp),
           ) {
             CategoryItemMenuButton(
+              isFavorite = isFavorite,
+              onToggleFavorite = onToggleFavorite,
               onShare = onShare,
               onDelete = onDelete,
               onProperties = onProperties,
@@ -249,12 +277,14 @@ fun VideoLibraryContent(
   items: List<CategoryItem>,
   viewMode: FileViewMode,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String> = emptySet(),
   isSelectionMode: Boolean,
   showExtensions: Boolean,
   loadThumbnail: suspend (Uri) -> ImageBitmap?,
   onOpenItem: (CategoryItem) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -269,14 +299,17 @@ fun VideoLibraryContent(
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       items(items, key = { it.entry.uri.toString() }) { item ->
+        val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
         VideoGridCard(
           item = item,
           isSelected = item.entry.uri in selectedUris,
+          isFavorite = isFav,
           isSelectionMode = isSelectionMode,
           showExtension = showExtensions,
           loadThumbnail = loadThumbnail,
           onClick = { if (isSelectionMode) onToggleSelect(item.entry) else onOpenItem(item) },
           onLongClick = { onLongPressItem(item.entry) },
+          onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
           onShare = { onShareItem(item.entry) },
           onDelete = { onDeleteItem(item.entry) },
           onProperties = { onInspectProperties(item.entry) },
@@ -291,14 +324,17 @@ fun VideoLibraryContent(
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       items(items, key = { it.entry.uri.toString() }) { item ->
+        val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
         VideoListRow(
           item = item,
           isSelected = item.entry.uri in selectedUris,
+          isFavorite = isFav,
           isSelectionMode = isSelectionMode,
           showExtension = showExtensions,
           loadThumbnail = loadThumbnail,
           onClick = { if (isSelectionMode) onToggleSelect(item.entry) else onOpenItem(item) },
           onLongClick = { onLongPressItem(item.entry) },
+          onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
           onShare = { onShareItem(item.entry) },
           onDelete = { onDeleteItem(item.entry) },
           onProperties = { onInspectProperties(item.entry) },
@@ -314,11 +350,13 @@ fun VideoLibraryContent(
 private fun VideoGridCard(
   item: CategoryItem,
   isSelected: Boolean,
+  isFavorite: Boolean,
   isSelectionMode: Boolean,
   showExtension: Boolean,
   loadThumbnail: suspend (Uri) -> ImageBitmap?,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
+  onToggleFavorite: (() -> Unit)?,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -399,6 +437,19 @@ private fun VideoGridCard(
               .padding(horizontal = 6.dp, vertical = 2.dp),
           )
         }
+        if (isFavorite && !isSelectionMode) {
+          Icon(
+            imageVector = Icons.Filled.Star,
+            contentDescription = "Favorite",
+            tint = NovaTheme.surface.folderTint,
+            modifier = Modifier
+              .align(Alignment.TopStart)
+              .padding(6.dp)
+              .size(18.dp)
+              .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+              .padding(2.dp),
+          )
+        }
         if (isSelectionMode) {
           Icon(
             imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
@@ -416,6 +467,8 @@ private fun VideoGridCard(
               .padding(2.dp),
           ) {
             CategoryItemMenuButton(
+              isFavorite = isFavorite,
+              onToggleFavorite = onToggleFavorite,
               onShare = onShare,
               onDelete = onDelete,
               onProperties = onProperties,
@@ -451,11 +504,13 @@ private fun VideoGridCard(
 private fun VideoListRow(
   item: CategoryItem,
   isSelected: Boolean,
+  isFavorite: Boolean,
   isSelectionMode: Boolean,
   showExtension: Boolean,
   loadThumbnail: suspend (Uri) -> ImageBitmap?,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
+  onToggleFavorite: (() -> Unit)?,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -535,6 +590,14 @@ private fun VideoListRow(
           overflow = TextOverflow.Ellipsis,
         )
       }
+      if (isFavorite && !isSelectionMode) {
+        Icon(
+          imageVector = Icons.Filled.Star,
+          contentDescription = "Favorite",
+          tint = NovaTheme.surface.folderTint,
+          modifier = Modifier.padding(end = 2.dp).size(16.dp),
+        )
+      }
       if (isSelectionMode) {
         Icon(
           imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
@@ -544,6 +607,8 @@ private fun VideoListRow(
         )
       } else {
         CategoryItemMenuButton(
+          isFavorite = isFavorite,
+          onToggleFavorite = onToggleFavorite,
           onShare = onShare,
           onDelete = onDelete,
           onProperties = onProperties,
@@ -556,6 +621,8 @@ private fun VideoListRow(
 
 @Composable
 fun CategoryItemMenuButton(
+  isFavorite: Boolean = false,
+  onToggleFavorite: (() -> Unit)? = null,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -587,6 +654,22 @@ fun CategoryItemMenuButton(
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
       extraItems?.invoke { expanded = false }
+      if (onToggleFavorite != null) {
+        DropdownMenuItem(
+          text = { Text(if (isFavorite) "Remove from Favorites" else "Add to Favorites") },
+          leadingIcon = {
+            Icon(
+              imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+              contentDescription = null,
+              tint = if (isFavorite) NovaTheme.surface.folderTint else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          },
+          onClick = {
+            expanded = false
+            onToggleFavorite()
+          },
+        )
+      }
       if (onGoToLocation != null) {
         DropdownMenuItem(
           text = { Text("Open File Location") },

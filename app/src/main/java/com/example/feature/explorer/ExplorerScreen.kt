@@ -50,7 +50,9 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -78,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.archive.ArchiveCompressionLevel
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseLocation
 import com.example.core.storage.ByteFormatter
@@ -144,6 +147,8 @@ fun ExplorerScreen(
   onShowProperties: (BrowseEntry) -> Unit,
   onShowCreateArchive: (List<BrowseEntry>) -> Unit,
   onCreateZipArchive: (List<BrowseEntry>, BrowseLocation, String, ArchiveCompressionLevel, CharArray?) -> Unit,
+  onToggleFavorite: (BrowseEntry) -> Unit = {},
+  onToggleSelectionFavorite: (List<BrowseEntry>) -> Unit = {},
   onDismissDialog: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -343,6 +348,8 @@ fun ExplorerScreen(
           AnimatedVisibility(visible = uiState.isSelectionMode) {
             SelectionActionStrip(
               selectedEntries = uiState.selectedEntries,
+              allSelectedFavorited = uiState.areAllSelectedFavorited,
+              onToggleFavorite = { onToggleSelectionFavorite(uiState.selectedEntries) },
               onCopy = { onStageClipboard(ClipboardMode.COPY, uiState.selectedEntries) },
               onMove = { onStageClipboard(ClipboardMode.MOVE, uiState.selectedEntries) },
               onCompress = { onShowCreateArchive(uiState.selectedEntries) },
@@ -392,6 +399,7 @@ fun ExplorerScreen(
                 onEntryLongClick = { entry -> onEnterSelectionWith(entry) },
                 onEntryAction = { entry, action ->
                   when (action) {
+                    ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
                     ItemContextAction.COPY -> onStageClipboard(ClipboardMode.COPY, listOf(entry))
                     ItemContextAction.MOVE -> onStageClipboard(ClipboardMode.MOVE, listOf(entry))
                     ItemContextAction.RENAME -> onShowRename(entry)
@@ -399,6 +407,7 @@ fun ExplorerScreen(
                     ItemContextAction.DELETE -> onShowDelete(listOf(entry))
                     ItemContextAction.SHARE -> onShareEntries(listOf(entry))
                     ItemContextAction.PROPERTIES -> onShowProperties(entry)
+                    else -> Unit
                   }
                 },
                 onRefresh = onRefresh,
@@ -492,6 +501,8 @@ private fun SelectionTopBar(
 @Composable
 private fun SelectionActionStrip(
   selectedEntries: List<BrowseEntry>,
+  allSelectedFavorited: Boolean,
+  onToggleFavorite: () -> Unit,
   onCopy: () -> Unit,
   onMove: () -> Unit,
   onCompress: () -> Unit,
@@ -513,6 +524,13 @@ private fun SelectionActionStrip(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+      item {
+        ActionChipButton(
+          icon = if (allSelectedFavorited) Icons.Filled.Star else Icons.Outlined.StarOutline,
+          label = if (allSelectedFavorited) "Unstar" else "Favorite",
+          onClick = onToggleFavorite,
+        )
+      }
       item {
         ActionChipButton(Icons.Filled.ContentCopy, stringResource(R.string.action_copy), onCopy)
       }
@@ -915,6 +933,7 @@ private fun BrowseDirectoryContent(
       ) {
         items(uiState.entries, key = { it.uri.toString() }) { entry ->
           val isSelected = entry.uri in uiState.selectedUris
+          val isFavorite = entryKeySet(entry).any { it in uiState.favoriteKeys }
           if (entry.isDirectory) {
             NovaFolderItem(
               name = entry.name,
@@ -923,6 +942,8 @@ private fun BrowseDirectoryContent(
               isSelectionMode = uiState.isSelectionMode,
               isSelected = isSelected,
               isHidden = entry.isHidden,
+              isFavorite = isFavorite,
+              showFavoriteAction = true,
               onClick = { onEntryClick(entry) },
               onLongClick = { onEntryLongClick(entry) },
               onAction = { action -> onEntryAction(entry, action) },
@@ -934,6 +955,8 @@ private fun BrowseDirectoryContent(
               showExtension = uiState.showFileExtensions,
               isSelectionMode = uiState.isSelectionMode,
               isSelected = isSelected,
+              isFavorite = isFavorite,
+              showFavoriteAction = true,
               onClick = { onEntryClick(entry) },
               onLongClick = { onEntryLongClick(entry) },
               onAction = { action -> onEntryAction(entry, action) },
@@ -950,6 +973,7 @@ private fun BrowseDirectoryContent(
       ) {
         items(uiState.entries, key = { it.uri.toString() }) { entry ->
           val isSelected = entry.uri in uiState.selectedUris
+          val isFavorite = entryKeySet(entry).any { it in uiState.favoriteKeys }
           if (entry.isDirectory) {
             NovaFolderItem(
               name = entry.name,
@@ -958,6 +982,8 @@ private fun BrowseDirectoryContent(
               isSelectionMode = uiState.isSelectionMode,
               isSelected = isSelected,
               isHidden = entry.isHidden,
+              isFavorite = isFavorite,
+              showFavoriteAction = true,
               onClick = { onEntryClick(entry) },
               onLongClick = { onEntryLongClick(entry) },
               onAction = { action -> onEntryAction(entry, action) },
@@ -969,6 +995,8 @@ private fun BrowseDirectoryContent(
               showExtension = uiState.showFileExtensions,
               isSelectionMode = uiState.isSelectionMode,
               isSelected = isSelected,
+              isFavorite = isFavorite,
+              showFavoriteAction = true,
               onClick = { onEntryClick(entry) },
               onLongClick = { onEntryLongClick(entry) },
               onAction = { action -> onEntryAction(entry, action) },

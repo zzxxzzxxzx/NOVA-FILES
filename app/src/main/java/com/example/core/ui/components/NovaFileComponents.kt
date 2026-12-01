@@ -24,15 +24,19 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -66,6 +70,9 @@ import java.text.DateFormat
 import java.util.Date
 
 enum class ItemContextAction {
+  TOGGLE_FAVORITE,
+  OPEN_LOCATION,
+  REMOVE_FROM_RECENT,
   COPY,
   MOVE,
   RENAME,
@@ -86,6 +93,10 @@ fun NovaFolderItem(
   isSelectionMode: Boolean = false,
   isSelected: Boolean = false,
   isHidden: Boolean = false,
+  isFavorite: Boolean = false,
+  showFavoriteAction: Boolean = false,
+  showOpenLocationAction: Boolean = false,
+  isUnavailable: Boolean = false,
   allowMutatingActions: Boolean = true,
   modifier: Modifier = Modifier,
 ) {
@@ -100,6 +111,11 @@ fun NovaFolderItem(
       isSelectionMode = isSelectionMode,
       isSelected = isSelected,
       isHidden = isHidden,
+      isFavorite = isFavorite,
+      showFavoriteAction = showFavoriteAction,
+      showOpenLocationAction = showOpenLocationAction,
+      showRemoveFromRecentAction = false,
+      isUnavailable = isUnavailable,
       allowMutatingActions = allowMutatingActions,
       onClick = onClick,
       onLongClick = onLongClick,
@@ -116,6 +132,11 @@ fun NovaFolderItem(
       isSelectionMode = isSelectionMode,
       isSelected = isSelected,
       isHidden = isHidden,
+      isFavorite = isFavorite,
+      showFavoriteAction = showFavoriteAction,
+      showOpenLocationAction = showOpenLocationAction,
+      showRemoveFromRecentAction = false,
+      isUnavailable = isUnavailable,
       allowMutatingActions = allowMutatingActions,
       onClick = onClick,
       onLongClick = onLongClick,
@@ -135,6 +156,12 @@ fun NovaFileItem(
   onAction: (ItemContextAction) -> Unit,
   isSelectionMode: Boolean = false,
   isSelected: Boolean = false,
+  isFavorite: Boolean = false,
+  showFavoriteAction: Boolean = false,
+  showOpenLocationAction: Boolean = false,
+  showRemoveFromRecentAction: Boolean = false,
+  isUnavailable: Boolean = false,
+  subtitleOverride: String? = null,
   allowMutatingActions: Boolean = true,
   modifier: Modifier = Modifier,
 ) {
@@ -152,7 +179,7 @@ fun NovaFileItem(
     }
   }
   val sizeText = ByteFormatter.format(entry.sizeBytes)
-  val subtitle = if (dateText.isNotEmpty()) "$sizeText • $dateText" else sizeText
+  val subtitle = subtitleOverride ?: if (dateText.isNotEmpty()) "$sizeText • $dateText" else sizeText
   val (icon, tint) = iconAndColorForKind(entry.kind)
 
   if (viewMode == FileViewMode.GRID) {
@@ -165,6 +192,11 @@ fun NovaFileItem(
       isSelectionMode = isSelectionMode,
       isSelected = isSelected,
       isHidden = entry.isHidden,
+      isFavorite = isFavorite,
+      showFavoriteAction = showFavoriteAction,
+      showOpenLocationAction = showOpenLocationAction,
+      showRemoveFromRecentAction = showRemoveFromRecentAction,
+      isUnavailable = isUnavailable,
       allowMutatingActions = allowMutatingActions,
       onClick = onClick,
       onLongClick = onLongClick,
@@ -181,6 +213,11 @@ fun NovaFileItem(
       isSelectionMode = isSelectionMode,
       isSelected = isSelected,
       isHidden = entry.isHidden,
+      isFavorite = isFavorite,
+      showFavoriteAction = showFavoriteAction,
+      showOpenLocationAction = showOpenLocationAction,
+      showRemoveFromRecentAction = showRemoveFromRecentAction,
+      isUnavailable = isUnavailable,
       allowMutatingActions = allowMutatingActions,
       onClick = onClick,
       onLongClick = onLongClick,
@@ -201,6 +238,11 @@ private fun NovaEntryListRow(
   isSelectionMode: Boolean,
   isSelected: Boolean,
   isHidden: Boolean,
+  isFavorite: Boolean,
+  showFavoriteAction: Boolean,
+  showOpenLocationAction: Boolean,
+  showRemoveFromRecentAction: Boolean,
+  isUnavailable: Boolean,
   allowMutatingActions: Boolean,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
@@ -211,11 +253,16 @@ private fun NovaEntryListRow(
   val borderColor = if (isSelected) tokens.selectedBorder else tokens.border
   val containerColor = if (isSelected) tokens.selectedFill else tokens.surfacePrimary
   val badgeFill = solidBadgeTint(accentColor, containerColor)
+  val effectiveAlpha = when {
+    isUnavailable -> 0.68f
+    isHidden -> 0.72f
+    else -> 1f
+  }
 
   Surface(
     modifier = modifier
       .fillMaxWidth()
-      .alpha(if (isHidden) 0.72f else 1f)
+      .alpha(effectiveAlpha)
       .clip(NovaTheme.shapes.card)
       .minimumInteractiveComponentSize()
       .combinedClickable(
@@ -253,17 +300,31 @@ private fun NovaEntryListRow(
         modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(2.dp),
       ) {
-        Text(
-          text = name,
-          style = MaterialTheme.typography.titleSmall,
-          color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text = name,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+          )
+          if (isFavorite) {
+            Icon(
+              imageVector = Icons.Filled.Star,
+              contentDescription = stringResource(R.string.favorites_title),
+              tint = NovaTheme.surface.folderTint,
+              modifier = Modifier.size(14.dp),
+            )
+          }
+        }
         Text(
           text = subtitle,
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = if (isUnavailable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -278,6 +339,11 @@ private fun NovaEntryListRow(
       } else {
         NovaItemActionMenu(
           isDirectory = isDirectory,
+          isFavorite = isFavorite,
+          showFavoriteAction = showFavoriteAction,
+          showOpenLocationAction = showOpenLocationAction,
+          showRemoveFromRecentAction = showRemoveFromRecentAction,
+          isUnavailable = isUnavailable,
           allowMutatingActions = allowMutatingActions,
           onAction = onAction,
         )
@@ -297,6 +363,11 @@ private fun NovaEntryGridCard(
   isSelectionMode: Boolean,
   isSelected: Boolean,
   isHidden: Boolean,
+  isFavorite: Boolean,
+  showFavoriteAction: Boolean,
+  showOpenLocationAction: Boolean,
+  showRemoveFromRecentAction: Boolean,
+  isUnavailable: Boolean,
   allowMutatingActions: Boolean,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
@@ -307,11 +378,16 @@ private fun NovaEntryGridCard(
   val borderColor = if (isSelected) tokens.selectedBorder else tokens.border
   val containerColor = if (isSelected) tokens.selectedFill else tokens.surfacePrimary
   val badgeFill = solidBadgeTint(accentColor, containerColor)
+  val effectiveAlpha = when {
+    isUnavailable -> 0.68f
+    isHidden -> 0.72f
+    else -> 1f
+  }
 
   Surface(
     modifier = modifier
       .fillMaxWidth()
-      .alpha(if (isHidden) 0.72f else 1f)
+      .alpha(effectiveAlpha)
       .clip(NovaTheme.shapes.card)
       .minimumInteractiveComponentSize()
       .combinedClickable(
@@ -354,24 +430,43 @@ private fun NovaEntryGridCard(
         } else {
           NovaItemActionMenu(
             isDirectory = isDirectory,
+            isFavorite = isFavorite,
+            showFavoriteAction = showFavoriteAction,
+            showOpenLocationAction = showOpenLocationAction,
+            showRemoveFromRecentAction = showRemoveFromRecentAction,
+            isUnavailable = isUnavailable,
             allowMutatingActions = allowMutatingActions,
             onAction = onAction,
           )
         }
       }
       Spacer(modifier = Modifier.height(10.dp))
-      Text(
-        text = name,
-        style = MaterialTheme.typography.titleSmall,
-        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        Text(
+          text = name,
+          style = MaterialTheme.typography.titleSmall,
+          color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f, fill = false),
+        )
+        if (isFavorite) {
+          Icon(
+            imageVector = Icons.Filled.Star,
+            contentDescription = stringResource(R.string.favorites_title),
+            tint = NovaTheme.surface.folderTint,
+            modifier = Modifier.size(14.dp),
+          )
+        }
+      }
       Spacer(modifier = Modifier.height(2.dp))
       Text(
         text = subtitle,
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (isUnavailable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -383,6 +478,11 @@ private fun NovaEntryGridCard(
 fun NovaItemActionMenu(
   isDirectory: Boolean,
   onAction: (ItemContextAction) -> Unit,
+  isFavorite: Boolean = false,
+  showFavoriteAction: Boolean = false,
+  showOpenLocationAction: Boolean = false,
+  showRemoveFromRecentAction: Boolean = false,
+  isUnavailable: Boolean = false,
   allowMutatingActions: Boolean = true,
   modifier: Modifier = Modifier,
 ) {
@@ -404,7 +504,49 @@ fun NovaItemActionMenu(
       expanded = expanded,
       onDismissRequest = { expanded = false },
     ) {
-      if (allowMutatingActions) {
+      if (showFavoriteAction) {
+        DropdownMenuItem(
+          text = {
+            Text(
+              stringResource(
+                if (isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite,
+              ),
+            )
+          },
+          leadingIcon = {
+            Icon(
+              imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+              contentDescription = null,
+              tint = if (isFavorite) NovaTheme.surface.folderTint else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          },
+          onClick = {
+            expanded = false
+            onAction(ItemContextAction.TOGGLE_FAVORITE)
+          },
+        )
+      }
+      if (showOpenLocationAction) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.action_open_location)) },
+          leadingIcon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
+          onClick = {
+            expanded = false
+            onAction(ItemContextAction.OPEN_LOCATION)
+          },
+        )
+      }
+      if (showRemoveFromRecentAction) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.action_remove_recent)) },
+          leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
+          onClick = {
+            expanded = false
+            onAction(ItemContextAction.REMOVE_FROM_RECENT)
+          },
+        )
+      }
+      if (allowMutatingActions && !isUnavailable) {
         DropdownMenuItem(
           text = { Text(stringResource(R.string.action_copy)) },
           leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
@@ -438,7 +580,7 @@ fun NovaItemActionMenu(
           },
         )
       }
-      if (!isDirectory) {
+      if (!isDirectory && !isUnavailable) {
         DropdownMenuItem(
           text = { Text(stringResource(R.string.action_share)) },
           leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
@@ -448,15 +590,17 @@ fun NovaItemActionMenu(
           },
         )
       }
-      DropdownMenuItem(
-        text = { Text(stringResource(R.string.action_details)) },
-        leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
-        onClick = {
-          expanded = false
-          onAction(ItemContextAction.PROPERTIES)
-        },
-      )
-      if (allowMutatingActions) {
+      if (!isUnavailable) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.action_details)) },
+          leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+          onClick = {
+            expanded = false
+            onAction(ItemContextAction.PROPERTIES)
+          },
+        )
+      }
+      if (allowMutatingActions && !isUnavailable) {
         DropdownMenuItem(
           text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
           leadingIcon = {

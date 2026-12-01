@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -151,6 +153,15 @@ fun CategoryDetailScreen(
         subtitle = ByteFormatter.format(uiState.selectedItems.sumOf { it.entry.sizeBytes }),
         onNavigateBack = viewModel::clearSelection,
         actions = {
+          NovaIconActionButton(
+            icon = if (uiState.areAllSelectedFavorited) Icons.Filled.Star else Icons.Outlined.StarOutline,
+            contentDescription = if (uiState.areAllSelectedFavorited) {
+              stringResource(R.string.action_remove_favorite)
+            } else {
+              stringResource(R.string.action_add_favorite)
+            },
+            onClick = { viewModel.toggleSelectionFavorite(uiState.selectedItems.map { it.entry }) },
+          )
           NovaIconActionButton(
             icon = Icons.Filled.SelectAll,
             contentDescription = stringResource(R.string.browse_select_all),
@@ -280,11 +291,13 @@ fun CategoryDetailScreen(
                 groupedImages = uiState.groupedImages,
                 groupByDate = uiState.groupByDate,
                 selectedUris = uiState.selectedUris,
+                favoriteKeys = uiState.favoriteKeys,
                 isSelectionMode = uiState.isSelectionMode,
                 showExtensions = uiState.showFileExtensions,
                 onOpenItem = { item -> onOpenItem(item, uiState.items) },
                 onToggleSelect = viewModel::toggleSelection,
                 onLongPressItem = viewModel::enterSelectionWith,
+                onToggleFavorite = viewModel::toggleFavorite,
                 onShareItem = { onShareEntries(listOf(it)) },
                 onDeleteItem = { viewModel.requestDelete(listOf(it)) },
                 onInspectProperties = viewModel::inspectProperties,
@@ -294,12 +307,14 @@ fun CategoryDetailScreen(
                 items = uiState.items,
                 viewMode = uiState.viewMode,
                 selectedUris = uiState.selectedUris,
+                favoriteKeys = uiState.favoriteKeys,
                 isSelectionMode = uiState.isSelectionMode,
                 showExtensions = uiState.showFileExtensions,
                 loadThumbnail = viewModel::loadVideoThumbnail,
                 onOpenItem = { item -> onOpenItem(item, uiState.items) },
                 onToggleSelect = viewModel::toggleSelection,
                 onLongPressItem = viewModel::enterSelectionWith,
+                onToggleFavorite = viewModel::toggleFavorite,
                 onShareItem = { onShareEntries(listOf(it)) },
                 onDeleteItem = { viewModel.requestDelete(listOf(it)) },
                 onInspectProperties = viewModel::inspectProperties,
@@ -313,6 +328,7 @@ fun CategoryDetailScreen(
                 onOpenTrack = { track, playlist -> onOpenItem(track, playlist) },
                 onToggleSelect = viewModel::toggleSelection,
                 onLongPressItem = viewModel::enterSelectionWith,
+                onToggleFavorite = viewModel::toggleFavorite,
                 onShareItem = { onShareEntries(listOf(it)) },
                 onDeleteItem = { viewModel.requestDelete(listOf(it)) },
                 onInspectProperties = viewModel::inspectProperties,
@@ -322,12 +338,14 @@ fun CategoryDetailScreen(
                 items = uiState.items,
                 activeFilter = uiState.docFilter,
                 selectedUris = uiState.selectedUris,
+                favoriteKeys = uiState.favoriteKeys,
                 isSelectionMode = uiState.isSelectionMode,
                 showExtensions = uiState.showFileExtensions,
                 onSelectFilter = viewModel::setDocFilter,
                 onOpenItem = { item -> onOpenItem(item, uiState.items) },
                 onToggleSelect = viewModel::toggleSelection,
                 onLongPressItem = viewModel::enterSelectionWith,
+                onToggleFavorite = viewModel::toggleFavorite,
                 onShareItem = { onShareEntries(listOf(it)) },
                 onDeleteItem = { viewModel.requestDelete(listOf(it)) },
                 onInspectProperties = viewModel::inspectProperties,
@@ -336,12 +354,14 @@ fun CategoryDetailScreen(
               MediaCategory.APK_FILES -> ApkLibraryContent(
                 items = uiState.items,
                 selectedUris = uiState.selectedUris,
+                favoriteKeys = uiState.favoriteKeys,
                 isSelectionMode = uiState.isSelectionMode,
                 loadApkMetadata = viewModel::loadApkMetadata,
                 onInspectApk = viewModel::inspectApk,
                 onInstallApk = onInstallApk,
                 onToggleSelect = viewModel::toggleSelection,
                 onLongPressItem = viewModel::enterSelectionWith,
+                onToggleFavorite = viewModel::toggleFavorite,
                 onShareItem = { onShareEntries(listOf(it)) },
                 onDeleteItem = { viewModel.requestDelete(listOf(it)) },
                 onInspectProperties = viewModel::inspectProperties,
@@ -350,11 +370,13 @@ fun CategoryDetailScreen(
               MediaCategory.ARCHIVES -> ArchivesLibraryContent(
                 items = uiState.items,
                 selectedUris = uiState.selectedUris,
+                favoriteKeys = uiState.favoriteKeys,
                 isSelectionMode = uiState.isSelectionMode,
                 showExtensions = uiState.showFileExtensions,
                 onInspectArchive = { item -> onOpenArchive(item.entry) },
                 onToggleSelect = viewModel::toggleSelection,
                 onLongPressItem = viewModel::enterSelectionWith,
+                onToggleFavorite = viewModel::toggleFavorite,
                 onShareItem = { onShareEntries(listOf(it)) },
                 onDeleteItem = { viewModel.requestDelete(listOf(it)) },
                 onInspectProperties = viewModel::inspectProperties,
@@ -364,12 +386,14 @@ fun CategoryDetailScreen(
                 items = uiState.items,
                 activeThreshold = uiState.sizeThreshold,
                 selectedUris = uiState.selectedUris,
+                favoriteKeys = uiState.favoriteKeys,
                 isSelectionMode = uiState.isSelectionMode,
                 showExtensions = uiState.showFileExtensions,
                 onSelectThreshold = viewModel::setSizeThreshold,
                 onOpenItem = { item -> onOpenItem(item, uiState.items) },
                 onToggleSelect = viewModel::toggleSelection,
                 onLongPressItem = viewModel::enterSelectionWith,
+                onToggleFavorite = viewModel::toggleFavorite,
                 onShareItem = { onShareEntries(listOf(it)) },
                 onDeleteItem = { viewModel.requestDelete(listOf(it)) },
                 onInspectProperties = viewModel::inspectProperties,
@@ -378,6 +402,7 @@ fun CategoryDetailScreen(
               MediaCategory.RECENTLY_ADDED -> RecentlyAddedContent(
                 items = uiState.items,
                 selectedUris = uiState.selectedUris,
+                favoriteKeys = uiState.favoriteKeys,
                 isSelectionMode = uiState.isSelectionMode,
                 showExtensions = uiState.showFileExtensions,
                 loadVideoThumbnail = viewModel::loadVideoThumbnail,
@@ -385,6 +410,7 @@ fun CategoryDetailScreen(
                 onOpenItem = { item -> onOpenItem(item, uiState.items) },
                 onToggleSelect = viewModel::toggleSelection,
                 onLongPressItem = viewModel::enterSelectionWith,
+                onToggleFavorite = viewModel::toggleFavorite,
                 onShareItem = { onShareEntries(listOf(it)) },
                 onDeleteItem = { viewModel.requestDelete(listOf(it)) },
                 onInspectProperties = viewModel::inspectProperties,

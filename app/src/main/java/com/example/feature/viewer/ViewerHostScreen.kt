@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.core.di.AppContainer
 import com.example.core.di.NovaViewModelFactory
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.viewer.ViewerKind
 import com.example.feature.explorer.ConfirmDeleteDialog
@@ -30,6 +31,7 @@ fun ViewerHostScreen(
   val sessionState by hostViewModel.session.collectAsStateWithLifecycle()
   val activeDialog by hostViewModel.activeDialog.collectAsStateWithLifecycle()
   val isReadable by hostViewModel.isEntryReadable.collectAsStateWithLifecycle()
+  val favoriteKeys by hostViewModel.favoriteKeys.collectAsStateWithLifecycle()
 
   LaunchedEffect(hostViewModel) {
     hostViewModel.events.collect { msg -> onShowMessage(msg) }
@@ -50,6 +52,8 @@ fun ViewerHostScreen(
     hostViewModel.verifyAccess(entry)
   }
 
+  val isEntryFavorite = entryKeySet(entry).any { it in favoriteKeys }
+
   if (!isReadable) {
     Column(modifier = modifier.fillMaxSize()) {
       ViewerTopBar(
@@ -59,6 +63,8 @@ fun ViewerHostScreen(
         onOpenWith = { onOpenExternal(entry) },
         onShare = { onShare(entry) },
         onProperties = { hostViewModel.showProperties(entry) },
+        isFavorite = isEntryFavorite,
+        onToggleFavorite = { hostViewModel.toggleFavorite(entry) },
       )
       UnsupportedViewerContent(
         entry = entry,
@@ -90,6 +96,8 @@ fun ViewerHostScreen(
           onRename = hostViewModel::showRenameDialog,
           onProperties = hostViewModel::showProperties,
           onDelete = hostViewModel::showDeleteDialog,
+          favoriteKeys = favoriteKeys,
+          onToggleFavorite = hostViewModel::toggleFavorite,
           modifier = modifier,
         )
       }
@@ -113,6 +121,8 @@ fun ViewerHostScreen(
           onRename = hostViewModel::showRenameDialog,
           onProperties = hostViewModel::showProperties,
           onDelete = hostViewModel::showDeleteDialog,
+          isFavorite = isEntryFavorite,
+          onToggleFavorite = hostViewModel::toggleFavorite,
           modifier = modifier,
         )
       }
@@ -132,6 +142,8 @@ fun ViewerHostScreen(
           onRename = hostViewModel::showRenameDialog,
           onProperties = hostViewModel::showProperties,
           onDelete = hostViewModel::showDeleteDialog,
+          isFavorite = isEntryFavorite,
+          onToggleFavorite = hostViewModel::toggleFavorite,
           modifier = modifier,
         )
       }
@@ -153,6 +165,8 @@ fun ViewerHostScreen(
           onRename = hostViewModel::showRenameDialog,
           onProperties = hostViewModel::showProperties,
           onDelete = hostViewModel::showDeleteDialog,
+          isFavorite = isEntryFavorite,
+          onToggleFavorite = hostViewModel::toggleFavorite,
           modifier = modifier,
         )
       }
@@ -173,6 +187,8 @@ fun ViewerHostScreen(
           onProperties = hostViewModel::showProperties,
           onDelete = hostViewModel::showDeleteDialog,
           onShowMessage = onShowMessage,
+          isFavorite = isEntryFavorite,
+          onToggleFavorite = hostViewModel::toggleFavorite,
           modifier = modifier,
         )
       }
@@ -188,6 +204,8 @@ fun ViewerHostScreen(
             onRename = { hostViewModel.showRenameDialog(entry) },
             onProperties = { hostViewModel.showProperties(entry) },
             onDelete = { hostViewModel.showDeleteDialog(entry) },
+            isFavorite = isEntryFavorite,
+            onToggleFavorite = { hostViewModel.toggleFavorite(entry) },
           )
           UnsupportedViewerContent(
             entry = entry,

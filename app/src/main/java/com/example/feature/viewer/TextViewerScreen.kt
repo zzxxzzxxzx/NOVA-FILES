@@ -84,6 +84,8 @@ fun TextViewerScreen(
   onProperties: (BrowseEntry) -> Unit,
   onDelete: (BrowseEntry) -> Unit,
   onShowMessage: (String) -> Unit,
+  isFavorite: Boolean = false,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,6 +122,8 @@ fun TextViewerScreen(
       onRename = { onRename(entry) },
       onProperties = { onProperties(entry) },
       onDelete = { onDelete(entry) },
+      isFavorite = isFavorite,
+      onToggleFavorite = onToggleFavorite?.let { fn -> { fn(entry) } },
       containerColor = readerBg,
       contentColor = readerFg,
       extraActions = {

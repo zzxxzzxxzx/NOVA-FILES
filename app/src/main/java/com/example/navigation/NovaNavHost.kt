@@ -219,8 +219,18 @@ private fun NovaNavHost(
   onShowMessage: (String) -> Unit,
 ) {
   val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+
+  val recordOpened: (BrowseEntry) -> Unit = { entry ->
+    if (!entry.isDirectory) {
+      scope.launch {
+        appContainer.recentFilesRepository.recordOpened(entry)
+      }
+    }
+  }
 
   val openEntryOrArchive: (BrowseEntry, List<BrowseEntry>, BrowseLocation?) -> Unit = { entry, peers, location ->
+    recordOpened(entry)
     if (ArchiveFormatDetector.isKnownArchive(entry)) {
       appContainer.archiveSessionCoordinator.openArchive(entry)
       onNavigateToRoute(NovaRoute.ArchiveBrowser(entry.uri.toString()))
@@ -246,9 +256,14 @@ private fun NovaNavHost(
             themePreferencesRepository = appContainer.themePreferencesRepository,
             categoryMediaRepository = appContainer.categoryMediaRepository,
             viewerManager = appContainer.viewerManager,
+            favoritesRepository = appContainer.favoritesRepository,
+            recentFilesRepository = appContainer.recentFilesRepository,
           )
         },
       )
+      LaunchedEffect(vm) {
+        vm.messages.collect { msg -> onShowMessage(msg) }
+      }
       val state by vm.uiState.collectAsStateWithLifecycle()
       HomeScreen(
         uiState = state,
@@ -274,10 +289,34 @@ private fun NovaNavHost(
           }
           onNavigateToRoute(NovaRoute.Explorer)
         },
-        onOpenRecentFile = { entry ->
-          openEntryOrArchive(entry, state.recentFiles, null)
+        onOpenRecentFile = { recentItem ->
+          vm.openRecentFile(recentItem) { entry, peers ->
+            openEntryOrArchive(entry, peers, null)
+          }
         },
-        onShareRecentFile = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
+        onOpenFavorite = { favItem ->
+          vm.openFavorite(
+            item = favItem,
+            onOpenFile = { entry, peers ->
+              openEntryOrArchive(entry, peers, null)
+            },
+            onOpenFolder = { crumbs ->
+              appContainer.requestExplorerNavigation(crumbs)
+              onNavigateToRoute(NovaRoute.Explorer)
+            },
+          )
+        },
+        onOpenLocation = { entry ->
+          vm.openLocation(entry) { crumbs ->
+            appContainer.requestExplorerNavigation(crumbs)
+            onNavigateToRoute(NovaRoute.Explorer)
+          }
+        },
+        onToggleFavorite = vm::toggleFavorite,
+        onRemoveRecent = vm::removeRecent,
+        onShareEntry = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
+        onInspectProperties = vm::inspectProperties,
+        onDismissProperties = vm::dismissProperties,
         onShowMessage = onShowMessage,
       )
     }
@@ -293,6 +332,8 @@ private fun NovaNavHost(
             archiveEngine = appContainer.archiveEngine,
             archiveSessionCoordinator = appContainer.archiveSessionCoordinator,
             categoryMediaRepository = appContainer.categoryMediaRepository,
+            favoritesRepository = appContainer.favoritesRepository,
+            recentFilesRepository = appContainer.recentFilesRepository,
           )
         },
       )
@@ -348,6 +389,8 @@ private fun NovaNavHost(
         onShowProperties = vm::showProperties,
         onShowCreateArchive = vm::showCreateArchiveDialog,
         onCreateZipArchive = vm::createZipArchive,
+        onToggleFavorite = vm::toggleFavorite,
+        onToggleSelectionFavorite = vm::toggleFavorites,
         onDismissDialog = vm::dismissDialog,
       )
     }
@@ -382,6 +425,8 @@ private fun NovaNavHost(
             storageRepository = appContainer.storageFoundationRepository,
             themePreferencesRepository = appContainer.themePreferencesRepository,
             errorHandler = appContainer.errorHandler,
+            favoritesRepository = appContainer.favoritesRepository,
+            recentFilesRepository = appContainer.recentFilesRepository,
           )
         },
       )
@@ -391,15 +436,23 @@ private fun NovaNavHost(
         viewModel = vm,
         onNavigateBack = { navController.popBackStack() },
         onOpenViewer = { entry, peers ->
+          recordOpened(entry)
           appContainer.viewerManager.prepareViewer(entry, peers, null)
           onNavigateToRoute(NovaRoute.Viewer(entry.uri.toString()))
         },
         onOpenArchive = { entry ->
+          recordOpened(entry)
           appContainer.archiveSessionCoordinator.openArchive(entry)
           onNavigateToRoute(NovaRoute.ArchiveBrowser(entry.uri.toString()))
         },
-        onOpenExternal = { entry -> FileLauncher.openFile(context, entry, appContainer.errorHandler) },
-        onInstallApk = { entry -> FileLauncher.installApk(context, entry, appContainer.errorHandler) },
+        onOpenExternal = { entry ->
+          recordOpened(entry)
+          FileLauncher.openFile(context, entry, appContainer.errorHandler)
+        },
+        onInstallApk = { entry ->
+          recordOpened(entry)
+          FileLauncher.installApk(context, entry, appContainer.errorHandler)
+        },
         onShareEntries = { entries -> FileLauncher.shareEntries(context, entries, appContainer.errorHandler) },
         onNavigateToLocation = { crumbs ->
           appContainer.requestExplorerNavigation(crumbs)
@@ -416,9 +469,13 @@ private fun NovaNavHost(
             storageRepository = appContainer.storageFoundationRepository,
             categoryRepository = appContainer.categoryMediaRepository,
             themePreferencesRepository = appContainer.themePreferencesRepository,
+            favoritesRepository = appContainer.favoritesRepository,
           )
         },
       )
+      LaunchedEffect(vm) {
+        vm.messages.collect { msg -> onShowMessage(msg) }
+      }
       val state by vm.uiState.collectAsStateWithLifecycle()
       SearchScreen(
         uiState = state,
@@ -429,6 +486,25 @@ private fun NovaNavHost(
         onOpenEntry = { entry ->
           openEntryOrArchive(entry, state.results, null)
         },
+        onOpenFolder = { entry ->
+          val crumbs = vm.resolveFolderBreadcrumbs(entry, openDirectory = true)
+          if (crumbs != null) {
+            appContainer.requestExplorerNavigation(crumbs)
+            onNavigateToRoute(NovaRoute.Explorer)
+          } else {
+            onShowMessage("Cannot open folder \"${entry.name}\" in Browse")
+          }
+        },
+        onOpenLocation = { entry ->
+          val crumbs = vm.resolveFolderBreadcrumbs(entry, openDirectory = false)
+          if (crumbs != null) {
+            appContainer.requestExplorerNavigation(crumbs)
+            onNavigateToRoute(NovaRoute.Explorer)
+          } else {
+            onShowMessage("Location unavailable (${entry.locationLabel.ifBlank { "Scoped MediaStore" }})")
+          }
+        },
+        onToggleFavorite = vm::toggleFavorite,
         onShareEntry = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
         onInspectProperties = vm::openProperties,
         onDismissProperties = vm::dismissProperties,
@@ -445,6 +521,8 @@ private fun NovaNavHost(
             analyzerRepository = appContainer.storageAnalyzerRepository,
             categoryRepository = appContainer.categoryMediaRepository,
             errorHandler = appContainer.errorHandler,
+            favoritesRepository = appContainer.favoritesRepository,
+            recentFilesRepository = appContainer.recentFilesRepository,
           )
         },
       )
@@ -469,12 +547,46 @@ private fun NovaNavHost(
 
     composable<NovaRoute.Favorites> {
       val vm: FavoritesViewModel = viewModel(
-        factory = NovaViewModelFactory { FavoritesViewModel() },
+        factory = NovaViewModelFactory {
+          FavoritesViewModel(
+            favoritesRepository = appContainer.favoritesRepository,
+            storageRepository = appContainer.storageFoundationRepository,
+            themePreferencesRepository = appContainer.themePreferencesRepository,
+          )
+        },
       )
+      LaunchedEffect(vm) {
+        vm.messages.collect { msg -> onShowMessage(msg) }
+      }
       val state by vm.uiState.collectAsStateWithLifecycle()
       FavoritesScreen(
         uiState = state,
         onNavigateBack = { navController.popBackStack() },
+        onRefresh = vm::refresh,
+        onSelectFilter = vm::setFilter,
+        onOpenFavorite = { favItem ->
+          vm.openFavorite(
+            item = favItem,
+            onOpenFile = { entry, peers ->
+              openEntryOrArchive(entry, peers, null)
+            },
+            onOpenFolder = { crumbs ->
+              appContainer.requestExplorerNavigation(crumbs)
+              onNavigateToRoute(NovaRoute.Explorer)
+            },
+          )
+        },
+        onOpenLocation = { favItem ->
+          vm.openLocation(favItem) { crumbs ->
+            appContainer.requestExplorerNavigation(crumbs)
+            onNavigateToRoute(NovaRoute.Explorer)
+          }
+        },
+        onRemoveFavorite = vm::removeFavorite,
+        onRemoveUnavailable = vm::removeUnavailableFavorites,
+        onShareEntry = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
+        onInspectProperties = vm::inspectProperties,
+        onDismissProperties = vm::dismissProperties,
       )
     }
 
@@ -482,24 +594,41 @@ private fun NovaNavHost(
       val vm: RecentFilesViewModel = viewModel(
         factory = NovaViewModelFactory {
           RecentFilesViewModel(
-            categoryRepository = appContainer.categoryMediaRepository,
+            recentFilesRepository = appContainer.recentFilesRepository,
+            favoritesRepository = appContainer.favoritesRepository,
             storageRepository = appContainer.storageFoundationRepository,
             themePreferencesRepository = appContainer.themePreferencesRepository,
           )
         },
       )
+      LaunchedEffect(vm) {
+        vm.messages.collect { msg -> onShowMessage(msg) }
+      }
       val state by vm.uiState.collectAsStateWithLifecycle()
       RecentFilesScreen(
         uiState = state,
         onNavigateBack = { navController.popBackStack() },
         onRefresh = vm::refresh,
-        onOpenEntry = { entry, peers ->
-          openEntryOrArchive(entry, peers, null)
+        onOpenRecent = { recentItem ->
+          vm.openRecent(recentItem) { entry, peers ->
+            openEntryOrArchive(entry, peers, null)
+          }
         },
+        onOpenLocation = { recentItem ->
+          vm.openLocation(recentItem) { crumbs ->
+            appContainer.requestExplorerNavigation(crumbs)
+            onNavigateToRoute(NovaRoute.Explorer)
+          }
+        },
+        onToggleFavorite = vm::toggleFavorite,
+        onRemoveRecent = vm::removeRecent,
+        onRemoveUnavailable = vm::removeUnavailable,
+        onRequestClearHistory = vm::requestClearHistory,
+        onConfirmClearHistory = vm::confirmClearHistory,
+        onDismissClearHistory = vm::dismissClearHistory,
         onShareEntry = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
         onInspectProperties = vm::inspectProperties,
         onDismissProperties = vm::dismissProperties,
-        onShowMessage = onShowMessage,
       )
     }
 
@@ -547,6 +676,8 @@ private fun NovaNavHost(
             viewerManager = appContainer.viewerManager,
             storageRepository = appContainer.storageFoundationRepository,
             errorHandler = appContainer.errorHandler,
+            favoritesRepository = appContainer.favoritesRepository,
+            recentFilesRepository = appContainer.recentFilesRepository,
           )
         },
       )
@@ -554,7 +685,10 @@ private fun NovaNavHost(
         appContainer = appContainer,
         hostViewModel = hostVm,
         onNavigateBack = { navController.popBackStack() },
-        onOpenExternal = { entry -> FileLauncher.openFile(context, entry, appContainer.errorHandler) },
+        onOpenExternal = { entry ->
+          recordOpened(entry)
+          FileLauncher.openFile(context, entry, appContainer.errorHandler)
+        },
         onShare = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
         onShowMessage = onShowMessage,
       )
@@ -583,7 +717,10 @@ private fun NovaNavHost(
         onOpenViewer = { previewUri ->
           onNavigateToRoute(NovaRoute.Viewer(previewUri))
         },
-        onOpenExternal = { entry -> FileLauncher.openFile(context, entry, appContainer.errorHandler) },
+        onOpenExternal = { entry ->
+          recordOpened(entry)
+          FileLauncher.openFile(context, entry, appContainer.errorHandler)
+        },
         onShareEntry = { entry -> FileLauncher.shareEntries(context, listOf(entry), appContainer.errorHandler) },
         onShowMessage = onShowMessage,
       )

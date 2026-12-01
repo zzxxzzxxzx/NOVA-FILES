@@ -32,10 +32,10 @@
     <string name="home_available_label">%1$s available</string>
     <string name="home_used_percent">%1$d%% used</string>
     <string name="home_refresh">Refresh</string>
-    <string name="home_recent_empty_title">No recent files yet</string>
-    <string name="home_recent_empty_desc">Files inside your authorized folders and App Workspace will appear here.</string>
-    <string name="home_favorites_empty_title">Pin folders for instant access</string>
-    <string name="home_favorites_empty_desc">Authorized folders and bookmarks are ready to manage.</string>
+    <string name="home_recent_empty_title">No recently opened files</string>
+    <string name="home_recent_empty_desc">Files you open through NOVA Files will appear here for quick reopening.</string>
+    <string name="home_favorites_empty_title">Pin files &amp; folders for instant access</string>
+    <string name="home_favorites_empty_desc">Star files or folders from Browse, Categories, Search, or Viewers to keep shortcuts here.</string>
 
     <!-- Quick Access Labels -->
     <string name="qa_internal_storage">Internal</string>
@@ -98,11 +98,11 @@
     <string name="storage_volumes_header">Device Storage Volumes</string>
     <string name="storage_capabilities_header">Platform &amp; Access Scope</string>
     <string name="favorites_title">Favorites</string>
-    <string name="favorites_subtitle">Pinned folders &amp; priority items</string>
-    <string name="favorites_empty">No pinned items yet. Bookmarking can attach to authorized SAF folders.</string>
+    <string name="favorites_subtitle">Pinned files &amp; folders</string>
+    <string name="favorites_empty">Pin files and folders from Browse, Categories, Search, or Viewers for instant one-tap access.</string>
     <string name="recent_title">Recent Files</string>
-    <string name="recent_subtitle">Chronological file activity stream</string>
-    <string name="recent_empty">No recent files found in App Workspace or authorized folders yet.</string>
+    <string name="recent_subtitle">Recently opened files</string>
+    <string name="recent_empty">No recently opened files yet. Files you open in NOVA Files will appear here.</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
@@ -124,11 +124,16 @@
     <string name="settings_storage_manage">Storage Analyzer</string>
     <string name="settings_storage_manage_desc">Analyze storage, duplicates, large/old files &amp; SAF grants</string>
     <string name="settings_about_title">About NOVA Files</string>
-    <string name="settings_about_version">Version 1.8.0 • Clean Minimal Design System</string>
+    <string name="settings_about_version">Version 1.9.1 • Favorites &amp; Recent Files</string>
     <string name="settings_hidden_files">Show Hidden Files</string>
     <string name="settings_hidden_files_desc">Display dot-prefixed files in permitted filesystem directories</string>
 
     <!-- Contextual & Operation Actions -->
+    <string name="action_add_favorite">Add to Favorites</string>
+    <string name="action_remove_favorite">Remove from Favorites</string>
+    <string name="action_open_location">Open File Location</string>
+    <string name="action_remove_recent">Remove from Recent</string>
+    <string name="action_clear_history">Clear History</string>
     <string name="action_copy">Copy</string>
     <string name="action_move">Move</string>
     <string name="action_rename">Rename</string>

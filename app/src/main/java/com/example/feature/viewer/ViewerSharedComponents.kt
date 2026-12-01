@@ -20,11 +20,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -64,6 +66,8 @@ fun ViewerTopBar(
   onRename: (() -> Unit)? = null,
   onProperties: () -> Unit,
   onDelete: (() -> Unit)? = null,
+  isFavorite: Boolean = false,
+  onToggleFavorite: (() -> Unit)? = null,
   containerColor: Color = MaterialTheme.colorScheme.surface,
   contentColor: Color = MaterialTheme.colorScheme.onSurface,
   extraActions: @Composable RowScope.() -> Unit = {},
@@ -115,6 +119,21 @@ fun ViewerTopBar(
         }
       }
 
+      if (onToggleFavorite != null) {
+        IconButton(
+          onClick = onToggleFavorite,
+          modifier = Modifier.minimumInteractiveComponentSize(),
+        ) {
+          Icon(
+            imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+            contentDescription = stringResource(
+              if (isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite,
+            ),
+            tint = if (isFavorite) NovaTheme.surface.folderTint else contentColor,
+          )
+        }
+      }
+
       extraActions()
 
       Box {
@@ -147,6 +166,28 @@ fun ViewerTopBar(
               onShare()
             },
           )
+          if (onToggleFavorite != null) {
+            DropdownMenuItem(
+              text = {
+                Text(
+                  stringResource(
+                    if (isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite,
+                  ),
+                )
+              },
+              leadingIcon = {
+                Icon(
+                  imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                  contentDescription = null,
+                  tint = if (isFavorite) NovaTheme.surface.folderTint else MaterialTheme.colorScheme.onSurface,
+                )
+              },
+              onClick = {
+                menuExpanded = false
+                onToggleFavorite()
+              },
+            )
+          }
           if (onRename != null) {
             DropdownMenuItem(
               text = { Text(stringResource(R.string.action_rename)) },

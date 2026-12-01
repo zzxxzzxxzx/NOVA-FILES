@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +61,7 @@ import com.example.core.categories.AudioTab
 import com.example.core.categories.CategoryCatalogHelper
 import com.example.core.categories.CategoryItem
 import com.example.core.categories.DocumentExtensionFilter
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
 import com.example.core.ui.components.solidBadgeTint
@@ -78,6 +80,7 @@ fun AudioLibraryContent(
   onOpenTrack: (CategoryItem, List<CategoryItem>) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -109,11 +112,13 @@ fun AudioLibraryContent(
         AudioTrackList(
           tracks = uiState.items,
           selectedUris = uiState.selectedUris,
+          favoriteKeys = uiState.favoriteKeys,
           isSelectionMode = uiState.isSelectionMode,
           loadArtwork = loadArtwork,
           onOpenTrack = { track -> onOpenTrack(track, uiState.items) },
           onToggleSelect = onToggleSelect,
           onLongPressItem = onLongPressItem,
+          onToggleFavorite = onToggleFavorite,
           onShareItem = onShareItem,
           onDeleteItem = onDeleteItem,
           onInspectProperties = onInspectProperties,
@@ -128,12 +133,14 @@ fun AudioLibraryContent(
           AudioGroupDetailList(
             group = selectedArtist,
             selectedUris = uiState.selectedUris,
+            favoriteKeys = uiState.favoriteKeys,
             isSelectionMode = uiState.isSelectionMode,
             loadArtwork = loadArtwork,
             onBackToGroups = { onSelectGroup(null) },
             onOpenTrack = { track -> onOpenTrack(track, selectedArtist.items) },
             onToggleSelect = onToggleSelect,
             onLongPressItem = onLongPressItem,
+            onToggleFavorite = onToggleFavorite,
             onShareItem = onShareItem,
             onDeleteItem = onDeleteItem,
             onInspectProperties = onInspectProperties,
@@ -156,12 +163,14 @@ fun AudioLibraryContent(
           AudioGroupDetailList(
             group = selectedAlbum,
             selectedUris = uiState.selectedUris,
+            favoriteKeys = uiState.favoriteKeys,
             isSelectionMode = uiState.isSelectionMode,
             loadArtwork = loadArtwork,
             onBackToGroups = { onSelectGroup(null) },
             onOpenTrack = { track -> onOpenTrack(track, selectedAlbum.items) },
             onToggleSelect = onToggleSelect,
             onLongPressItem = onLongPressItem,
+            onToggleFavorite = onToggleFavorite,
             onShareItem = onShareItem,
             onDeleteItem = onDeleteItem,
             onInspectProperties = onInspectProperties,
@@ -184,12 +193,14 @@ fun AudioLibraryContent(
 private fun AudioGroupDetailList(
   group: AudioGroup,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String>,
   isSelectionMode: Boolean,
   loadArtwork: suspend (CategoryItem) -> ImageBitmap?,
   onBackToGroups: () -> Unit,
   onOpenTrack: (CategoryItem) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)?,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -209,11 +220,13 @@ private fun AudioGroupDetailList(
     AudioTrackList(
       tracks = group.items,
       selectedUris = selectedUris,
+      favoriteKeys = favoriteKeys,
       isSelectionMode = isSelectionMode,
       loadArtwork = loadArtwork,
       onOpenTrack = onOpenTrack,
       onToggleSelect = onToggleSelect,
       onLongPressItem = onLongPressItem,
+      onToggleFavorite = onToggleFavorite,
       onShareItem = onShareItem,
       onDeleteItem = onDeleteItem,
       onInspectProperties = onInspectProperties,
@@ -307,11 +320,13 @@ private fun AudioGroupList(
 private fun AudioTrackList(
   tracks: List<CategoryItem>,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String>,
   isSelectionMode: Boolean,
   loadArtwork: suspend (CategoryItem) -> ImageBitmap?,
   onOpenTrack: (CategoryItem) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)?,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -323,13 +338,16 @@ private fun AudioTrackList(
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     items(tracks, key = { it.entry.uri.toString() }) { item ->
+      val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
       AudioTrackRow(
         item = item,
         isSelected = item.entry.uri in selectedUris,
+        isFavorite = isFav,
         isSelectionMode = isSelectionMode,
         loadArtwork = loadArtwork,
         onClick = { if (isSelectionMode) onToggleSelect(item.entry) else onOpenTrack(item) },
         onLongClick = { onLongPressItem(item.entry) },
+        onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
         onShare = { onShareItem(item.entry) },
         onDelete = { onDeleteItem(item.entry) },
         onProperties = { onInspectProperties(item.entry) },
@@ -344,10 +362,12 @@ private fun AudioTrackList(
 private fun AudioTrackRow(
   item: CategoryItem,
   isSelected: Boolean,
+  isFavorite: Boolean,
   isSelectionMode: Boolean,
   loadArtwork: suspend (CategoryItem) -> ImageBitmap?,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
+  onToggleFavorite: (() -> Unit)?,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -424,6 +444,14 @@ private fun AudioTrackRow(
           overflow = TextOverflow.Ellipsis,
         )
       }
+      if (isFavorite && !isSelectionMode) {
+        Icon(
+          imageVector = Icons.Filled.Star,
+          contentDescription = "Favorite",
+          tint = NovaTheme.surface.folderTint,
+          modifier = Modifier.padding(end = 2.dp).size(16.dp),
+        )
+      }
       if (isSelectionMode) {
         Icon(
           imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
@@ -433,6 +461,8 @@ private fun AudioTrackRow(
         )
       } else {
         CategoryItemMenuButton(
+          isFavorite = isFavorite,
+          onToggleFavorite = onToggleFavorite,
           onShare = onShare,
           onDelete = onDelete,
           onProperties = onProperties,
@@ -448,12 +478,14 @@ fun DocumentsContent(
   items: List<CategoryItem>,
   activeFilter: DocumentExtensionFilter,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String> = emptySet(),
   isSelectionMode: Boolean,
   showExtensions: Boolean,
   onSelectFilter: (DocumentExtensionFilter) -> Unit,
   onOpenItem: (CategoryItem) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -476,13 +508,16 @@ fun DocumentsContent(
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       items(items, key = { it.entry.uri.toString() }) { item ->
+        val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
         DocumentRow(
           item = item,
           isSelected = item.entry.uri in selectedUris,
+          isFavorite = isFav,
           isSelectionMode = isSelectionMode,
           showExtension = showExtensions,
           onClick = { if (isSelectionMode) onToggleSelect(item.entry) else onOpenItem(item) },
           onLongClick = { onLongPressItem(item.entry) },
+          onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
           onShare = { onShareItem(item.entry) },
           onDelete = { onDeleteItem(item.entry) },
           onProperties = { onInspectProperties(item.entry) },
@@ -498,10 +533,12 @@ fun DocumentsContent(
 private fun DocumentRow(
   item: CategoryItem,
   isSelected: Boolean,
+  isFavorite: Boolean,
   isSelectionMode: Boolean,
   showExtension: Boolean,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
+  onToggleFavorite: (() -> Unit)?,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -573,6 +610,14 @@ private fun DocumentRow(
           overflow = TextOverflow.Ellipsis,
         )
       }
+      if (isFavorite && !isSelectionMode) {
+        Icon(
+          imageVector = Icons.Filled.Star,
+          contentDescription = "Favorite",
+          tint = NovaTheme.surface.folderTint,
+          modifier = Modifier.padding(end = 2.dp).size(16.dp),
+        )
+      }
       if (isSelectionMode) {
         Icon(
           imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
@@ -582,6 +627,8 @@ private fun DocumentRow(
         )
       } else {
         CategoryItemMenuButton(
+          isFavorite = isFavorite,
+          onToggleFavorite = onToggleFavorite,
           onShare = onShare,
           onDelete = onDelete,
           onProperties = onProperties,

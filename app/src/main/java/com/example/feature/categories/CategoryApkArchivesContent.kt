@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -48,6 +49,7 @@ import com.example.core.archive.ArchiveFormatDetector
 import com.example.core.categories.ApkMetadata
 import com.example.core.categories.CategoryCatalogHelper
 import com.example.core.categories.CategoryItem
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
 import com.example.core.ui.components.solidBadgeTint
@@ -58,12 +60,14 @@ import com.example.ui.theme.NovaTheme
 fun ApkLibraryContent(
   items: List<CategoryItem>,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String> = emptySet(),
   isSelectionMode: Boolean,
   loadApkMetadata: suspend (CategoryItem) -> ApkMetadata,
   onInspectApk: (CategoryItem) -> Unit,
   onInstallApk: (BrowseEntry) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -75,14 +79,17 @@ fun ApkLibraryContent(
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     items(items, key = { it.entry.uri.toString() }) { item ->
+      val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
       ApkRow(
         item = item,
         isSelected = item.entry.uri in selectedUris,
+        isFavorite = isFav,
         isSelectionMode = isSelectionMode,
         loadApkMetadata = loadApkMetadata,
         onClick = { if (isSelectionMode) onToggleSelect(item.entry) else onInspectApk(item) },
         onLongClick = { onLongPressItem(item.entry) },
         onInstall = { onInstallApk(item.entry) },
+        onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
         onShare = { onShareItem(item.entry) },
         onDelete = { onDeleteItem(item.entry) },
         onProperties = { onInspectProperties(item.entry) },
@@ -97,11 +104,13 @@ fun ApkLibraryContent(
 private fun ApkRow(
   item: CategoryItem,
   isSelected: Boolean,
+  isFavorite: Boolean,
   isSelectionMode: Boolean,
   loadApkMetadata: suspend (CategoryItem) -> ApkMetadata,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
   onInstall: () -> Unit,
+  onToggleFavorite: (() -> Unit)?,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -185,6 +194,14 @@ private fun ApkRow(
           overflow = TextOverflow.Ellipsis,
         )
       }
+      if (isFavorite && !isSelectionMode) {
+        Icon(
+          imageVector = Icons.Filled.Star,
+          contentDescription = "Favorite",
+          tint = NovaTheme.surface.folderTint,
+          modifier = Modifier.padding(end = 2.dp).size(16.dp),
+        )
+      }
       if (isSelectionMode) {
         Icon(
           imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
@@ -194,6 +211,8 @@ private fun ApkRow(
         )
       } else {
         CategoryItemMenuButton(
+          isFavorite = isFavorite,
+          onToggleFavorite = onToggleFavorite,
           onShare = onShare,
           onDelete = onDelete,
           onProperties = onProperties,
@@ -222,11 +241,13 @@ private fun ApkRow(
 fun ArchivesLibraryContent(
   items: List<CategoryItem>,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String> = emptySet(),
   isSelectionMode: Boolean,
   showExtensions: Boolean,
   onInspectArchive: (CategoryItem) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -238,13 +259,16 @@ fun ArchivesLibraryContent(
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     items(items, key = { it.entry.uri.toString() }) { item ->
+      val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
       ArchiveRow(
         item = item,
         isSelected = item.entry.uri in selectedUris,
+        isFavorite = isFav,
         isSelectionMode = isSelectionMode,
         showExtension = showExtensions,
         onClick = { if (isSelectionMode) onToggleSelect(item.entry) else onInspectArchive(item) },
         onLongClick = { onLongPressItem(item.entry) },
+        onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
         onShare = { onShareItem(item.entry) },
         onDelete = { onDeleteItem(item.entry) },
         onProperties = { onInspectProperties(item.entry) },
@@ -259,10 +283,12 @@ fun ArchivesLibraryContent(
 private fun ArchiveRow(
   item: CategoryItem,
   isSelected: Boolean,
+  isFavorite: Boolean,
   isSelectionMode: Boolean,
   showExtension: Boolean,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
+  onToggleFavorite: (() -> Unit)?,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -335,6 +361,14 @@ private fun ArchiveRow(
           overflow = TextOverflow.Ellipsis,
         )
       }
+      if (isFavorite && !isSelectionMode) {
+        Icon(
+          imageVector = Icons.Filled.Star,
+          contentDescription = "Favorite",
+          tint = NovaTheme.surface.folderTint,
+          modifier = Modifier.padding(end = 2.dp).size(16.dp),
+        )
+      }
       if (isSelectionMode) {
         Icon(
           imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
@@ -344,6 +378,8 @@ private fun ArchiveRow(
         )
       } else {
         CategoryItemMenuButton(
+          isFavorite = isFavorite,
+          onToggleFavorite = onToggleFavorite,
           onShare = onShare,
           onDelete = onDelete,
           onProperties = onProperties,

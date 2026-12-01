@@ -54,6 +54,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import coil.size.Size
 import com.example.R
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
 import com.example.core.viewer.ImageMetadata
@@ -73,6 +74,8 @@ fun ImageViewerScreen(
   onRename: (BrowseEntry) -> Unit,
   onProperties: (BrowseEntry) -> Unit,
   onDelete: (BrowseEntry) -> Unit,
+  favoriteKeys: Set<String> = emptySet(),
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val effectiveList = remember(images, initialEntry) {
@@ -129,6 +132,7 @@ fun ImageViewerScreen(
       exit = fadeOut(),
       modifier = Modifier.align(Alignment.TopCenter),
     ) {
+      val isCurrentFavorite = entryKeySet(activeEntry).any { it in favoriteKeys }
       ViewerTopBar(
         title = activeEntry.name,
         subtitle = subtitle,
@@ -138,6 +142,8 @@ fun ImageViewerScreen(
         onRename = { onRename(activeEntry) },
         onProperties = { onProperties(activeEntry) },
         onDelete = { onDelete(activeEntry) },
+        isFavorite = isCurrentFavorite,
+        onToggleFavorite = onToggleFavorite?.let { fn -> { fn(activeEntry) } },
         containerColor = Color.Black.copy(alpha = 0.62f),
         contentColor = Color.White,
         extraActions = {

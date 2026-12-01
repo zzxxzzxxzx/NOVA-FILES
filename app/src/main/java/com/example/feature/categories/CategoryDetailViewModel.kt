@@ -18,6 +18,9 @@ import com.example.core.categories.DateRangeFilter
 import com.example.core.categories.DocumentExtensionFilter
 import com.example.core.categories.SizeThresholdPreset
 import com.example.core.error.ErrorHandler
+import com.example.core.favorites.FavoritesRepository
+import com.example.core.favorites.RecentFilesRepository
+import com.example.core.favorites.entryKeySet
 import com.example.core.result.NovaResult
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseLocation
@@ -35,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -62,6 +66,7 @@ data class CategoryDetailUiState(
   val searchQuery: String = "",
   val showFileExtensions: Boolean = true,
   val selectedUris: Set<Uri> = emptySet(),
+  val favoriteKeys: Set<String> = emptySet(),
   val isScanning: Boolean = true,
   val isDeleting: Boolean = false,
   val activeDialog: CategoryDialogState? = null,
@@ -69,6 +74,8 @@ data class CategoryDetailUiState(
   val isSelectionMode: Boolean get() = selectedUris.isNotEmpty()
   val selectedItems: List<CategoryItem> get() = items.filter { it.entry.uri in selectedUris }
   val allSelected: Boolean get() = items.isNotEmpty() && items.all { it.entry.uri in selectedUris }
+  val areAllSelectedFavorited: Boolean
+    get() = selectedItems.isNotEmpty() && selectedItems.all { item -> entryKeySet(item.entry).any { it in favoriteKeys } }
   val totalVisibleBytes: Long get() = items.sumOf { it.entry.sizeBytes.coerceAtLeast(0L) }
 }
 
@@ -79,6 +86,8 @@ class CategoryDetailViewModel(
   private val storageRepository: StorageFoundationRepository,
   private val themePreferencesRepository: ThemePreferencesRepository,
   private val errorHandler: ErrorHandler,
+  private val favoritesRepository: FavoritesRepository? = null,
+  private val recentFilesRepository: RecentFilesRepository? = null,
 ) : ViewModel() {
 
   private val searchQuery = MutableStateFlow("")
@@ -128,15 +137,21 @@ class CategoryDetailViewModel(
       FilterControls(q, df, docF, threshold, sort)
     }
 
+  private var pendingMediaStoreDeleteEntries: List<BrowseEntry> = emptyList()
+
+  private val favoriteKeysFlow = favoritesRepository?.favoriteKeys ?: flowOf(emptySet())
+
   private val presentationControlsFlow =
     combine(
       viewMode,
       groupByDate,
       audioTab,
       selectedAudioGroupKey,
-      themePreferencesRepository.themeSettings,
-    ) { vm, grouped, tab, groupKey, settings ->
-      PresentationControls(vm, grouped, tab, groupKey, settings.showFileExtensions)
+      combine(themePreferencesRepository.themeSettings, favoriteKeysFlow) { settings, favKeys ->
+        settings.showFileExtensions to favKeys
+      },
+    ) { vm, grouped, tab, groupKey, (showExt, favKeys) ->
+      PresentationControls(vm, grouped, tab, groupKey, showExt, favKeys)
     }
 
   private val interactionFlow =
@@ -217,6 +232,7 @@ class CategoryDetailViewModel(
         searchQuery = interaction.rawQuery,
         showFileExtensions = pres.showFileExtensions,
         selectedUris = interaction.selectedUris,
+        favoriteKeys = pres.favoriteKeys,
         isScanning = scanning,
         isDeleting = interaction.isDeleting,
         activeDialog = interaction.activeDialog,
@@ -313,6 +329,28 @@ class CategoryDetailViewModel(
     selectedUris.value = emptySet()
   }
 
+  fun toggleFavorite(entry: BrowseEntry) {
+    val repo = favoritesRepository ?: return
+    viewModelScope.launch {
+      val added = repo.toggleFavorite(entry)
+      _messages.tryEmit(
+        if (added) "Added \"${entry.name}\" to Favorites" else "Removed \"${entry.name}\" from Favorites",
+      )
+    }
+  }
+
+  fun toggleSelectionFavorite(entries: List<BrowseEntry>) {
+    val repo = favoritesRepository ?: return
+    if (entries.isEmpty()) return
+    viewModelScope.launch {
+      val added = repo.toggleFavorites(entries)
+      clearSelection()
+      _messages.tryEmit(
+        if (added) "Added ${entries.size} item(s) to Favorites" else "Removed ${entries.size} item(s) from Favorites",
+      )
+    }
+  }
+
   fun requestDelete(entries: List<BrowseEntry>) {
     if (entries.isNotEmpty()) {
       activeDialog.value = CategoryDialogState.ConfirmDelete(entries)
@@ -330,9 +368,13 @@ class CategoryDetailViewModel(
         val nonMediaEntries = entries.filter { it.uri.authority != MediaStore.AUTHORITY }
 
         var deletedCount = 0
+        val deletedEntries = mutableListOf<BrowseEntry>()
         if (nonMediaEntries.isNotEmpty()) {
           when (val result = storageRepository.fileOperationEngine.delete(nonMediaEntries) {}) {
-            is NovaResult.Success -> deletedCount += result.data
+            is NovaResult.Success -> {
+              deletedCount += result.data
+              deletedEntries.addAll(nonMediaEntries)
+            }
             is NovaResult.Error -> errorHandler.report(result.error)
             is NovaResult.Loading -> Unit
           }
@@ -341,10 +383,14 @@ class CategoryDetailViewModel(
         if (mediaStoreUris.isNotEmpty()) {
           val mediaEntries = entries.filter { it.uri.authority == MediaStore.AUTHORITY }
           when (val directRes = storageRepository.fileOperationEngine.delete(mediaEntries) {}) {
-            is NovaResult.Success -> deletedCount += directRes.data
+            is NovaResult.Success -> {
+              deletedCount += directRes.data
+              deletedEntries.addAll(mediaEntries)
+            }
             is NovaResult.Error -> {
               val sender = storageRepository.fileOperationEngine.createMediaStoreDeleteIntentSender(mediaStoreUris)
               if (sender != null) {
+                pendingMediaStoreDeleteEntries = mediaEntries
                 _mediaStoreDeleteRequests.tryEmit(sender)
               } else {
                 errorHandler.report(directRes.error)
@@ -352,6 +398,11 @@ class CategoryDetailViewModel(
             }
             is NovaResult.Loading -> Unit
           }
+        }
+
+        if (deletedEntries.isNotEmpty()) {
+          favoritesRepository?.onEntriesDeleted(deletedEntries)
+          recentFilesRepository?.onEntriesDeleted(deletedEntries)
         }
 
         if (deletedCount > 0) {
@@ -366,10 +417,16 @@ class CategoryDetailViewModel(
   }
 
   fun onMediaStoreDeleteCompleted(confirmed: Boolean) {
+    val pending = pendingMediaStoreDeleteEntries
+    pendingMediaStoreDeleteEntries = emptyList()
     if (confirmed) {
       clearSelection()
       _messages.tryEmit("Deleted selected media")
       viewModelScope.launch {
+        if (pending.isNotEmpty()) {
+          favoritesRepository?.onEntriesDeleted(pending)
+          recentFilesRepository?.onEntriesDeleted(pending)
+        }
         categoryRepository.refreshIfNeeded(force = true)
       }
     }
@@ -426,6 +483,7 @@ class CategoryDetailViewModel(
     val audioTab: AudioTab,
     val selectedAudioGroupKey: String?,
     val showFileExtensions: Boolean,
+    val favoriteKeys: Set<String>,
   )
 
   private data class InteractionState(

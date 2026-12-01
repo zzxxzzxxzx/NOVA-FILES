@@ -2,6 +2,17 @@
 
 All notable changes to NOVA Files will be documented in this file.
 
+## [v1.9.1] — 2026-12-01 (NOVA Files — Favorites & Recent Files Loading/Error Polish)
+- **Loading & Error States**: Added explicit `isLoading` and `errorMessage` state tracking in `FavoritesRepository` and `RecentFilesRepository`, propagating DataStore load/decode/write failures cleanly to `HomeScreen`, `FavoritesScreen`, and `RecentFilesScreen` with dedicated loading indicators, retry actions, and empty states.
+- **Home Properties Support**: Wired real `FilePropertiesDialog` inspection (`inspectProperties` / `dismissProperties`) for Favorite and Recent File rows on Home.
+- **Testing & Build**: Expanded `FavoritesAndRecentTest` for loading/error state verification and rebuilt `app-debug.apk`.
+
+## [v1.9.0] — 2026-12-01 (NOVA Files — Favorites & Recent Files)
+- **Favorites Persistence & Management**: Replaced the placeholder `FavoritesViewModel` with a DataStore-backed `FavoritesRepository` (`DataStoreFavoritesRepository`), added All/Folders/Files filters, opening pinned files or jumping directly into pinned folders and parent locations in Browse, graceful unavailable-item detection, and one-tap cleanup in `FavoritesScreen`.
+- **True Opened-File Recent History**: Implemented `RecentFilesRepository` (`DataStoreRecentFilesRepository`) to record files actually opened through NOVA Files (built-in viewers, Archive Browser, external `Open With`, and APK installer), keeping `Recent Files` distinct from Categories `Recently Added`, deduplicating reopened files with updated access timestamps, supporting individual removal, unavailable cleanup, and Clear History confirmation.
+- **Cross-Screen Integration & Lifecycle Sync**: Wired Favorite star toggles, Favorite/Recent context menus, "Open File Location", and multi-select batch Favorite actions across Home, Browse/Explorer, Categories, Search, and all built-in Viewers (`ViewerTopBar`), while syncing renames, moves, and deletions from Explorer, Categories, Storage Analyzer, and Viewers.
+- **Testing & Verification**: Added Robolectric persistence and lifecycle tests (`FavoritesAndRecentTest`), updated app version to `v1.9.0` (`versionCode = 11`), and rebuilt `app-debug.apk`.
+
 ## [v1.8.0] — 2026-12-01 (NOVA Files — Clean Minimal Design System)
 - **Liquid Glass Removal**: Removed all glassmorphism, translucent card fills, blur/glow surfaces, decorative gradients, and unnecessary elevation shadows; replaced with solid Material 3 surfaces and crisp `1.dp` hairline borders (`NovaDesignTokens.kt`, `NovaScreenBackground.kt`, `NovaSurfaceComponents.kt`).
 - **Dynamic 16-Preset & Custom Accent Color System**: Added 16 curated preset accents (`Ocean Blue`, `Cyan`, `Teal`, `Emerald Green`, `Lime`, `Amber`, `Orange`, `Coral`, `Red`, `Pink`, `Rose`, `Violet`, `Purple`, `Indigo`, `Slate`, `Graphite`) plus a Custom HSV color picker + `#RRGGBB` HEX input dialog (`CustomAccentColorDialog`) with live Light/Dark preview, contrast-safe variant generation (`AccentColorUtils.generateAccessibleVariants`), and reset to `Ocean Blue`.

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.FilterChip
@@ -54,6 +55,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.core.categories.CategoryItem
 import com.example.core.categories.SizeThresholdPreset
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseEntryKind
 import com.example.core.storage.ByteFormatter
@@ -66,12 +68,14 @@ fun LargeFilesContent(
   items: List<CategoryItem>,
   activeThreshold: SizeThresholdPreset,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String> = emptySet(),
   isSelectionMode: Boolean,
   showExtensions: Boolean,
   onSelectThreshold: (SizeThresholdPreset) -> Unit,
   onOpenItem: (CategoryItem) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -94,9 +98,11 @@ fun LargeFilesContent(
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       items(items, key = { it.entry.uri.toString() }) { item ->
+        val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
         GenericCategoryItemRow(
           item = item,
           isSelected = item.entry.uri in selectedUris,
+          isFavorite = isFav,
           isSelectionMode = isSelectionMode,
           showExtension = showExtensions,
           showThumbnailPreview = false,
@@ -105,6 +111,7 @@ fun LargeFilesContent(
           loadAudioArtwork = { null },
           onClick = { if (isSelectionMode) onToggleSelect(item.entry) else onOpenItem(item) },
           onLongClick = { onLongPressItem(item.entry) },
+          onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
           onShare = { onShareItem(item.entry) },
           onDelete = { onDeleteItem(item.entry) },
           onProperties = { onInspectProperties(item.entry) },
@@ -119,6 +126,7 @@ fun LargeFilesContent(
 fun RecentlyAddedContent(
   items: List<CategoryItem>,
   selectedUris: Set<Uri>,
+  favoriteKeys: Set<String> = emptySet(),
   isSelectionMode: Boolean,
   showExtensions: Boolean,
   loadVideoThumbnail: suspend (Uri) -> ImageBitmap?,
@@ -126,6 +134,7 @@ fun RecentlyAddedContent(
   onOpenItem: (CategoryItem) -> Unit,
   onToggleSelect: (BrowseEntry) -> Unit,
   onLongPressItem: (BrowseEntry) -> Unit,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   onShareItem: (BrowseEntry) -> Unit,
   onDeleteItem: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
@@ -144,6 +153,7 @@ fun RecentlyAddedContent(
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       items(items, key = { it.entry.uri.toString() }) { item ->
+        val isFav = entryKeySet(item.entry).any { it in favoriteKeys }
         val dateText = formatShortDate(item.effectiveRecentTimestamp)
         val timeKindLabel = if (item.hasExplicitAddedDate) "Added" else "Modified"
         val subtitle = buildString {
@@ -154,6 +164,7 @@ fun RecentlyAddedContent(
         GenericCategoryItemRow(
           item = item,
           isSelected = item.entry.uri in selectedUris,
+          isFavorite = isFav,
           isSelectionMode = isSelectionMode,
           showExtension = showExtensions,
           showThumbnailPreview = true,
@@ -162,6 +173,7 @@ fun RecentlyAddedContent(
           loadAudioArtwork = loadAudioArtwork,
           onClick = { if (isSelectionMode) onToggleSelect(item.entry) else onOpenItem(item) },
           onLongClick = { onLongPressItem(item.entry) },
+          onToggleFavorite = onToggleFavorite?.let { fn -> { fn(item.entry) } },
           onShare = { onShareItem(item.entry) },
           onDelete = { onDeleteItem(item.entry) },
           onProperties = { onInspectProperties(item.entry) },
@@ -177,6 +189,7 @@ fun RecentlyAddedContent(
 fun GenericCategoryItemRow(
   item: CategoryItem,
   isSelected: Boolean,
+  isFavorite: Boolean = false,
   isSelectionMode: Boolean,
   showExtension: Boolean,
   showThumbnailPreview: Boolean,
@@ -185,6 +198,7 @@ fun GenericCategoryItemRow(
   loadAudioArtwork: suspend (CategoryItem) -> ImageBitmap?,
   onClick: () -> Unit,
   onLongClick: () -> Unit,
+  onToggleFavorite: (() -> Unit)? = null,
   onShare: () -> Unit,
   onDelete: () -> Unit,
   onProperties: () -> Unit,
@@ -288,6 +302,14 @@ fun GenericCategoryItemRow(
           overflow = TextOverflow.Ellipsis,
         )
       }
+      if (isFavorite && !isSelectionMode) {
+        Icon(
+          imageVector = Icons.Filled.Star,
+          contentDescription = "Favorite",
+          tint = NovaTheme.surface.folderTint,
+          modifier = Modifier.padding(end = 2.dp).size(16.dp),
+        )
+      }
       if (isSelectionMode) {
         Icon(
           imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
@@ -297,6 +319,8 @@ fun GenericCategoryItemRow(
         )
       } else {
         CategoryItemMenuButton(
+          isFavorite = isFavorite,
+          onToggleFavorite = onToggleFavorite,
           onShare = onShare,
           onDelete = onDelete,
           onProperties = onProperties,

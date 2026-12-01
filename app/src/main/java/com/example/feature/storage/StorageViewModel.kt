@@ -20,6 +20,8 @@ import com.example.core.analyzer.StorageAnalyzerRepository
 import com.example.core.categories.CategoryItem
 import com.example.core.categories.CategoryMediaRepository
 import com.example.core.error.ErrorHandler
+import com.example.core.favorites.FavoritesRepository
+import com.example.core.favorites.RecentFilesRepository
 import com.example.core.result.NovaResult
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
@@ -95,6 +97,8 @@ class StorageViewModel(
   private val analyzerRepository: StorageAnalyzerRepository,
   private val categoryRepository: CategoryMediaRepository,
   private val errorHandler: ErrorHandler,
+  private val favoritesRepository: FavoritesRepository? = null,
+  private val recentFilesRepository: RecentFilesRepository? = null,
 ) : ViewModel() {
 
   private val activeTab = MutableStateFlow(StorageAnalyzerTab.OVERVIEW)
@@ -112,6 +116,7 @@ class StorageViewModel(
   private val activeDialog = MutableStateFlow<StorageDialogState?>(null)
 
   private var activeScanJob: Job? = null
+  private var pendingMediaStoreDeleteEntries: List<BrowseEntry> = emptyList()
 
   private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
   val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -381,9 +386,13 @@ class StorageViewModel(
         val nonMediaEntries = entries.filter { it.uri.authority != MediaStore.AUTHORITY }
 
         var deletedCount = 0
+        val deletedEntries = mutableListOf<BrowseEntry>()
         if (nonMediaEntries.isNotEmpty()) {
           when (val result = storageRepository.fileOperationEngine.delete(nonMediaEntries) {}) {
-            is NovaResult.Success -> deletedCount += result.data
+            is NovaResult.Success -> {
+              deletedCount += result.data
+              deletedEntries += nonMediaEntries
+            }
             is NovaResult.Error -> errorHandler.report(result.error)
             is NovaResult.Loading -> Unit
           }
@@ -391,11 +400,15 @@ class StorageViewModel(
 
         if (mediaStoreEntries.isNotEmpty()) {
           when (val directRes = storageRepository.fileOperationEngine.delete(mediaStoreEntries) {}) {
-            is NovaResult.Success -> deletedCount += directRes.data
+            is NovaResult.Success -> {
+              deletedCount += directRes.data
+              deletedEntries += mediaStoreEntries
+            }
             is NovaResult.Error -> {
               val uris = mediaStoreEntries.map { it.uri }
               val sender = storageRepository.fileOperationEngine.createMediaStoreDeleteIntentSender(uris)
               if (sender != null) {
+                pendingMediaStoreDeleteEntries = mediaStoreEntries
                 _mediaStoreDeleteRequests.tryEmit(sender)
               } else {
                 errorHandler.report(directRes.error)
@@ -406,6 +419,8 @@ class StorageViewModel(
         }
 
         if (deletedCount > 0) {
+          favoritesRepository?.onEntriesDeleted(deletedEntries)
+          recentFilesRepository?.onEntriesDeleted(deletedEntries)
           clearSelection()
           analyzerRepository.invalidateAnalysis()
           categoryRepository.refreshIfNeeded(force = true)
@@ -420,11 +435,17 @@ class StorageViewModel(
   }
 
   fun onMediaStoreDeleteCompleted(confirmed: Boolean) {
+    val pending = pendingMediaStoreDeleteEntries
+    pendingMediaStoreDeleteEntries = emptyList()
     if (confirmed) {
       clearSelection()
       _messages.tryEmit("Deleted selected media files")
       analyzerRepository.invalidateAnalysis()
       viewModelScope.launch {
+        if (pending.isNotEmpty()) {
+          favoritesRepository?.onEntriesDeleted(pending)
+          recentFilesRepository?.onEntriesDeleted(pending)
+        }
         categoryRepository.refreshIfNeeded(force = true)
         refresh(force = false)
       }

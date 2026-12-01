@@ -10,6 +10,9 @@ import com.example.core.archive.ArchiveSessionCoordinator
 import com.example.core.categories.CategoryMediaRepository
 import com.example.core.error.ErrorHandler
 import com.example.core.error.NovaError
+import com.example.core.favorites.FavoritesRepository
+import com.example.core.favorites.RecentFilesRepository
+import com.example.core.favorites.entryKeySet
 import com.example.core.result.NovaResult
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseLocation
@@ -76,11 +79,14 @@ data class ExplorerUiState(
   val folderSearchActive: Boolean = false,
   val folderSearchQuery: String = "",
   val isSearchingFolder: Boolean = false,
+  val favoriteKeys: Set<String> = emptySet(),
 ) {
   val isAtRoot: Boolean get() = currentLocation is BrowseLocation.Root
   val isSelectionMode: Boolean get() = selectedUris.isNotEmpty()
   val selectedEntries: List<BrowseEntry>
     get() = entries.filter { it.uri in selectedUris }
+  val areAllSelectedFavorited: Boolean
+    get() = selectedEntries.isNotEmpty() && selectedEntries.all { e -> entryKeySet(e).any { it in favoriteKeys } }
   val canPasteHere: Boolean get() = clipboard != null && currentLocation !is BrowseLocation.Root
 }
 
@@ -93,6 +99,8 @@ class ExplorerViewModel(
   private val archiveEngine: ArchiveEngine? = null,
   private val archiveSessionCoordinator: ArchiveSessionCoordinator? = null,
   private val categoryMediaRepository: CategoryMediaRepository? = null,
+  private val favoritesRepository: FavoritesRepository? = null,
+  private val recentFilesRepository: RecentFilesRepository? = null,
 ) : ViewModel() {
 
   private val breadcrumbs = MutableStateFlow<List<BrowseLocation>>(listOf(BrowseLocation.Root))
@@ -176,6 +184,8 @@ class ExplorerViewModel(
       InteractionSnapshot(selected, clip, progress, dialog, searchOpen)
     }
 
+  private val favoriteKeysFlow = favoritesRepository?.favoriteKeys ?: flow { emit(emptySet<String>()) }
+
   val uiState: StateFlow<ExplorerUiState> =
     combine(
       listingFlow,
@@ -186,8 +196,10 @@ class ExplorerViewModel(
         storageRepository.permissionSnapshot,
       ) { trees, sharedRoots, permSnap -> Triple(trees, sharedRoots, permSnap) },
       storageRepository.volumes,
-      combine(isLoading, isRefreshing, folderSearchQuery) { l, r, q -> Triple(l, r, q) },
-    ) { listing, interaction, (trees, sharedRoots, permSnap), volumeResult, (loading, refreshing, queryText) ->
+      combine(isLoading, isRefreshing, folderSearchQuery, favoriteKeysFlow) { l, r, q, favKeys ->
+        MetaSnapshot(l, r, q, favKeys)
+      },
+    ) { listing, interaction, (trees, sharedRoots, permSnap), volumeResult, meta ->
       val volumes = (volumeResult as? NovaResult.Success)?.data.orEmpty()
       val quickFolders = if (permSnap.isGranted) storageRepository.getQuickSharedFolders() else emptyList()
       ExplorerUiState(
@@ -205,16 +217,17 @@ class ExplorerViewModel(
         foldersFirst = listing.foldersFirst,
         showFileExtensions = listing.showFileExtensions,
         showHiddenFiles = listing.showHiddenFiles,
-        isLoading = loading,
-        isRefreshing = refreshing,
+        isLoading = meta.isLoading,
+        isRefreshing = meta.isRefreshing,
         directoryError = listing.directoryError,
         selectedUris = interaction.selected,
         clipboard = interaction.clipboard,
         operationProgress = interaction.progress,
         activeDialog = interaction.dialog,
         folderSearchActive = interaction.searchOpen,
-        folderSearchQuery = queryText,
+        folderSearchQuery = meta.folderSearchQuery,
         isSearchingFolder = listing.isSearchingFolder,
+        favoriteKeys = meta.favoriteKeys,
       )
     }.stateIn(
       scope = viewModelScope,
@@ -445,6 +458,28 @@ class ExplorerViewModel(
     activeDialog.value = null
   }
 
+  fun toggleFavorite(entry: BrowseEntry) {
+    val repo = favoritesRepository ?: return
+    viewModelScope.launch {
+      val added = repo.toggleFavorite(entry)
+      _messages.tryEmit(
+        if (added) "Added \"${entry.name}\" to Favorites" else "Removed \"${entry.name}\" from Favorites",
+      )
+    }
+  }
+
+  fun toggleFavorites(entries: List<BrowseEntry>) {
+    val repo = favoritesRepository ?: return
+    if (entries.isEmpty()) return
+    viewModelScope.launch {
+      val added = repo.toggleFavorites(entries)
+      clearSelection()
+      _messages.tryEmit(
+        if (added) "Added ${entries.size} item(s) to Favorites" else "Removed ${entries.size} item(s) from Favorites",
+      )
+    }
+  }
+
   // File Operations
   fun createFolder(name: String) {
     val location = uiState.value.currentLocation
@@ -470,6 +505,8 @@ class ExplorerViewModel(
         is NovaResult.Success -> {
           activeDialog.value = null
           clearSelection()
+          favoritesRepository?.onEntryRenamed(entry, result.data)
+          recentFilesRepository?.onEntryRenamed(entry, result.data)
           _messages.tryEmit("Renamed to \"${result.data}\"")
           loadLocation(location, asRefresh = false)
         }
@@ -494,6 +531,8 @@ class ExplorerViewModel(
         ) {
           is NovaResult.Success -> {
             clearSelection()
+            favoritesRepository?.onEntriesDeleted(entries)
+            recentFilesRepository?.onEntriesDeleted(entries)
             _messages.tryEmit("Deleted ${result.data} item(s)")
             loadLocation(location, asRefresh = false)
           }
@@ -546,6 +585,10 @@ class ExplorerViewModel(
         when (result) {
           is NovaResult.Success -> {
             clipboard.value = null
+            if (pending.mode == ClipboardMode.MOVE) {
+              favoritesRepository?.onEntriesMoved(pending.items, destination)
+              recentFilesRepository?.onEntriesMoved(pending.items, destination)
+            }
             val verb = if (pending.mode == ClipboardMode.COPY) "Copied" else "Moved"
             _messages.tryEmit("$verb ${result.data} item(s)")
             loadLocation(destination, asRefresh = false)
@@ -706,5 +749,12 @@ class ExplorerViewModel(
     val progress: FileOperationProgress?,
     val dialog: ExplorerDialog?,
     val searchOpen: Boolean,
+  )
+
+  private data class MetaSnapshot(
+    val isLoading: Boolean,
+    val isRefreshing: Boolean,
+    val folderSearchQuery: String,
+    val favoriteKeys: Set<String>,
   )
 }

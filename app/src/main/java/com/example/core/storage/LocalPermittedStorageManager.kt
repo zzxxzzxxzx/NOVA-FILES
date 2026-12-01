@@ -89,7 +89,11 @@ class LocalPermittedStorageManager(private val context: Context) {
   }
 
   fun isRestrictedAndroidPath(dir: File): Boolean {
+    val workspacePath = getWorkspaceRoot().absolutePath.replace('\\', '/').trimEnd('/')
     val normalized = dir.absolutePath.replace('\\', '/').trimEnd('/')
+    if (normalized == workspacePath || normalized.startsWith("$workspacePath/")) {
+      return false
+    }
     return RESTRICTED_ANDROID_SEGMENTS.any { suffix ->
       normalized.endsWith(suffix, ignoreCase = true) ||
         normalized.contains("$suffix/", ignoreCase = true)

@@ -78,6 +78,8 @@ fun AudioPlayerScreen(
   onRename: (BrowseEntry) -> Unit,
   onProperties: (BrowseEntry) -> Unit,
   onDelete: (BrowseEntry) -> Unit,
+  isFavorite: Boolean = false,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -116,6 +118,8 @@ fun AudioPlayerScreen(
       onRename = { onRename(entry) },
       onProperties = { onProperties(entry) },
       onDelete = { onDelete(entry) },
+      isFavorite = isFavorite,
+      onToggleFavorite = onToggleFavorite?.let { fn -> { fn(entry) } },
     )
 
     if (uiState.errorMessage != null) {

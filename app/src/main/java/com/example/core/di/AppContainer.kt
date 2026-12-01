@@ -9,6 +9,11 @@ import com.example.core.dispatchers.DefaultDispatcherProvider
 import com.example.core.dispatchers.DispatcherProvider
 import com.example.core.error.DefaultErrorHandler
 import com.example.core.error.ErrorHandler
+import com.example.core.favorites.DataStoreFavoritesRepository
+import com.example.core.favorites.DataStoreRecentFilesRepository
+import com.example.core.favorites.EntryAvailabilityResolver
+import com.example.core.favorites.FavoritesRepository
+import com.example.core.favorites.RecentFilesRepository
 import com.example.core.storage.AndroidStorageCapabilityInspector
 import com.example.core.storage.BrowseLocation
 import com.example.core.storage.DefaultStorageFoundationRepository
@@ -39,6 +44,8 @@ interface AppContainer {
   val storageAnalyzerRepository: StorageAnalyzerRepository
   val archiveEngine: ArchiveEngine
   val archiveSessionCoordinator: ArchiveSessionCoordinator
+  val favoritesRepository: FavoritesRepository
+  val recentFilesRepository: RecentFilesRepository
   val pendingExplorerBreadcrumbs: StateFlow<List<BrowseLocation>?>
   fun requestExplorerNavigation(breadcrumbs: List<BrowseLocation>)
   fun consumeExplorerNavigation()
@@ -150,6 +157,31 @@ class DefaultAppContainer(context: Context) : AppContainer {
       permissionManager = storagePermissionManager,
       themePreferencesRepository = themePreferencesRepository,
       viewerManager = viewerManager,
+      dispatchers = dispatchers,
+    )
+  }
+
+  private val entryAvailabilityResolver: EntryAvailabilityResolver by lazy {
+    EntryAvailabilityResolver(
+      context = appContext,
+      safManager = safTreeAccessManager,
+      localManager = localPermittedStorageManager,
+      storageRepository = storageFoundationRepository,
+    )
+  }
+
+  override val favoritesRepository: FavoritesRepository by lazy {
+    DataStoreFavoritesRepository(
+      context = appContext,
+      availabilityResolver = entryAvailabilityResolver,
+      dispatchers = dispatchers,
+    )
+  }
+
+  override val recentFilesRepository: RecentFilesRepository by lazy {
+    DataStoreRecentFilesRepository(
+      context = appContext,
+      availabilityResolver = entryAvailabilityResolver,
       dispatchers = dispatchers,
     )
   }

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.categories.DateRangeFilter
 import com.example.core.categories.SizeThresholdPreset
+import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.FileViewMode
 import com.example.core.ui.components.ItemContextAction
@@ -43,6 +44,9 @@ fun SearchScreen(
   onDateFilterChange: (DateRangeFilter) -> Unit,
   onToggleMinSize: (SizeThresholdPreset) -> Unit,
   onOpenEntry: (BrowseEntry) -> Unit,
+  onOpenFolder: (BrowseEntry) -> Unit = {},
+  onOpenLocation: (BrowseEntry) -> Unit = {},
+  onToggleFavorite: (BrowseEntry) -> Unit = {},
   onShareEntry: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
   onDismissProperties: () -> Unit,
@@ -137,8 +141,11 @@ fun SearchScreen(
               verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs),
             ) {
               items(uiState.results, key = { it.uri.toString() }) { entry ->
+                val isFav = entryKeySet(entry).any { it in uiState.favoriteKeys }
                 val handleAction: (ItemContextAction) -> Unit = { action ->
                   when (action) {
+                    ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
+                    ItemContextAction.OPEN_LOCATION -> onOpenLocation(entry)
                     ItemContextAction.SHARE -> onShareEntry(entry)
                     ItemContextAction.PROPERTIES -> onInspectProperties(entry)
                     else -> onShowMessage("Open Browse to modify ${entry.name}")
@@ -149,8 +156,11 @@ fun SearchScreen(
                     name = entry.name,
                     subtitle = entry.locationLabel.ifBlank { "Folder" },
                     viewMode = FileViewMode.LIST,
+                    isFavorite = isFav,
+                    showFavoriteAction = true,
+                    showOpenLocationAction = true,
                     allowMutatingActions = false,
-                    onClick = { onShowMessage("Open Browse to navigate into ${entry.name}") },
+                    onClick = { onOpenFolder(entry) },
                     onAction = handleAction,
                   )
                 } else {
@@ -158,6 +168,9 @@ fun SearchScreen(
                     entry = entry,
                     viewMode = FileViewMode.LIST,
                     showExtension = uiState.showFileExtensions,
+                    isFavorite = isFav,
+                    showFavoriteAction = true,
+                    showOpenLocationAction = true,
                     allowMutatingActions = false,
                     onClick = { onOpenEntry(entry) },
                     onAction = handleAction,

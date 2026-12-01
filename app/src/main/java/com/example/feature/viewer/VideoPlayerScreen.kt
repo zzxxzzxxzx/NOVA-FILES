@@ -85,6 +85,8 @@ fun VideoPlayerScreen(
   onRename: (BrowseEntry) -> Unit,
   onProperties: (BrowseEntry) -> Unit,
   onDelete: (BrowseEntry) -> Unit,
+  isFavorite: Boolean = false,
+  onToggleFavorite: ((BrowseEntry) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -255,6 +257,8 @@ fun VideoPlayerScreen(
         onRename = { onRename(entry) },
         onProperties = { onProperties(entry) },
         onDelete = { onDelete(entry) },
+        isFavorite = isFavorite,
+        onToggleFavorite = onToggleFavorite?.let { fn -> { fn(entry) } },
         containerColor = Color.Black.copy(alpha = 0.62f),
         contentColor = Color.White,
         extraActions = {
