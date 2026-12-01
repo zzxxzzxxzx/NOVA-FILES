@@ -1,12 +1,16 @@
 package com.example.feature.settings
 
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Colorize
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
@@ -33,11 +38,17 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,11 +58,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import com.example.R
 import com.example.core.storage.FileViewMode
 import com.example.core.storage.SortOrder
@@ -59,17 +74,19 @@ import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.theme.AccentPreset
 import com.example.core.theme.ThemeMode
 import com.example.core.theme.ThemeSettings
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaTopBar
 import com.example.ui.theme.NovaTheme
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
   themeSettings: ThemeSettings,
   permissionSnapshot: StoragePermissionSnapshot? = null,
   onSelectThemeMode: (ThemeMode) -> Unit,
   onSelectAccentPreset: (AccentPreset) -> Unit,
-  onToggleReducedTransparency: (Boolean) -> Unit,
+  onSaveCustomHex: (String) -> Unit,
+  onResetAccentDefault: () -> Unit,
   onSelectDefaultViewMode: (FileViewMode) -> Unit,
   onSelectSortOrder: (SortOrder) -> Unit,
   onToggleFoldersFirst: (Boolean) -> Unit,
@@ -79,8 +96,7 @@ fun SettingsScreen(
   onOpenPermissionSettings: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
-  var showThemeMenu by remember { mutableStateOf(false) }
-  var showAccentMenu by remember { mutableStateOf(false) }
+  var showCustomColorDialog by remember { mutableStateOf(false) }
   var showViewModeMenu by remember { mutableStateOf(false) }
   var showSortMenu by remember { mutableStateOf(false) }
 
@@ -104,86 +120,126 @@ fun SettingsScreen(
           .widthIn(max = 720.dp),
         verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.sectionGap),
       ) {
-        // Section 1: Appearance & Theme
+        // Section 1: Dedicated Appearance Section
         SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
-          Box {
-            val themeIcon =
-              when (themeSettings.themeMode) {
-                ThemeMode.SYSTEM -> Icons.Outlined.AutoAwesome
-                ThemeMode.LIGHT -> Icons.Filled.LightMode
-                ThemeMode.DARK -> Icons.Filled.DarkMode
-              }
-            SettingsActionRow(
-              icon = themeIcon,
-              title = stringResource(R.string.settings_theme_label),
-              valueText = themeSettings.themeMode.label,
-              onClick = { showThemeMenu = true },
-              modifier = Modifier.testTag("settings_theme_row"),
+          // Theme Mode Segmented Selector
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+              text = stringResource(R.string.settings_theme_label),
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
             )
-            DropdownMenu(
-              expanded = showThemeMenu,
-              onDismissRequest = { showThemeMenu = false },
-            ) {
-              ThemeMode.entries.forEach { mode ->
-                DropdownMenuItem(
-                  text = { Text(mode.label) },
-                  trailingIcon = {
-                    if (themeSettings.themeMode == mode) {
-                      Icon(Icons.Filled.Check, contentDescription = null)
-                    }
-                  },
-                  onClick = {
-                    showThemeMenu = false
-                    onSelectThemeMode(mode)
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+              ThemeMode.entries.forEachIndexed { index, mode ->
+                val selected = themeSettings.themeMode == mode
+                val icon = when (mode) {
+                  ThemeMode.SYSTEM -> Icons.Outlined.AutoAwesome
+                  ThemeMode.LIGHT -> Icons.Filled.LightMode
+                  ThemeMode.DARK -> Icons.Filled.DarkMode
+                }
+                SegmentedButton(
+                  selected = selected,
+                  onClick = { onSelectThemeMode(mode) },
+                  shape = SegmentedButtonDefaults.itemShape(
+                    index = index,
+                    count = ThemeMode.entries.size,
+                  ),
+                  colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    inactiveContainerColor = MaterialTheme.colorScheme.surface,
+                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    activeBorderColor = MaterialTheme.colorScheme.primary,
+                    inactiveBorderColor = NovaTheme.surface.border,
+                  ),
+                  icon = {
+                    Icon(
+                      imageVector = icon,
+                      contentDescription = null,
+                      modifier = Modifier.size(16.dp),
+                    )
                   },
                   modifier = Modifier.testTag("settings_theme_${mode.key}"),
-                )
+                ) {
+                  Text(
+                    text = if (mode == ThemeMode.SYSTEM) "System" else mode.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }
               }
             }
           }
 
           SettingsDivider()
 
-          Box {
-            SettingsActionRow(
-              icon = Icons.Outlined.Palette,
-              title = stringResource(R.string.settings_accent_label),
-              valueText = themeSettings.accentPreset.displayName,
-              trailingSwatch = themeSettings.accentPreset,
-              onClick = { showAccentMenu = true },
-              modifier = Modifier.testTag("settings_accent_row"),
-            )
-            DropdownMenu(
-              expanded = showAccentMenu,
-              onDismissRequest = { showAccentMenu = false },
+          // Accent Color Presets + Custom Picker
+          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
             ) {
-              AccentPreset.entries.forEach { preset ->
-                DropdownMenuItem(
-                  text = { Text(preset.displayName) },
-                  trailingIcon = {
-                    if (themeSettings.accentPreset == preset) {
-                      Icon(Icons.Filled.Check, contentDescription = null)
-                    }
-                  },
-                  onClick = {
-                    showAccentMenu = false
-                    onSelectAccentPreset(preset)
-                  },
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                  imageVector = Icons.Outlined.Palette,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                  Text(
+                    text = stringResource(R.string.settings_accent_label),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = themeSettings.accentDisplayName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                  )
+                }
+              }
+
+              if (themeSettings.accentPreset != AccentPreset.OCEAN_BLUE) {
+                TextButton(
+                  onClick = onResetAccentDefault,
+                  modifier = Modifier.testTag("settings_accent_reset_button"),
+                ) {
+                  Text("Reset")
+                }
+              }
+            }
+
+            FlowRow(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              AccentPreset.builtInPresets.forEach { preset ->
+                val isSelected = themeSettings.accentPreset == preset
+                AccentSwatchChip(
+                  label = preset.displayName,
+                  swatchColor = preset.seedColor,
+                  selected = isSelected,
+                  onClick = { onSelectAccentPreset(preset) },
                   modifier = Modifier.testTag("settings_accent_${preset.key}"),
                 )
               }
+
+              val isCustomSelected = themeSettings.accentPreset == AccentPreset.CUSTOM
+              AccentSwatchChip(
+                label = if (isCustomSelected) "Custom (${themeSettings.customAccentHex})" else "Custom",
+                swatchColor = if (isCustomSelected) themeSettings.effectiveSeedColor else MaterialTheme.colorScheme.primary,
+                selected = isCustomSelected,
+                isCustomPicker = true,
+                onClick = { showCustomColorDialog = true },
+                modifier = Modifier.testTag("settings_accent_custom"),
+              )
             }
           }
-
-          SettingsDivider()
-
-          SettingsSwitchRow(
-            title = stringResource(R.string.settings_reduced_transparency),
-            subtitle = stringResource(R.string.settings_reduced_transparency_desc),
-            checked = themeSettings.reducedTransparency,
-            onCheckedChange = onToggleReducedTransparency,
-            modifier = Modifier.testTag("settings_reduced_transparency_switch"),
-          )
         }
 
         // Section 2: File Preferences
@@ -336,6 +392,87 @@ fun SettingsScreen(
       }
     }
   }
+
+  if (showCustomColorDialog) {
+    CustomAccentColorDialog(
+      initialHex = themeSettings.customAccentHex,
+      themeMode = themeSettings.themeMode,
+      onApply = { hex ->
+        showCustomColorDialog = false
+        onSaveCustomHex(hex)
+      },
+      onResetDefault = {
+        showCustomColorDialog = false
+        onResetAccentDefault()
+      },
+      onDismiss = { showCustomColorDialog = false },
+    )
+  }
+}
+
+@Composable
+private fun AccentSwatchChip(
+  label: String,
+  swatchColor: Color,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  isCustomPicker: Boolean = false,
+) {
+  val checkTint = if (ColorUtils.calculateLuminance(swatchColor.toArgb()) > 0.45) {
+    Color(0xFF0B0F14)
+  } else {
+    Color.White
+  }
+
+  Surface(
+    onClick = onClick,
+    modifier = modifier.minimumInteractiveComponentSize(),
+    shape = NovaTheme.shapes.chip,
+    color = if (selected) MaterialTheme.colorScheme.primaryContainer else NovaTheme.surface.surfaceMuted,
+    border = BorderStroke(
+      width = if (selected) 1.5.dp else 1.dp,
+      color = if (selected) MaterialTheme.colorScheme.primary else NovaTheme.surface.border,
+    ),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(18.dp)
+          .clip(CircleShape)
+          .background(swatchColor)
+          .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+        contentAlignment = Alignment.Center,
+      ) {
+        if (selected) {
+          Icon(
+            imageVector = Icons.Filled.Check,
+            contentDescription = null,
+            tint = checkTint,
+            modifier = Modifier.size(12.dp),
+          )
+        } else if (isCustomPicker) {
+          Icon(
+            imageVector = Icons.Filled.Colorize,
+            contentDescription = null,
+            tint = checkTint,
+            modifier = Modifier.size(11.dp),
+          )
+        }
+      }
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium.copy(
+          fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        ),
+        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+      )
+    }
+  }
 }
 
 @Composable
@@ -349,9 +486,10 @@ private fun SettingsSection(
       style = MaterialTheme.typography.titleMedium,
       color = MaterialTheme.colorScheme.onBackground,
     )
-    NovaGlassCard(
+    NovaCard(
       modifier = Modifier.fillMaxWidth(),
       elevated = true,
+      contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
       content()
     }
@@ -361,8 +499,8 @@ private fun SettingsSection(
 @Composable
 private fun SettingsDivider() {
   HorizontalDivider(
-    modifier = Modifier.padding(vertical = 4.dp),
-    color = NovaTheme.glass.borderStroke.copy(alpha = 0.5f),
+    modifier = Modifier.padding(vertical = 8.dp),
+    color = NovaTheme.surface.border,
   )
 }
 
@@ -374,7 +512,6 @@ private fun SettingsActionRow(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   subtitle: String? = null,
-  trailingSwatch: AccentPreset? = null,
 ) {
   Row(
     modifier = modifier
@@ -382,7 +519,7 @@ private fun SettingsActionRow(
       .clip(NovaTheme.shapes.chip)
       .minimumInteractiveComponentSize()
       .clickable(onClick = onClick)
-      .padding(vertical = 8.dp),
+      .padding(vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {
@@ -420,20 +557,6 @@ private fun SettingsActionRow(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      if (trailingSwatch != null) {
-        Spacer(modifier = Modifier.width(8.dp))
-        Box(
-          modifier = Modifier
-            .size(18.dp)
-            .clip(CircleShape)
-            .background(
-              Brush.linearGradient(
-                colors = listOf(trailingSwatch.lightPrimary, trailingSwatch.darkSecondary),
-              ),
-            )
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), CircleShape),
-        )
-      }
       Spacer(modifier = Modifier.width(4.dp))
       Icon(
         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -455,7 +578,7 @@ private fun SettingsSwitchRow(
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .padding(vertical = 6.dp),
+      .padding(vertical = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {

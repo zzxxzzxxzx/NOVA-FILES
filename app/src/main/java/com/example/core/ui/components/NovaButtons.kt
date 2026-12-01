@@ -1,7 +1,9 @@
 package com.example.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -39,6 +41,12 @@ fun NovaPrimaryButton(
       containerColor = MaterialTheme.colorScheme.primary,
       contentColor = MaterialTheme.colorScheme.onPrimary,
     ),
+    elevation = ButtonDefaults.buttonElevation(
+      defaultElevation = 0.dp,
+      pressedElevation = 0.dp,
+      focusedElevation = 0.dp,
+      hoveredElevation = 0.dp,
+    ),
     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
   ) {
     if (icon != null) {
@@ -57,22 +65,21 @@ fun NovaPrimaryButton(
 }
 
 @Composable
-fun NovaGlassButton(
+fun NovaOutlinedButton(
   text: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
   enabled: Boolean = true,
 ) {
-  val glass = NovaTheme.glass
   OutlinedButton(
     onClick = onClick,
     enabled = enabled,
     modifier = modifier.defaultMinSize(minHeight = 48.dp),
     shape = NovaTheme.shapes.button,
-    border = BorderStroke(1.dp, glass.borderStroke),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     colors = ButtonDefaults.outlinedButtonColors(
-      containerColor = glass.surfaceFill,
+      containerColor = MaterialTheme.colorScheme.surface,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -99,14 +106,14 @@ fun NovaIconActionButton(
   contentDescription: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  active: Boolean = false,
 ) {
-  val glass = NovaTheme.glass
   FilledTonalIconButton(
     onClick = onClick,
     modifier = modifier.minimumInteractiveComponentSize(),
     colors = IconButtonDefaults.filledTonalIconButtonColors(
-      containerColor = glass.surfaceElevatedFill,
-      contentColor = MaterialTheme.colorScheme.onSurface,
+      containerColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+      contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
     ),
   ) {
     Icon(
@@ -121,9 +128,9 @@ fun NovaTextActionRow(
   modifier: Modifier = Modifier,
   content: @Composable RowScope.() -> Unit,
 ) {
-  androidx.compose.foundation.layout.Row(
+  Row(
     modifier = modifier,
-    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
     content = content,
   )
 }

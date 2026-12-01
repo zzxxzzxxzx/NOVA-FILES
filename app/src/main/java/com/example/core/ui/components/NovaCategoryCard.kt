@@ -1,10 +1,10 @@
 package com.example.core.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,11 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -32,7 +33,9 @@ fun NovaCategoryCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  NovaGlassCard(
+  val badgeFill = solidBadgeTint(accentColor, MaterialTheme.colorScheme.surface)
+
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
     elevated = true,
     onClick = onClick,
@@ -44,28 +47,16 @@ fun NovaCategoryCard(
     ) {
       Box(
         modifier = Modifier
-          .size(48.dp)
+          .size(44.dp)
           .clip(NovaTheme.shapes.button)
-          .background(
-            Brush.linearGradient(
-              colors = listOf(
-                accentColor.copy(alpha = 0.28f),
-                accentColor.copy(alpha = 0.12f),
-              ),
-            ),
-          )
-          .border(
-            width = 1.dp,
-            color = accentColor.copy(alpha = 0.42f),
-            shape = NovaTheme.shapes.button,
-          ),
+          .background(badgeFill),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = icon,
           contentDescription = null,
           tint = accentColor,
-          modifier = Modifier.size(24.dp),
+          modifier = Modifier.size(22.dp),
         )
       }
 
@@ -97,13 +88,12 @@ fun NovaQuickAccessTile(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  NovaGlassCard(
+  val badgeFill = solidBadgeTint(accentColor, MaterialTheme.colorScheme.surface)
+
+  NovaCard(
     modifier = modifier,
     shape = NovaTheme.shapes.card,
-    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-      horizontal = 8.dp,
-      vertical = 12.dp,
-    ),
+    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
     onClick = onClick,
   ) {
     Column(
@@ -112,17 +102,16 @@ fun NovaQuickAccessTile(
     ) {
       Box(
         modifier = Modifier
-          .size(44.dp)
+          .size(42.dp)
           .clip(NovaTheme.shapes.button)
-          .background(accentColor.copy(alpha = 0.16f))
-          .border(1.dp, accentColor.copy(alpha = 0.32f), NovaTheme.shapes.button),
+          .background(badgeFill),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = icon,
           contentDescription = null,
           tint = accentColor,
-          modifier = Modifier.size(22.dp),
+          modifier = Modifier.size(20.dp),
         )
       }
       Spacer(modifier = Modifier.height(8.dp))
@@ -135,4 +124,10 @@ fun NovaQuickAccessTile(
       )
     }
   }
+}
+
+fun solidBadgeTint(accentColor: Color, baseSurface: Color): Color {
+  val isDarkSurface = ColorUtils.calculateLuminance(baseSurface.toArgb()) < 0.25
+  val ratio = if (isDarkSurface) 0.18f else 0.11f
+  return Color(ColorUtils.blendARGB(baseSurface.toArgb(), accentColor.toArgb(), ratio))
 }

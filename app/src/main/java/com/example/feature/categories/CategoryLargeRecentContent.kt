@@ -57,7 +57,8 @@ import com.example.core.categories.SizeThresholdPreset
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseEntryKind
 import com.example.core.storage.ByteFormatter
-import com.example.ui.theme.NovaPalette
+import com.example.core.ui.components.solidBadgeTint
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -190,15 +191,15 @@ fun GenericCategoryItemRow(
   onGoToLocation: (() -> Unit)?,
 ) {
   val context = LocalContext.current
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   val displayName = formatEntryDisplayName(item.entry, showExtension)
   val (icon, tint) = when (item.entry.kind) {
     BrowseEntryKind.IMAGE -> Icons.Filled.Image to MaterialTheme.colorScheme.primary
-    BrowseEntryKind.VIDEO -> Icons.Filled.VideoFile to Color(0xFF6366F1)
-    BrowseEntryKind.AUDIO -> Icons.Filled.AudioFile to Color(0xFFEC4899)
+    BrowseEntryKind.VIDEO -> Icons.Filled.VideoFile to NovaColors.VideoAccent
+    BrowseEntryKind.AUDIO -> Icons.Filled.AudioFile to NovaColors.AudioAccent
     BrowseEntryKind.DOCUMENT -> Icons.Filled.Description to MaterialTheme.colorScheme.tertiary
-    BrowseEntryKind.APK -> Icons.Filled.Android to NovaPalette.WarningAmber
-    BrowseEntryKind.ARCHIVE -> Icons.Filled.Archive to Color(0xFF8B5CF6)
+    BrowseEntryKind.APK -> Icons.Filled.Android to surfaceTokens.apkTint
+    BrowseEntryKind.ARCHIVE -> Icons.Filled.Archive to NovaColors.ArchiveAccent
     else -> Icons.Filled.InsertDriveFile to MaterialTheme.colorScheme.onSurfaceVariant
   }
 
@@ -222,10 +223,10 @@ fun GenericCategoryItemRow(
       .minimumInteractiveComponentSize()
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Row(
@@ -238,8 +239,7 @@ fun GenericCategoryItemRow(
         modifier = Modifier
           .size(46.dp)
           .clip(NovaTheme.shapes.chip)
-          .background(tint.copy(alpha = 0.16f))
-          .border(1.dp, tint.copy(alpha = 0.28f), NovaTheme.shapes.chip),
+          .background(solidBadgeTint(tint, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
         when {

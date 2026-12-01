@@ -13,61 +13,72 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.example.core.theme.AccentPreset
+import com.example.core.theme.AccentColorUtils
+import com.example.core.theme.AccessibleAccentVariants
 import com.example.core.theme.ThemeMode
 import com.example.core.theme.ThemeSettings
 
-private fun buildLightColorScheme(accent: AccentPreset) =
+private fun buildLightColorScheme(variants: AccessibleAccentVariants) =
   lightColorScheme(
-    primary = accent.lightPrimary,
-    onPrimary = Color.White,
-    primaryContainer = accent.lightPrimary.copy(alpha = 0.14f),
-    onPrimaryContainer = Color(0xFF002D5C),
-    secondary = accent.lightSecondary,
-    onSecondary = Color.White,
-    secondaryContainer = accent.lightSecondary.copy(alpha = 0.14f),
-    onSecondaryContainer = Color(0xFF003B47),
-    tertiary = NovaPalette.SuccessTeal,
+    primary = variants.primary,
+    onPrimary = variants.onPrimary,
+    primaryContainer = variants.primaryContainer,
+    onPrimaryContainer = variants.onPrimaryContainer,
+    secondary = variants.secondary,
+    onSecondary = variants.onSecondary,
+    secondaryContainer = variants.secondaryContainer,
+    onSecondaryContainer = variants.onSecondaryContainer,
+    tertiary = NovaColors.SuccessLight,
     onTertiary = Color.White,
-    background = NovaPalette.LightBackground,
-    onBackground = NovaPalette.LightOnBackground,
-    surface = NovaPalette.LightSurface,
-    onSurface = NovaPalette.LightOnSurface,
-    surfaceVariant = NovaPalette.LightSurfaceVariant,
-    onSurfaceVariant = NovaPalette.LightOnSurfaceVariant,
-    outline = NovaPalette.LightOutline,
-    outlineVariant = NovaPalette.LightOutlineVariant,
-    error = NovaPalette.ErrorCoral,
+    background = NovaColors.LightBackground,
+    onBackground = NovaColors.LightOnBackground,
+    surface = NovaColors.LightSurface,
+    onSurface = NovaColors.LightOnSurface,
+    surfaceVariant = NovaColors.LightSurfaceVariant,
+    onSurfaceVariant = NovaColors.LightOnSurfaceVariant,
+    surfaceContainerLowest = NovaColors.LightSurface,
+    surfaceContainerLow = NovaColors.LightSurfaceMuted,
+    surfaceContainer = NovaColors.LightSurfaceMuted,
+    surfaceContainerHigh = NovaColors.LightSurfaceVariant,
+    surfaceContainerHighest = NovaColors.LightSurfaceVariant,
+    outline = NovaColors.LightOutline,
+    outlineVariant = NovaColors.LightOutlineVariant,
+    error = NovaColors.ErrorLight,
     onError = Color.White,
   )
 
-private fun buildDarkColorScheme(accent: AccentPreset) =
+private fun buildDarkColorScheme(variants: AccessibleAccentVariants) =
   darkColorScheme(
-    primary = accent.darkPrimary,
-    onPrimary = Color(0xFF00243D),
-    primaryContainer = accent.darkPrimary.copy(alpha = 0.18f),
-    onPrimaryContainer = Color(0xFFD0F0FF),
-    secondary = accent.darkSecondary,
-    onSecondary = Color(0xFF002A33),
-    secondaryContainer = accent.darkSecondary.copy(alpha = 0.18f),
-    onSecondaryContainer = Color(0xFFCFFAFE),
-    tertiary = NovaPalette.SuccessTealBright,
+    primary = variants.primary,
+    onPrimary = variants.onPrimary,
+    primaryContainer = variants.primaryContainer,
+    onPrimaryContainer = variants.onPrimaryContainer,
+    secondary = variants.secondary,
+    onSecondary = variants.onSecondary,
+    secondaryContainer = variants.secondaryContainer,
+    onSecondaryContainer = variants.onSecondaryContainer,
+    tertiary = NovaColors.SuccessDark,
     onTertiary = Color(0xFF002924),
-    background = NovaPalette.DarkBackground,
-    onBackground = NovaPalette.DarkOnBackground,
-    surface = NovaPalette.DarkSurface,
-    onSurface = NovaPalette.DarkOnSurface,
-    surfaceVariant = NovaPalette.DarkSurfaceVariant,
-    onSurfaceVariant = NovaPalette.DarkOnSurfaceVariant,
-    outline = NovaPalette.DarkOutline,
-    outlineVariant = NovaPalette.DarkOutlineVariant,
-    error = NovaPalette.ErrorCoralBright,
+    background = NovaColors.DarkBackground,
+    onBackground = NovaColors.DarkOnBackground,
+    surface = NovaColors.DarkSurface,
+    onSurface = NovaColors.DarkOnSurface,
+    surfaceVariant = NovaColors.DarkSurfaceVariant,
+    onSurfaceVariant = NovaColors.DarkOnSurfaceVariant,
+    surfaceContainerLowest = NovaColors.DarkBackground,
+    surfaceContainerLow = NovaColors.DarkSurfaceMuted,
+    surfaceContainer = NovaColors.DarkSurface,
+    surfaceContainerHigh = NovaColors.DarkSurfaceVariant,
+    surfaceContainerHighest = NovaColors.DarkSurfaceVariant,
+    outline = NovaColors.DarkOutline,
+    outlineVariant = NovaColors.DarkOutlineVariant,
+    error = NovaColors.ErrorDark,
     onError = Color(0xFF3F0606),
   )
 
 object NovaTheme {
-  val glass: NovaGlassTokens
-    @Composable @ReadOnlyComposable get() = LocalNovaGlass.current
+  val surface: NovaSurfaceTokens
+    @Composable @ReadOnlyComposable get() = LocalNovaSurface.current
 
   val spacing: NovaSpacing
     @Composable @ReadOnlyComposable get() = LocalNovaSpacing.current
@@ -89,14 +100,17 @@ fun NovaFilesTheme(
       ThemeMode.DARK -> true
     }
 
-  val accent = themeSettings.accentPreset
-  val colorScheme = if (isDark) buildDarkColorScheme(accent) else buildLightColorScheme(accent)
-  val glassTokens =
-    createNovaGlassTokens(
+  val seedColor = themeSettings.effectiveSeedColor
+  val accentVariants = AccentColorUtils.generateAccessibleVariants(
+    seedColor = seedColor,
+    isDark = isDark,
+  )
+  val colorScheme = if (isDark) buildDarkColorScheme(accentVariants) else buildLightColorScheme(accentVariants)
+  val surfaceTokens =
+    createNovaSurfaceTokens(
       isDark = isDark,
-      accentPrimary = if (isDark) accent.darkPrimary else accent.lightPrimary,
-      accentSecondary = if (isDark) accent.darkSecondary else accent.lightSecondary,
-      reducedTransparency = themeSettings.reducedTransparency,
+      accentPrimary = accentVariants.primary,
+      primaryContainer = accentVariants.primaryContainer,
     )
   val novaShapes = NovaShapes()
   val novaSpacing = NovaSpacing()
@@ -119,7 +133,7 @@ fun NovaFilesTheme(
     )
 
   CompositionLocalProvider(
-    LocalNovaGlass provides glassTokens,
+    LocalNovaSurface provides surfaceTokens,
     LocalNovaSpacing provides novaSpacing,
     LocalNovaShapes provides novaShapes,
   ) {

@@ -17,6 +17,8 @@ import com.example.core.storage.FileNameValidator
 import com.example.core.storage.FileViewMode
 import com.example.core.storage.MediaCategory
 import com.example.core.storage.SortOrder
+import androidx.compose.ui.graphics.Color
+import com.example.core.theme.AccentColorUtils
 import com.example.core.theme.AccentPreset
 import com.example.core.theme.ThemeMode
 import com.example.core.viewer.ViewerKind
@@ -56,11 +58,19 @@ class NovaFoundationUnitTest {
   }
 
   @Test
-  fun `theme mode and accent preset fallback safely`() {
+  fun `theme mode, 16 accent presets, and custom hex utilities maintain contracts`() {
     assertEquals(ThemeMode.SYSTEM, ThemeMode.fromKey("unknown"))
     assertEquals(ThemeMode.DARK, ThemeMode.fromKey("dark"))
-    assertEquals(AccentPreset.OCEANIC_CYAN, AccentPreset.fromKey("invalid"))
-    assertEquals(AccentPreset.ARCTIC_TEAL, AccentPreset.fromKey("arctic_teal"))
+    assertEquals(16, AccentPreset.builtInPresets.size)
+    assertEquals(AccentPreset.OCEAN_BLUE, AccentPreset.fromKey("invalid"))
+    assertEquals(AccentPreset.OCEAN_BLUE, AccentPreset.fromKey("oceanic_cyan"))
+    assertEquals(AccentPreset.TEAL, AccentPreset.fromKey("arctic_teal"))
+    assertEquals(AccentPreset.CUSTOM, AccentPreset.fromKey("custom"))
+
+    assertEquals("#FF5722", AccentColorUtils.normalizeHexOrNull("ff5722"))
+    assertEquals("#0066CC", AccentColorUtils.normalizeHexOrNull("#FF0066cc"))
+    assertEquals(null, AccentColorUtils.normalizeHexOrNull("#12345"))
+    assertEquals(Color(0xFF059669), AccentColorUtils.parseHexColor("#059669"))
   }
 
   @Test

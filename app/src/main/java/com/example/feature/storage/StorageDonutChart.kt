@@ -43,7 +43,9 @@ import androidx.compose.ui.unit.dp
 import com.example.core.analyzer.AnalyzerCategory
 import com.example.core.analyzer.CategoryStorageBreakdown
 import com.example.core.storage.ByteFormatter
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaCard
+import com.example.core.ui.components.solidBadgeTint
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -61,13 +63,13 @@ fun StorageCategoryDonutSection(
   val nonZeroSlices = breakdowns.filter { it.totalBytes > 0L }
   val animatedReveal by animateFloatAsState(
     targetValue = if (nonZeroSlices.isEmpty()) 0f else 1f,
-    animationSpec = tween(durationMillis = 650),
+    animationSpec = tween(durationMillis = 360),
     label = "donutReveal",
   )
 
   val selectedBreakdown = breakdowns.firstOrNull { it.category == selectedCategory }
 
-  NovaGlassCard(
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
     elevated = true,
   ) {
@@ -87,7 +89,7 @@ fun StorageCategoryDonutSection(
       modifier = Modifier.fillMaxWidth(),
       contentAlignment = Alignment.Center,
     ) {
-      val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+      val trackColor = NovaTheme.surface.surfaceSubtle
       val sliceColors = nonZeroSlices.map { colorForAnalyzerCategory(it.category) }
       val sliceSweeps = nonZeroSlices.map { (it.fraction * 360f).coerceAtLeast(3f) }
       val totalSweep = sliceSweeps.sum().coerceAtLeast(1f)
@@ -209,6 +211,7 @@ fun StorageCategoryDonutSection(
       breakdowns.forEach { item ->
         val accent = colorForAnalyzerCategory(item.category)
         val isHighlighted = selectedCategory == item.category
+        val highlightFill = solidBadgeTint(accent, MaterialTheme.colorScheme.surface)
         Surface(
           modifier = Modifier
             .fillMaxWidth()
@@ -216,10 +219,10 @@ fun StorageCategoryDonutSection(
             .minimumInteractiveComponentSize()
             .clickable { onOpenCategory(item.category) },
           shape = NovaTheme.shapes.chip,
-          color = if (isHighlighted) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.4f),
+          color = if (isHighlighted) highlightFill else NovaTheme.surface.surfaceMuted,
           border = BorderStroke(
             width = if (isHighlighted) 1.5.dp else 1.dp,
-            color = if (isHighlighted) accent else NovaTheme.glass.borderStroke,
+            color = if (isHighlighted) accent else NovaTheme.surface.border,
           ),
         ) {
           Column(
@@ -275,7 +278,7 @@ fun StorageCategoryDonutSection(
                 .height(5.dp)
                 .clip(CircleShape),
               color = accent,
-              trackColor = accent.copy(alpha = 0.15f),
+              trackColor = NovaTheme.surface.surfaceSubtle,
               strokeCap = StrokeCap.Round,
             )
           }
@@ -287,11 +290,11 @@ fun StorageCategoryDonutSection(
 
 fun colorForAnalyzerCategory(category: AnalyzerCategory): Color =
   when (category) {
-    AnalyzerCategory.IMAGES -> Color(0xFF0EA5E9)
-    AnalyzerCategory.VIDEOS -> Color(0xFF6366F1)
-    AnalyzerCategory.AUDIO -> Color(0xFFEC4899)
-    AnalyzerCategory.DOCUMENTS -> Color(0xFF10B981)
-    AnalyzerCategory.APK_FILES -> Color(0xFFF59E0B)
-    AnalyzerCategory.ARCHIVES -> Color(0xFF8B5CF6)
-    AnalyzerCategory.OTHER -> Color(0xFF64748B)
+    AnalyzerCategory.IMAGES -> NovaColors.RecentAccent
+    AnalyzerCategory.VIDEOS -> NovaColors.VideoAccent
+    AnalyzerCategory.AUDIO -> NovaColors.AudioAccent
+    AnalyzerCategory.DOCUMENTS -> NovaColors.ApkAccentLight
+    AnalyzerCategory.APK_FILES -> NovaColors.FolderAccentLight
+    AnalyzerCategory.ARCHIVES -> NovaColors.ArchiveAccent
+    AnalyzerCategory.OTHER -> NovaColors.LargeAccent
   }

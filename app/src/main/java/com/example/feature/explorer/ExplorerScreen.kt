@@ -88,13 +88,13 @@ import com.example.core.storage.PersistedSafTree
 import com.example.core.storage.SortOrder
 import com.example.core.ui.components.ItemContextAction
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
+import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
 import com.example.core.ui.components.NovaFileItem
 import com.example.core.ui.components.NovaFolderItem
-import com.example.core.ui.components.NovaGlassButton
-import com.example.core.ui.components.NovaGlassCard
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
+import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
 import com.example.core.ui.components.NovaSearchBar
 import com.example.core.ui.components.NovaTopBar
@@ -504,7 +504,7 @@ private fun SelectionActionStrip(
   val single = selectedEntries.size == 1
   val hasFiles = selectedEntries.any { !it.isDirectory }
 
-  NovaGlassCard(
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
     elevated = true,
     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -567,7 +567,7 @@ private fun ClipboardActionBar(
   onCancel: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  NovaGlassCard(
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
     elevated = true,
     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
@@ -707,7 +707,7 @@ private fun BrowseRootContent(
 
     // Permitted App Workspace (real local File directory supporting hidden dot-files)
     item {
-      NovaGlassCard(
+      NovaCard(
         modifier = Modifier
           .fillMaxWidth()
           .testTag("browse_app_workspace_entry"),
@@ -760,7 +760,7 @@ private fun BrowseRootContent(
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.onBackground,
         )
-        NovaGlassButton(
+        NovaOutlinedButton(
           text = stringResource(R.string.browse_grant_saf),
           icon = Icons.Filled.CreateNewFolder,
           onClick = onAuthorizeFolder,
@@ -771,7 +771,7 @@ private fun BrowseRootContent(
 
     if (uiState.persistedTrees.isEmpty()) {
       item {
-        NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
+        NovaCard(modifier = Modifier.fillMaxWidth()) {
           Text(
             text = "No SAF folder trees added. Optional SAF authorization can still be used for USB OTG, SD cards, or individual folders when needed.",
             style = MaterialTheme.typography.bodySmall,
@@ -826,7 +826,7 @@ private fun BrowseRootContent(
         color = MaterialTheme.colorScheme.onBackground,
       )
       Spacer(modifier = Modifier.height(6.dp))
-      NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
+      NovaCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
           Icon(
             imageVector = Icons.Filled.Lock,
@@ -861,7 +861,7 @@ private fun BrowseRootContent(
                   icon = Icons.Filled.FolderOpen,
                   onClick = onRequestFullStorageAccess,
                 )
-                NovaGlassButton(
+                NovaOutlinedButton(
                   text = "SAF Fallback",
                   icon = Icons.Filled.CreateNewFolder,
                   onClick = onAuthorizeFolder,

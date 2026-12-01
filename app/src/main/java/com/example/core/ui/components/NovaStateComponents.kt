@@ -1,7 +1,6 @@
 package com.example.core.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.NovaTheme
 
 @Composable
 fun NovaEmptyState(
@@ -34,9 +32,9 @@ fun NovaEmptyState(
   actionIcon: ImageVector? = null,
   onAction: (() -> Unit)? = null,
 ) {
-  NovaGlassCard(
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
-    elevated = false,
+    elevated = true,
   ) {
     Column(
       modifier = Modifier.fillMaxWidth(),
@@ -45,17 +43,16 @@ fun NovaEmptyState(
     ) {
       Box(
         modifier = Modifier
-          .size(52.dp)
+          .size(48.dp)
           .clip(CircleShape)
-          .background(MaterialTheme.colorScheme.primaryContainer)
-          .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), CircleShape),
+          .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = icon,
           contentDescription = null,
           tint = MaterialTheme.colorScheme.primary,
-          modifier = Modifier.size(24.dp),
+          modifier = Modifier.size(22.dp),
         )
       }
       Text(
@@ -87,9 +84,9 @@ fun NovaLoadingIndicator(
   label: String,
   modifier: Modifier = Modifier,
 ) {
-  NovaGlassCard(
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
-    elevated = false,
+    elevated = true,
   ) {
     Column(
       modifier = Modifier.fillMaxWidth(),

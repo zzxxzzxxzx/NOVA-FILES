@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,15 +58,14 @@ import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
 import com.example.core.storage.MediaCategory
 import com.example.core.storage.StorageVolumeKind
-import com.example.core.ui.components.NovaGlassButton
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaIconActionButton
+import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaStorageUsageCard
 import com.example.core.ui.components.NovaTopBar
 import com.example.feature.explorer.ConfirmDeleteDialog
 import com.example.feature.explorer.FilePropertiesDialog
 import com.example.feature.permissions.StoragePermissionStatusBanner
-import com.example.ui.theme.NovaPalette
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -375,7 +375,7 @@ private fun OverviewTabContent(
       }
     }
 
-    NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
+    NovaCard(modifier = Modifier.fillMaxWidth()) {
       Text(
         text = "Accessible Storage vs. System Storage",
         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -394,7 +394,7 @@ private fun OverviewTabContent(
           Icon(
             imageVector = Icons.Filled.Info,
             contentDescription = null,
-            tint = NovaPalette.WarningAmberBright,
+            tint = NovaTheme.surface.warningTint,
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
@@ -406,7 +406,7 @@ private fun OverviewTabContent(
                 "Partial Storage Analysis (Limited Access)"
               },
               style = MaterialTheme.typography.labelMedium,
-              color = NovaPalette.WarningAmberBright,
+              color = NovaTheme.surface.warningTint,
             )
             snap.incompleteReasons.forEach { reason ->
               Text(
@@ -420,13 +420,13 @@ private fun OverviewTabContent(
         Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           if (uiState.permissionSnapshot?.isGranted != true) {
-            NovaGlassButton(
+            NovaOutlinedButton(
               text = "Grant Full Access",
               icon = Icons.Filled.Info,
               onClick = onRequestFullStorageAccess,
             )
           }
-          NovaGlassButton(
+          NovaOutlinedButton(
             text = "Authorize SAF Folder",
             icon = Icons.Filled.CreateNewFolder,
             onClick = onAuthorizeSaf,
@@ -450,7 +450,7 @@ private fun OverviewTabContent(
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
       )
-      NovaGlassCard(
+      NovaCard(
         modifier = Modifier.fillMaxWidth(),
         elevated = true,
       ) {
@@ -469,7 +469,7 @@ private fun AnalyzerProgressBanner(
   progress: AnalyzerScanProgress,
   onCancel: () -> Unit,
 ) {
-  NovaGlassCard(
+  NovaCard(
     modifier = Modifier.fillMaxWidth(),
     elevated = true,
     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
@@ -529,8 +529,8 @@ private fun SelectionActionFooter(
   val hasFiles = selectedEntries.any { !it.isDirectory }
   Surface(
     modifier = Modifier.fillMaxWidth(),
-    color = NovaTheme.glass.surfaceElevatedFill,
-    tonalElevation = 4.dp,
+    color = NovaTheme.surface.surfacePrimary,
+    border = BorderStroke(1.dp, NovaTheme.surface.border),
   ) {
     Row(
       modifier = Modifier
@@ -547,14 +547,14 @@ private fun SelectionActionFooter(
       )
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (hasFiles) {
-          NovaGlassButton(
+          NovaOutlinedButton(
             text = "Share",
             icon = Icons.Outlined.Share,
             onClick = onShare,
             enabled = !isDeleting,
           )
         }
-        NovaGlassButton(
+        NovaOutlinedButton(
           text = if (isDeleting) "Deleting…" else "Delete",
           icon = Icons.Filled.DeleteSweep,
           onClick = onDelete,

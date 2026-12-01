@@ -50,7 +50,8 @@ import com.example.core.categories.CategoryCatalogHelper
 import com.example.core.categories.CategoryItem
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
-import com.example.ui.theme.NovaPalette
+import com.example.core.ui.components.solidBadgeTint
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -109,7 +110,8 @@ private fun ApkRow(
   val metadata by produceState<ApkMetadata?>(initialValue = null, item.entry.uri) {
     value = loadApkMetadata(item)
   }
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
+  val apkTint = surfaceTokens.apkTint
   val titleText = metadata?.takeIf { it.isValid }?.appName ?: item.entry.name
   val subtitleText = when (val meta = metadata) {
     null -> "${ByteFormatter.format(item.entry.sizeBytes)} • Reading package info…"
@@ -131,10 +133,10 @@ private fun ApkRow(
       .minimumInteractiveComponentSize()
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Row(
@@ -147,8 +149,7 @@ private fun ApkRow(
         modifier = Modifier
           .size(46.dp)
           .clip(NovaTheme.shapes.chip)
-          .background(NovaPalette.WarningAmber.copy(alpha = 0.16f))
-          .border(1.dp, NovaPalette.WarningAmber.copy(alpha = 0.3f), NovaTheme.shapes.chip),
+          .background(solidBadgeTint(apkTint, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
         val icon = metadata?.icon
@@ -163,7 +164,7 @@ private fun ApkRow(
           Icon(
             imageVector = if (metadata?.isValid == false) Icons.Outlined.WarningAmber else Icons.Filled.Android,
             contentDescription = null,
-            tint = if (metadata?.isValid == false) MaterialTheme.colorScheme.error else NovaPalette.WarningAmber,
+            tint = if (metadata?.isValid == false) MaterialTheme.colorScheme.error else apkTint,
           )
         }
       }
@@ -267,7 +268,7 @@ private fun ArchiveRow(
   onProperties: () -> Unit,
   onGoToLocation: (() -> Unit)?,
 ) {
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   val archiveInfo = remember(item.entry.uri, item.entry.name) {
     CategoryCatalogHelper.recognizeArchive(item.entry)
   }
@@ -296,10 +297,10 @@ private fun ArchiveRow(
       .minimumInteractiveComponentSize()
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Row(
@@ -312,11 +313,10 @@ private fun ArchiveRow(
         modifier = Modifier
           .size(44.dp)
           .clip(NovaTheme.shapes.chip)
-          .background(Color(0xFF8B5CF6).copy(alpha = 0.16f))
-          .border(1.dp, Color(0xFF8B5CF6).copy(alpha = 0.3f), NovaTheme.shapes.chip),
+          .background(solidBadgeTint(NovaColors.ArchiveAccent, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
-        Icon(imageVector = Icons.Filled.Archive, contentDescription = null, tint = Color(0xFF8B5CF6))
+        Icon(imageVector = Icons.Filled.Archive, contentDescription = null, tint = NovaColors.ArchiveAccent)
       }
       Spacer(modifier = Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -32,8 +32,12 @@ class SettingsViewModel(
     viewModelScope.launch { themePreferencesRepository.setAccentPreset(preset) }
   }
 
-  fun setReducedTransparency(enabled: Boolean) {
-    viewModelScope.launch { themePreferencesRepository.setReducedTransparency(enabled) }
+  fun setCustomAccentHex(hex: String) {
+    viewModelScope.launch { themePreferencesRepository.setCustomAccentHex(hex) }
+  }
+
+  fun resetAccentToDefault() {
+    viewModelScope.launch { themePreferencesRepository.resetAccentToDefault() }
   }
 
   fun setDefaultViewMode(mode: FileViewMode) {

@@ -120,7 +120,7 @@ fun TextViewerScreen(
       onRename = { onRename(entry) },
       onProperties = { onProperties(entry) },
       onDelete = { onDelete(entry) },
-      containerColor = readerBg.copy(alpha = 0.94f),
+      containerColor = readerBg,
       contentColor = readerFg,
       extraActions = {
         IconButton(
@@ -272,7 +272,7 @@ fun TextViewerScreen(
       doc != null -> {
         if (doc.isTruncated) {
           Surface(
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+            color = NovaTheme.surface.selectedFill,
             modifier = Modifier.fillMaxWidth(),
           ) {
             Row(

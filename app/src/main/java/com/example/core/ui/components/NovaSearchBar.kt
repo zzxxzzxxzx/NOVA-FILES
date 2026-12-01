@@ -1,6 +1,7 @@
 package com.example.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
@@ -42,20 +43,20 @@ fun NovaSearchBar(
   modifier: Modifier = Modifier,
   onSearchSubmit: () -> Unit = {},
 ) {
-  val glass = NovaTheme.glass
   Surface(
     modifier = modifier
       .fillMaxWidth()
-      .heightIn(min = 52.dp),
-    shape = NovaTheme.shapes.navigationPill,
-    color = glass.surfaceElevatedFill,
-    border = BorderStroke(1.dp, glass.borderStroke),
-    shadowElevation = glass.cardElevation,
+      .heightIn(min = 48.dp),
+    shape = NovaTheme.shapes.searchField,
+    color = MaterialTheme.colorScheme.surface,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
   ) {
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 16.dp, end = 6.dp),
+        .padding(start = 14.dp, end = 4.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Icon(
@@ -64,7 +65,7 @@ fun NovaSearchBar(
         tint = MaterialTheme.colorScheme.primary,
         modifier = Modifier.size(20.dp),
       )
-      Spacer(modifier = Modifier.width(12.dp))
+      Spacer(modifier = Modifier.width(10.dp))
       BasicTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -91,8 +92,8 @@ fun NovaSearchBar(
       )
       AnimatedVisibility(
         visible = query.isNotEmpty(),
-        enter = fadeIn(),
-        exit = fadeOut(),
+        enter = fadeIn(tween(120)),
+        exit = fadeOut(tween(120)),
       ) {
         IconButton(
           onClick = { onQueryChange("") },

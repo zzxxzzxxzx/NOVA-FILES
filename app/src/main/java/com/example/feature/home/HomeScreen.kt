@@ -1,7 +1,7 @@
 package com.example.feature.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,17 +9,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
@@ -31,36 +34,40 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.storage.BrowseEntry
+import com.example.core.storage.FileViewMode
+import com.example.core.storage.MediaCategory
+import com.example.core.ui.components.ItemContextAction
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
+import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
 import com.example.core.ui.components.NovaFileItem
-import com.example.core.ui.components.NovaGlassCard
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaQuickAccessTile
 import com.example.core.ui.components.NovaStorageUsageCard
 import com.example.core.ui.components.NovaWindowWidthClass
+import com.example.core.ui.components.solidBadgeTint
 import com.example.feature.permissions.StoragePermissionStatusBanner
 import com.example.navigation.NovaRoute
-import com.example.ui.theme.NovaPalette
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -71,14 +78,13 @@ fun HomeScreen(
   onRequestFullStorageAccess: () -> Unit = {},
   onOpenInternalStorage: () -> Unit = { onNavigate(NovaRoute.Explorer) },
   onOpenDownloads: () -> Unit = { onNavigate(NovaRoute.Explorer) },
-  onOpenRecentFile: (com.example.core.storage.BrowseEntry) -> Unit = {},
-  onShareRecentFile: (com.example.core.storage.BrowseEntry) -> Unit = {},
+  onOpenRecentFile: (BrowseEntry) -> Unit = {},
+  onShareRecentFile: (BrowseEntry) -> Unit = {},
   onShowMessage: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-
   Column(modifier = modifier.fillMaxWidth()) {
-    // Branded NOVA Files Header
+    // Simplified Minimal Header
     Row(
       modifier = Modifier
         .fillMaxWidth()
@@ -93,37 +99,31 @@ fun HomeScreen(
       Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
           modifier = Modifier
-            .size(38.dp)
+            .size(36.dp)
             .clip(NovaTheme.shapes.chip)
-            .background(
-              Brush.linearGradient(
-                colors = listOf(
-                  MaterialTheme.colorScheme.primary,
-                  MaterialTheme.colorScheme.secondary,
-                ),
-              ),
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.35f), NovaTheme.shapes.chip),
+            .background(MaterialTheme.colorScheme.primaryContainer),
           contentAlignment = Alignment.Center,
         ) {
           Icon(
             imageVector = Icons.Filled.Folder,
             contentDescription = null,
-            tint = Color.White,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp),
           )
         }
         Spacer(modifier = Modifier.width(10.dp))
-        Text(
-          text = buildAnnotatedString {
-            append("NOVA ")
-            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-              append("Files")
-            }
-          },
-          style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-          color = MaterialTheme.colorScheme.onBackground,
-        )
+        Column {
+          Text(
+            text = "NOVA Files",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+          )
+          Text(
+            text = uiState.greeting,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
       }
 
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,6 +142,8 @@ fun HomeScreen(
       }
     }
 
+    HorizontalDivider(color = NovaTheme.surface.border)
+
     NovaAdaptiveLayoutBox { widthClass ->
       val quickAccessColumns = if (widthClass == NovaWindowWidthClass.COMPACT) 4 else 8
 
@@ -150,7 +152,7 @@ fun HomeScreen(
           .fillMaxWidth()
           .verticalScroll(rememberScrollState())
           .padding(horizontal = NovaTheme.spacing.screenHorizontal)
-          .padding(bottom = NovaTheme.spacing.xxl),
+          .padding(top = NovaTheme.spacing.md, bottom = NovaTheme.spacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
         Column(
@@ -159,20 +161,6 @@ fun HomeScreen(
             .widthIn(max = 820.dp),
           verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.sectionGap),
         ) {
-          // Greeting Header
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-              text = uiState.greeting,
-              style = MaterialTheme.typography.displaySmall,
-              color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-              text = stringResource(R.string.app_tagline),
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-
           uiState.permissionSnapshot?.let { permSnap ->
             if (!permSnap.isGranted) {
               StoragePermissionStatusBanner(
@@ -210,49 +198,49 @@ fun HomeScreen(
               QuickAccessEntry(
                 label = stringResource(R.string.qa_downloads),
                 icon = Icons.Filled.Download,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = MaterialTheme.colorScheme.secondary,
                 route = NovaRoute.Explorer,
                 testTag = "qa_downloads",
               ),
               QuickAccessEntry(
                 label = stringResource(R.string.qa_images),
                 icon = Icons.Filled.Image,
-                color = MaterialTheme.colorScheme.secondary,
-                route = NovaRoute.CategoryDetail(com.example.core.storage.MediaCategory.IMAGES.name),
+                color = MaterialTheme.colorScheme.primary,
+                route = NovaRoute.CategoryDetail(MediaCategory.IMAGES.name),
                 testTag = "qa_images",
               ),
               QuickAccessEntry(
                 label = stringResource(R.string.qa_videos),
                 icon = Icons.Filled.VideoFile,
-                color = Color(0xFF6366F1),
-                route = NovaRoute.CategoryDetail(com.example.core.storage.MediaCategory.VIDEO.name),
+                color = NovaColors.VideoAccent,
+                route = NovaRoute.CategoryDetail(MediaCategory.VIDEO.name),
                 testTag = "qa_videos",
               ),
               QuickAccessEntry(
                 label = stringResource(R.string.qa_documents),
                 icon = Icons.Filled.Description,
-                color = Color(0xFF10B981),
-                route = NovaRoute.CategoryDetail(com.example.core.storage.MediaCategory.DOCUMENTS.name),
+                color = NovaTheme.surface.successTint,
+                route = NovaRoute.CategoryDetail(MediaCategory.DOCUMENTS.name),
                 testTag = "qa_documents",
               ),
               QuickAccessEntry(
                 label = stringResource(R.string.qa_audio),
                 icon = Icons.Filled.AudioFile,
-                color = Color(0xFFEC4899),
-                route = NovaRoute.CategoryDetail(com.example.core.storage.MediaCategory.AUDIO.name),
+                color = NovaColors.AudioAccent,
+                route = NovaRoute.CategoryDetail(MediaCategory.AUDIO.name),
                 testTag = "qa_audio",
               ),
               QuickAccessEntry(
                 label = stringResource(R.string.qa_favorites),
                 icon = Icons.Filled.Star,
-                color = NovaPalette.WarningAmberBright,
+                color = NovaTheme.surface.folderTint,
                 route = NovaRoute.Favorites,
                 testTag = "qa_favorites",
               ),
               QuickAccessEntry(
                 label = stringResource(R.string.qa_recent),
                 icon = Icons.Filled.History,
-                color = Color(0xFF0EA5E9),
+                color = NovaColors.RecentAccent,
                 route = NovaRoute.RecentFiles,
                 testTag = "qa_recent",
               ),
@@ -287,6 +275,60 @@ fun HomeScreen(
             }
           }
 
+          // Minimal File-Category Summaries
+          Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
+            SectionHeader(
+              title = stringResource(R.string.categories_title),
+              actionLabel = stringResource(R.string.home_see_all),
+              onAction = { onNavigate(NovaRoute.Categories) },
+            )
+            val summaryCategories = listOf(
+              MediaCategory.IMAGES to Icons.Filled.Image,
+              MediaCategory.VIDEO to Icons.Filled.VideoFile,
+              MediaCategory.AUDIO to Icons.Filled.AudioFile,
+              MediaCategory.DOCUMENTS to Icons.Filled.Description,
+              MediaCategory.APK_FILES to Icons.Filled.Android,
+              MediaCategory.ARCHIVES to Icons.Filled.Archive,
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
+              items(summaryCategories, key = { it.first.name }) { (category, icon) ->
+                val count = uiState.categoryCounts[category]
+                Surface(
+                  onClick = { onNavigate(NovaRoute.CategoryDetail(category.name)) },
+                  shape = NovaTheme.shapes.chip,
+                  color = NovaTheme.surface.surfacePrimary,
+                  border = BorderStroke(1.dp, NovaTheme.surface.border),
+                  modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                  Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  ) {
+                    Icon(
+                      imageVector = icon,
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.primary,
+                      modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                      text = category.label,
+                      style = MaterialTheme.typography.labelLarge,
+                      color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (count != null) {
+                      Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+
           // Recent Files Section
           Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
             SectionHeader(
@@ -306,14 +348,14 @@ fun HomeScreen(
                 uiState.recentFiles.forEach { entry ->
                   NovaFileItem(
                     entry = entry,
-                    viewMode = com.example.core.storage.FileViewMode.LIST,
+                    viewMode = FileViewMode.LIST,
                     showExtension = uiState.themeSettings.showFileExtensions,
                     allowMutatingActions = false,
                     onClick = { onOpenRecentFile(entry) },
                     onAction = { action ->
                       when (action) {
-                        com.example.core.ui.components.ItemContextAction.SHARE -> onShareRecentFile(entry)
-                        com.example.core.ui.components.ItemContextAction.PROPERTIES -> onOpenRecentFile(entry)
+                        ItemContextAction.SHARE -> onShareRecentFile(entry)
+                        ItemContextAction.PROPERTIES -> onOpenRecentFile(entry)
                         else -> onShowMessage("${entry.name} — Open Browse to modify")
                       }
                     },
@@ -331,7 +373,8 @@ fun HomeScreen(
               onAction = { onNavigate(NovaRoute.Favorites) },
             )
 
-            NovaGlassCard(
+            val favTint = NovaTheme.surface.folderTint
+            NovaCard(
               modifier = Modifier
                 .fillMaxWidth()
                 .testTag("home_favorites_card"),
@@ -345,18 +388,13 @@ fun HomeScreen(
                   modifier = Modifier
                     .size(44.dp)
                     .clip(NovaTheme.shapes.chip)
-                    .background(NovaPalette.WarningAmberBright.copy(alpha = 0.16f))
-                    .border(
-                      1.dp,
-                      NovaPalette.WarningAmberBright.copy(alpha = 0.32f),
-                      NovaTheme.shapes.chip,
-                    ),
+                    .background(solidBadgeTint(favTint, MaterialTheme.colorScheme.surface)),
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(
                     imageVector = Icons.Filled.Star,
                     contentDescription = null,
-                    tint = NovaPalette.WarningAmberBright,
+                    tint = favTint,
                   )
                 }
                 Spacer(modifier = Modifier.width(12.dp))

@@ -59,7 +59,7 @@ import com.example.core.storage.ByteFormatter
 import com.example.core.storage.FileOperationProgress
 import com.example.core.storage.FilePropertiesInfo
 import com.example.core.storage.PersistedSafTree
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaCard
 import com.example.ui.theme.NovaTheme
 import java.text.DateFormat
 import java.util.Date
@@ -241,7 +241,7 @@ fun OperationProgressBanner(
   onCancel: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  NovaGlassCard(
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
     elevated = true,
   ) {

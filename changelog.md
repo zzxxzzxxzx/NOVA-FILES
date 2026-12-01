@@ -2,6 +2,12 @@
 
 All notable changes to NOVA Files will be documented in this file.
 
+## [v1.8.0] — 2026-12-01 (NOVA Files — Clean Minimal Design System)
+- **Liquid Glass Removal**: Removed all glassmorphism, translucent card fills, blur/glow surfaces, decorative gradients, and unnecessary elevation shadows; replaced with solid Material 3 surfaces and crisp `1.dp` hairline borders (`NovaDesignTokens.kt`, `NovaScreenBackground.kt`, `NovaSurfaceComponents.kt`).
+- **Dynamic 16-Preset & Custom Accent Color System**: Added 16 curated preset accents (`Ocean Blue`, `Cyan`, `Teal`, `Emerald Green`, `Lime`, `Amber`, `Orange`, `Coral`, `Red`, `Pink`, `Rose`, `Violet`, `Purple`, `Indigo`, `Slate`, `Graphite`) plus a Custom HSV color picker + `#RRGGBB` HEX input dialog (`CustomAccentColorDialog`) with live Light/Dark preview, contrast-safe variant generation (`AccentColorUtils.generateAccessibleVariants`), and reset to `Ocean Blue`.
+- **Full Screen Redesign**: Redesigned Home (with compact Categories summary strip), Browse/Explorer, Categories, Search, Settings (segmented Theme selector + Appearance customization), Storage Analyzer, Permissions, Archive Browser, and built-in Viewers with fast lightweight transitions while preserving startup theme preload (`ThemeInitState`) and all file/APK/media/archive features.
+- **Testing & Verification**: Updated unit and Robolectric startup tests (`NovaFoundationUnitTest`, `ThemeStartupInitTest`) and rebuilt `app-debug.apk`.
+
 ## [v1.7.2] — 2026-11-30 (NOVA Files — Eliminate Startup Theme Flash)
 - **Single-Source Async Theme Initialization**: Added `ThemeInitState` (`Loading` / `Ready`) in `DataStoreThemePreferencesRepository` with `ReplaceFileCorruptionHandler` fallback and eager IO preload in `NovaFilesApplication.onCreate`, avoiding duplicate storage and main-thread disk I/O.
 - **Launch Window / Pre-Draw Hold**: Updated `MainActivity` to hold the first frame via `ViewTreeObserver.OnPreDrawListener` and defer `NovaFilesTheme` composition until `ThemeInitState.Ready` emits the saved theme mode and accent color.

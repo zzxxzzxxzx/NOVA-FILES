@@ -158,7 +158,7 @@ private fun ImageGridTile(
   onGoToLocation: (() -> Unit)?,
 ) {
   val context = LocalContext.current
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   val displayName = formatEntryDisplayName(item.entry, showExtension)
   val dateLabel = remember(item.effectiveRecentTimestamp) {
     formatShortDate(item.effectiveRecentTimestamp)
@@ -170,10 +170,10 @@ private fun ImageGridTile(
       .clip(NovaTheme.shapes.card)
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 2.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Column {
@@ -181,7 +181,7 @@ private fun ImageGridTile(
         modifier = Modifier
           .fillMaxWidth()
           .aspectRatio(1f)
-          .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+          .background(surfaceTokens.surfaceSubtle),
       ) {
         val request = remember(item.entry.uri) {
           ImageRequest.Builder(context)
@@ -327,7 +327,7 @@ private fun VideoGridCard(
   val thumbnail by produceState<ImageBitmap?>(initialValue = null, item.entry.uri) {
     value = loadThumbnail(item.entry.uri)
   }
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   val displayName = formatEntryDisplayName(item.entry, showExtension)
   val durationText = CategoryCatalogHelper.formatDuration(item.durationMs)
   val subtitleParts = buildList {
@@ -343,10 +343,10 @@ private fun VideoGridCard(
       .clip(NovaTheme.shapes.card)
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 2.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Column {
@@ -354,7 +354,7 @@ private fun VideoGridCard(
         modifier = Modifier
           .fillMaxWidth()
           .aspectRatio(16f / 10f)
-          .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+          .background(surfaceTokens.surfaceSubtle),
         contentAlignment = Alignment.Center,
       ) {
         if (thumbnail != null) {
@@ -464,7 +464,7 @@ private fun VideoListRow(
   val thumbnail by produceState<ImageBitmap?>(initialValue = null, item.entry.uri) {
     value = loadThumbnail(item.entry.uri)
   }
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   val displayName = formatEntryDisplayName(item.entry, showExtension)
   val subtitleParts = buildList {
     if (item.durationMs != null && item.durationMs > 0L) {
@@ -483,10 +483,10 @@ private fun VideoListRow(
       .minimumInteractiveComponentSize()
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Row(

@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -49,11 +48,11 @@ fun NovaStorageUsageCard(
   val hasTelemetry = volume != null && volume.totalBytes > 0L
   val animatedFraction by animateFloatAsState(
     targetValue = if (hasTelemetry) volume!!.usedFraction else 0f,
-    animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+    animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
     label = "storage_ring_fraction",
   )
 
-  NovaGlassCard(
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
     shape = NovaTheme.shapes.heroCard,
     elevated = true,
@@ -66,7 +65,7 @@ fun NovaStorageUsageCard(
       StorageRingGauge(
         fraction = animatedFraction,
         percentageLabel = if (hasTelemetry) "${volume!!.usedPercentage}%" else "--",
-        modifier = Modifier.size(84.dp),
+        modifier = Modifier.size(76.dp),
       )
 
       Spacer(modifier = Modifier.width(NovaTheme.spacing.md))
@@ -114,7 +113,7 @@ fun NovaStorageUsageCard(
               ByteFormatter.format(volume.availableBytes),
             ),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.secondary,
+            color = MaterialTheme.colorScheme.primary,
           )
         } else if (isLoading) {
           Text(
@@ -146,17 +145,17 @@ fun NovaStorageUsageCard(
           .height(6.dp)
           .clip(CircleShape),
         color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+        trackColor = MaterialTheme.colorScheme.surfaceVariant,
       )
     } else {
       LinearProgressIndicator(
         progress = { animatedFraction },
         modifier = Modifier
           .fillMaxWidth()
-          .height(7.dp)
+          .height(6.dp)
           .clip(CircleShape),
         color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+        trackColor = MaterialTheme.colorScheme.surfaceVariant,
         strokeCap = StrokeCap.Round,
       )
     }
@@ -170,12 +169,11 @@ private fun StorageRingGauge(
   modifier: Modifier = Modifier,
 ) {
   val primary = MaterialTheme.colorScheme.primary
-  val secondary = MaterialTheme.colorScheme.secondary
-  val trackColor = primary.copy(alpha = 0.16f)
+  val trackColor = MaterialTheme.colorScheme.surfaceVariant
 
   Box(modifier = modifier, contentAlignment = Alignment.Center) {
     Canvas(modifier = Modifier.fillMaxSize()) {
-      val strokeWidth = 9.dp.toPx()
+      val strokeWidth = 8.dp.toPx()
       drawArc(
         color = trackColor,
         startAngle = -90f,
@@ -185,9 +183,7 @@ private fun StorageRingGauge(
       )
       if (fraction > 0f) {
         drawArc(
-          brush = Brush.sweepGradient(
-            colors = listOf(primary, secondary, primary),
-          ),
+          color = primary,
           startAngle = -90f,
           sweepAngle = 360f * fraction.coerceIn(0f, 1f),
           useCenter = false,
@@ -197,7 +193,7 @@ private fun StorageRingGauge(
     }
     Text(
       text = percentageLabel,
-      style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+      style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
       color = MaterialTheme.colorScheme.onSurface,
     )
   }

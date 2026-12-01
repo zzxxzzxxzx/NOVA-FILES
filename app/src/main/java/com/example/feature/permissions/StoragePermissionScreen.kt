@@ -42,8 +42,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -52,11 +50,11 @@ import androidx.compose.ui.unit.dp
 import com.example.core.storage.StoragePermissionManager
 import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.storage.StoragePermissionState
-import com.example.core.ui.components.NovaGlassButton
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaCard
+import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
 import com.example.core.ui.components.NovaTopBar
-import com.example.ui.theme.NovaPalette
+import com.example.core.ui.components.solidBadgeTint
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -114,26 +112,19 @@ fun StoragePermissionScreen(
           .widthIn(max = 560.dp),
         verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.md),
       ) {
-        NovaGlassCard(modifier = Modifier.fillMaxWidth(), elevated = true) {
+        NovaCard(modifier = Modifier.fillMaxWidth(), elevated = true) {
           Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
               modifier = Modifier
                 .size(56.dp)
                 .clip(NovaTheme.shapes.card)
-                .background(
-                  Brush.linearGradient(
-                    colors = listOf(
-                      MaterialTheme.colorScheme.primary,
-                      MaterialTheme.colorScheme.secondary,
-                    ),
-                  ),
-                ),
+                .background(MaterialTheme.colorScheme.primaryContainer),
               contentAlignment = Alignment.Center,
             ) {
               Icon(
                 imageVector = Icons.Filled.AdminPanelSettings,
                 contentDescription = null,
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(30.dp),
               )
             }
@@ -163,7 +154,7 @@ fun StoragePermissionScreen(
           )
         }
 
-        NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
+        NovaCard(modifier = Modifier.fillMaxWidth()) {
           Text(
             text = "What this permission enables",
             style = MaterialTheme.typography.titleSmall,
@@ -196,12 +187,12 @@ fun StoragePermissionScreen(
         }
 
         snapshot.settingsIntentError?.let { errMsg ->
-          NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
+          NovaCard(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.Top) {
               Icon(
                 imageVector = Icons.Filled.Warning,
                 contentDescription = null,
-                tint = NovaPalette.WarningAmberBright,
+                tint = NovaTheme.surface.warningTint,
                 modifier = Modifier.size(20.dp),
               )
               Spacer(modifier = Modifier.width(10.dp))
@@ -245,7 +236,7 @@ fun StoragePermissionScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            NovaGlassButton(
+            NovaOutlinedButton(
               text = "Retry Check",
               icon = Icons.Filled.Refresh,
               onClick = { permissionManager.refreshPermissionState() },
@@ -279,9 +270,9 @@ fun StoragePermissionStatusBanner(
 
   val isAlert = snapshot.state == StoragePermissionState.ACCESS_REVOKED ||
     snapshot.state == StoragePermissionState.ACCESS_DENIED
-  val accentColor = if (isAlert) NovaPalette.WarningAmberBright else MaterialTheme.colorScheme.primary
+  val accentColor = if (isAlert) NovaTheme.surface.warningTint else MaterialTheme.colorScheme.primary
 
-  NovaGlassCard(
+  NovaCard(
     modifier = modifier.fillMaxWidth(),
     elevated = true,
     contentPadding = PaddingValues(14.dp),
@@ -331,19 +322,20 @@ fun PermissionStateChip(
   state: StoragePermissionState,
   modifier: Modifier = Modifier,
 ) {
+  val baseSurface = MaterialTheme.colorScheme.surface
   val (fg, bg) = when (state) {
-    StoragePermissionState.ACCESS_GRANTED -> Color(0xFF059669) to Color(0xFF10B981).copy(alpha = 0.16f)
+    StoragePermissionState.ACCESS_GRANTED -> NovaTheme.surface.successTint to solidBadgeTint(NovaTheme.surface.successTint, baseSurface)
     StoragePermissionState.ACCESS_DENIED,
-    StoragePermissionState.ACCESS_REVOKED -> NovaPalette.WarningAmberBright to NovaPalette.WarningAmberBright.copy(alpha = 0.16f)
-    StoragePermissionState.SETTINGS_OPENED -> MaterialTheme.colorScheme.secondary to MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
+    StoragePermissionState.ACCESS_REVOKED -> NovaTheme.surface.warningTint to solidBadgeTint(NovaTheme.surface.warningTint, baseSurface)
+    StoragePermissionState.SETTINGS_OPENED -> MaterialTheme.colorScheme.secondary to MaterialTheme.colorScheme.secondaryContainer
     StoragePermissionState.ACCESS_REQUIRED,
-    StoragePermissionState.NOT_REQUESTED -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+    StoragePermissionState.NOT_REQUESTED -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
   }
   Surface(
     modifier = modifier,
     shape = CircleShape,
     color = bg,
-    border = BorderStroke(1.dp, fg.copy(alpha = 0.45f)),
+    border = BorderStroke(1.dp, NovaTheme.surface.border),
   ) {
     Text(
       text = state.label,
@@ -368,8 +360,7 @@ private fun CapabilityBullet(
       modifier = Modifier
         .size(34.dp)
         .clip(NovaTheme.shapes.chip)
-        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), NovaTheme.shapes.chip),
+        .background(MaterialTheme.colorScheme.primaryContainer),
       contentAlignment = Alignment.Center,
     ) {
       Icon(

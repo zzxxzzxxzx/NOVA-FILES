@@ -72,11 +72,11 @@ import com.example.core.analyzer.OldFileAgePreset
 import com.example.core.categories.CategoryItem
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
+import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
-import com.example.core.ui.components.NovaGlassButton
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
-import com.example.ui.theme.NovaPalette
+import com.example.core.ui.components.solidBadgeTint
 import com.example.ui.theme.NovaTheme
 import java.text.DateFormat
 import java.util.Date
@@ -201,7 +201,7 @@ fun DuplicatesSection(
   onInspectProperties: (BrowseEntry) -> Unit,
 ) {
   Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    NovaGlassCard(modifier = Modifier.fillMaxWidth(), elevated = true) {
+    NovaCard(modifier = Modifier.fillMaxWidth(), elevated = true) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -295,7 +295,7 @@ private fun DuplicateGroupCard(
   onOpenEntry: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
 ) {
-  NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
+  NovaCard(modifier = Modifier.fillMaxWidth()) {
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -338,8 +338,8 @@ private fun DuplicateGroupCard(
             .clip(NovaTheme.shapes.chip)
             .minimumInteractiveComponentSize()
             .background(
-              if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-              else MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+              if (selected) NovaTheme.surface.selectedFill
+              else NovaTheme.surface.surfaceMuted,
             )
             .clickable { onToggleSelect(item.entry) }
             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -411,7 +411,7 @@ fun OldFilesSection(
       }
     }
 
-    NovaGlassCard(
+    NovaCard(
       modifier = Modifier.fillMaxWidth(),
       contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {
@@ -475,7 +475,7 @@ fun EmptyFoldersSection(
   onDeleteSelectedEmpty: () -> Unit,
 ) {
   Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    NovaGlassCard(
+    NovaCard(
       modifier = Modifier.fillMaxWidth(),
       contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     ) {
@@ -526,10 +526,10 @@ fun EmptyFoldersSection(
               .minimumInteractiveComponentSize()
               .clickable { onToggleSelect(folder.entry) },
             shape = NovaTheme.shapes.card,
-            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else NovaTheme.glass.surfaceFill,
+            color = if (selected) NovaTheme.surface.selectedFill else NovaTheme.surface.surfacePrimary,
             border = BorderStroke(
               width = if (selected) 1.5.dp else 1.dp,
-              color = if (selected) MaterialTheme.colorScheme.primary else NovaTheme.glass.borderStroke,
+              color = if (selected) NovaTheme.surface.selectedBorder else NovaTheme.surface.border,
             ),
           ) {
             Row(
@@ -541,7 +541,7 @@ fun EmptyFoldersSection(
               Icon(
                 imageVector = Icons.Filled.FolderOff,
                 contentDescription = null,
-                tint = NovaPalette.WarningAmberBright,
+                tint = NovaTheme.surface.folderTint,
                 modifier = Modifier.size(22.dp),
               )
               Spacer(modifier = Modifier.width(12.dp))
@@ -593,7 +593,7 @@ fun CleanupAssistantSection(
   onRunDuplicateScan: () -> Unit,
 ) {
   Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    NovaGlassCard(modifier = Modifier.fillMaxWidth(), elevated = true) {
+    NovaCard(modifier = Modifier.fillMaxWidth(), elevated = true) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -648,7 +648,7 @@ fun CleanupAssistantSection(
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       items(sections, key = { it.kind.name }) { section ->
-        NovaGlassCard(modifier = Modifier.fillMaxWidth()) {
+        NovaCard(modifier = Modifier.fillMaxWidth()) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -676,7 +676,7 @@ fun CleanupAssistantSection(
           if (section.items.isEmpty()) {
             if (section.kind == com.example.core.analyzer.CleanupCategoryKind.DUPLICATES) {
               Spacer(modifier = Modifier.height(6.dp))
-              NovaGlassButton(
+              NovaOutlinedButton(
                 text = "Scan for Duplicates",
                 icon = Icons.Filled.Refresh,
                 onClick = onRunDuplicateScan,
@@ -700,8 +700,8 @@ fun CleanupAssistantSection(
                     .clip(NovaTheme.shapes.chip)
                     .minimumInteractiveComponentSize()
                     .background(
-                      if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                      else MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
+                      if (selected) NovaTheme.surface.selectedFill
+                      else NovaTheme.surface.surfaceMuted,
                     )
                     .clickable { onToggleSelect(candidate.entry) }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -777,10 +777,10 @@ private fun AnalyzerFileRow(
       .minimumInteractiveComponentSize()
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else NovaTheme.glass.surfaceFill,
+    color = if (isSelected) NovaTheme.surface.selectedFill else NovaTheme.surface.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else NovaTheme.glass.borderStroke,
+      color = if (isSelected) NovaTheme.surface.selectedBorder else NovaTheme.surface.border,
     ),
   ) {
     Row(
@@ -793,8 +793,7 @@ private fun AnalyzerFileRow(
         modifier = Modifier
           .size(42.dp)
           .clip(NovaTheme.shapes.chip)
-          .background(accentColor.copy(alpha = 0.16f))
-          .border(1.dp, accentColor.copy(alpha = 0.3f), NovaTheme.shapes.chip),
+          .background(solidBadgeTint(accentColor, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
         Icon(

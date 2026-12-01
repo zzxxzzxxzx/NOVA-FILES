@@ -2,6 +2,7 @@ package com.example.feature.viewer
 
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -151,7 +152,8 @@ fun PdfViewerScreen(
         if (!uiState.searchSupported) {
           Surface(
             shape = NovaTheme.shapes.card,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            color = NovaTheme.surface.surfaceMuted,
+            border = BorderStroke(1.dp, NovaTheme.surface.border),
             modifier = Modifier.fillMaxWidth(),
           ) {
             Row(
@@ -263,12 +265,11 @@ fun PdfViewerScreen(
             }
           }
 
-          // Lightweight Bottom Controls Pill (Page navigation + Zoom)
+          // Clean Bottom Controls Pill (Page navigation + Zoom)
           Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-            tonalElevation = 6.dp,
-            shadowElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, NovaTheme.surface.border),
             modifier = Modifier
               .align(Alignment.BottomCenter)
               .windowInsetsPadding(WindowInsets.navigationBars)
@@ -410,7 +411,7 @@ private fun PdfPageCard(
   Surface(
     shape = NovaTheme.shapes.card,
     color = Color.White,
-    shadowElevation = 3.dp,
+    border = BorderStroke(1.dp, NovaTheme.surface.border),
     modifier = Modifier
       .fillMaxWidth()
       .widthIn(max = 760.dp),

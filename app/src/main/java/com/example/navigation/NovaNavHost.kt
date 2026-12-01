@@ -3,8 +3,6 @@ package com.example.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,9 +39,9 @@ import com.example.core.storage.MediaCategory
 import com.example.core.storage.StoragePermissionEvent
 import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
-import com.example.core.ui.components.NovaAtmosphereBackground
 import com.example.core.ui.components.NovaBottomNavigationBar
 import com.example.core.ui.components.NovaNavigationRail
+import com.example.core.ui.components.NovaScreenBackground
 import com.example.core.ui.components.NovaWindowWidthClass
 import com.example.core.ui.components.TopLevelDestination
 import com.example.feature.archive.ArchiveBrowserScreen
@@ -157,7 +155,7 @@ fun NovaAppShell(
     }
   }
 
-  NovaAtmosphereBackground(modifier = modifier) {
+  NovaScreenBackground(modifier = modifier) {
     if (permissionSnapshot.shouldShowOnboarding) {
       StoragePermissionScreen(
         snapshot = permissionSnapshot,
@@ -235,21 +233,10 @@ private fun NovaNavHost(
   NavHost(
     navController = navController,
     startDestination = NovaRoute.Home,
-    enterTransition = {
-      fadeIn(animationSpec = tween(200)) +
-        slideInHorizontally(animationSpec = tween(220)) { it / 18 }
-    },
-    exitTransition = {
-      fadeOut(animationSpec = tween(160))
-    },
-    popEnterTransition = {
-      fadeIn(animationSpec = tween(200)) +
-        slideInHorizontally(animationSpec = tween(220)) { -it / 18 }
-    },
-    popExitTransition = {
-      fadeOut(animationSpec = tween(160)) +
-        slideOutHorizontally(animationSpec = tween(180)) { it / 18 }
-    },
+    enterTransition = { fadeIn(animationSpec = tween(150)) },
+    exitTransition = { fadeOut(animationSpec = tween(120)) },
+    popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+    popExitTransition = { fadeOut(animationSpec = tween(120)) },
   ) {
     composable<NovaRoute.Home> {
       val vm: HomeViewModel = viewModel(
@@ -528,7 +515,8 @@ private fun NovaNavHost(
         permissionSnapshot = permissionSnapshot,
         onSelectThemeMode = vm::setThemeMode,
         onSelectAccentPreset = vm::setAccentPreset,
-        onToggleReducedTransparency = vm::setReducedTransparency,
+        onSaveCustomHex = vm::setCustomAccentHex,
+        onResetAccentDefault = vm::resetAccentToDefault,
         onSelectDefaultViewMode = vm::setDefaultViewMode,
         onSelectSortOrder = vm::setDefaultSortOrder,
         onToggleFoldersFirst = vm::setFoldersFirst,

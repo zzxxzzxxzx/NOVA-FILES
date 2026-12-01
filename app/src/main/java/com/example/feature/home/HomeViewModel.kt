@@ -2,9 +2,11 @@ package com.example.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.categories.CategoryIndexSnapshot
 import com.example.core.categories.CategoryMediaRepository
 import com.example.core.result.NovaResult
 import com.example.core.storage.BrowseEntry
+import com.example.core.storage.MediaCategory
 import com.example.core.storage.StorageCapabilitySnapshot
 import com.example.core.storage.StorageFoundationRepository
 import com.example.core.storage.StoragePermissionSnapshot
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -28,6 +31,7 @@ data class HomeUiState(
   val permissionSnapshot: StoragePermissionSnapshot? = null,
   val themeSettings: ThemeSettings = ThemeSettings(),
   val recentFiles: List<BrowseEntry> = emptyList(),
+  val categoryCounts: Map<MediaCategory, Int> = emptyMap(),
   val favoriteCount: Int = 0,
   val isLoadingStorage: Boolean = true,
   val errorMessage: String? = null,
@@ -42,6 +46,9 @@ class HomeViewModel(
 
   private val recentEntries = MutableStateFlow<List<BrowseEntry>>(emptyList())
 
+  private val categorySnapshotFlow =
+    categoryMediaRepository?.snapshot ?: flowOf(CategoryIndexSnapshot())
+
   val uiState: StateFlow<HomeUiState> =
     combine(
       combine(
@@ -49,10 +56,15 @@ class HomeViewModel(
         storageRepository.capabilitySnapshot,
         storageRepository.permissionSnapshot,
       ) { vol, cap, perm -> Triple(vol, cap, perm) },
-      storageRepository.persistedTrees,
-      themePreferencesRepository.themeSettings,
-      recentEntries,
-    ) { (volumeResult, capabilities, permSnapshot), trees, theme, recent ->
+      combine(
+        storageRepository.persistedTrees,
+        themePreferencesRepository.themeSettings,
+        recentEntries,
+        categorySnapshotFlow,
+      ) { trees, theme, recent, catSnap ->
+        HomeSideData(trees.size, theme, recent, catSnap.countsByCategory)
+      },
+    ) { (volumeResult, capabilities, permSnapshot), side ->
       val greeting = computeGreeting()
       when (volumeResult) {
         is NovaResult.Loading ->
@@ -60,9 +72,10 @@ class HomeViewModel(
             greeting = greeting,
             capabilitySnapshot = capabilities,
             permissionSnapshot = permSnapshot,
-            themeSettings = theme,
-            recentFiles = recent,
-            favoriteCount = trees.size,
+            themeSettings = side.theme,
+            recentFiles = side.recent,
+            categoryCounts = side.categoryCounts,
+            favoriteCount = side.favoriteCount,
             isLoadingStorage = true,
           )
         is NovaResult.Success ->
@@ -72,9 +85,10 @@ class HomeViewModel(
             totalVolumes = volumeResult.data.size,
             capabilitySnapshot = capabilities,
             permissionSnapshot = permSnapshot,
-            themeSettings = theme,
-            recentFiles = recent,
-            favoriteCount = trees.size,
+            themeSettings = side.theme,
+            recentFiles = side.recent,
+            categoryCounts = side.categoryCounts,
+            favoriteCount = side.favoriteCount,
             isLoadingStorage = false,
           )
         is NovaResult.Error ->
@@ -82,9 +96,10 @@ class HomeViewModel(
             greeting = greeting,
             capabilitySnapshot = capabilities,
             permissionSnapshot = permSnapshot,
-            themeSettings = theme,
-            recentFiles = recent,
-            favoriteCount = trees.size,
+            themeSettings = side.theme,
+            recentFiles = side.recent,
+            categoryCounts = side.categoryCounts,
+            favoriteCount = side.favoriteCount,
             isLoadingStorage = false,
             errorMessage = volumeResult.error.message,
           )
@@ -114,6 +129,7 @@ class HomeViewModel(
   fun refreshStorage() {
     viewModelScope.launch {
       storageRepository.refresh()
+      categoryMediaRepository?.ensureLoaded(force = false)
       refreshRecentOnly()
     }
   }
@@ -153,9 +169,16 @@ class HomeViewModel(
   private fun computeGreeting(): String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     return when {
-      hour < 12 -> "Good Morning!"
-      hour < 17 -> "Good Afternoon!"
-      else -> "Good Evening!"
+      hour < 12 -> "Good Morning"
+      hour < 17 -> "Good Afternoon"
+      else -> "Good Evening"
     }
   }
+
+  private data class HomeSideData(
+    val favoriteCount: Int,
+    val theme: ThemeSettings,
+    val recent: List<BrowseEntry>,
+    val categoryCounts: Map<MediaCategory, Int>,
+  )
 }

@@ -47,8 +47,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
-import com.example.core.ui.components.NovaGlassButton
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaCard
+import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
 import com.example.ui.theme.NovaTheme
 import java.text.DateFormat
@@ -64,7 +64,7 @@ fun ViewerTopBar(
   onRename: (() -> Unit)? = null,
   onProperties: () -> Unit,
   onDelete: (() -> Unit)? = null,
-  containerColor: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
+  containerColor: Color = MaterialTheme.colorScheme.surface,
   contentColor: Color = MaterialTheme.colorScheme.onSurface,
   extraActions: @Composable RowScope.() -> Unit = {},
   modifier: Modifier = Modifier,
@@ -212,7 +212,7 @@ fun UnsupportedViewerContent(
       .padding(NovaTheme.spacing.screenHorizontal),
     contentAlignment = Alignment.Center,
   ) {
-    NovaGlassCard(
+    NovaCard(
       modifier = Modifier
         .fillMaxWidth()
         .widthIn(max = 520.dp),
@@ -263,13 +263,13 @@ fun UnsupportedViewerContent(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          NovaGlassButton(
+          NovaOutlinedButton(
             text = stringResource(R.string.action_share),
             icon = Icons.Outlined.Share,
             onClick = onShare,
             modifier = Modifier.weight(1f),
           )
-          NovaGlassButton(
+          NovaOutlinedButton(
             text = stringResource(R.string.action_details),
             icon = Icons.Outlined.Info,
             onClick = onProperties,

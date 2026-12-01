@@ -77,9 +77,9 @@ import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaPrimaryButton
 import com.example.core.ui.components.NovaSearchBar
 import com.example.core.ui.components.NovaTopBar
+import com.example.core.ui.components.solidBadgeTint
 import com.example.feature.explorer.ConfirmDeleteDialog
 import com.example.feature.explorer.FilePropertiesDialog
-import com.example.ui.theme.NovaPalette
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -502,11 +502,12 @@ private fun ApkPackageInfoDialog(
     onDismissRequest = onDismiss,
     title = {
       Row(verticalAlignment = Alignment.CenterVertically) {
+        val apkTint = NovaTheme.surface.apkTint
         Box(
           modifier = Modifier
             .size(40.dp)
             .clip(NovaTheme.shapes.chip)
-            .background(NovaPalette.WarningAmber.copy(alpha = 0.16f)),
+            .background(solidBadgeTint(apkTint, MaterialTheme.colorScheme.surface)),
           contentAlignment = Alignment.Center,
         ) {
           if (metadata.icon != null) {
@@ -520,7 +521,7 @@ private fun ApkPackageInfoDialog(
             Icon(
               imageVector = if (metadata.isValid) Icons.Filled.Android else Icons.Outlined.WarningAmber,
               contentDescription = null,
-              tint = if (metadata.isValid) NovaPalette.WarningAmber else MaterialTheme.colorScheme.error,
+              tint = if (metadata.isValid) apkTint else MaterialTheme.colorScheme.error,
             )
           }
         }

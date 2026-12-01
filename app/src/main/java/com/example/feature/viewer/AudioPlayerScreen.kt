@@ -52,8 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -65,7 +63,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaCard
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -138,7 +136,7 @@ fun AudioPlayerScreen(
           .padding(horizontal = NovaTheme.spacing.screenHorizontal),
         contentAlignment = Alignment.Center,
       ) {
-        NovaGlassCard(
+        NovaCard(
           modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 500.dp),
@@ -150,21 +148,14 @@ fun AudioPlayerScreen(
               .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
-            // Album artwork or Liquid Glass audio emblem
+            // Album artwork or clean minimal audio emblem
             val art = uiState.albumArt
             Box(
               modifier = Modifier
                 .size(210.dp)
                 .clip(NovaTheme.shapes.heroCard)
-                .background(
-                  Brush.linearGradient(
-                    listOf(
-                      MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                      MaterialTheme.colorScheme.secondary.copy(alpha = 0.24f),
-                    ),
-                  ),
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.25f), NovaTheme.shapes.heroCard),
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .border(1.dp, NovaTheme.surface.border, NovaTheme.shapes.heroCard),
               contentAlignment = Alignment.Center,
             ) {
               if (art != null && !art.isRecycled) {
@@ -178,7 +169,7 @@ fun AudioPlayerScreen(
                 Icon(
                   imageVector = Icons.Filled.AudioFile,
                   contentDescription = null,
-                  tint = MaterialTheme.colorScheme.primary,
+                  tint = MaterialTheme.colorScheme.onPrimaryContainer,
                   modifier = Modifier.size(84.dp),
                 )
               }

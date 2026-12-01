@@ -3,12 +3,10 @@ package com.example.core.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
@@ -63,7 +60,7 @@ import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseEntryKind
 import com.example.core.storage.ByteFormatter
 import com.example.core.storage.FileViewMode
-import com.example.ui.theme.NovaPalette
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 import java.text.DateFormat
 import java.util.Date
@@ -92,7 +89,7 @@ fun NovaFolderItem(
   allowMutatingActions: Boolean = true,
   modifier: Modifier = Modifier,
 ) {
-  val accentColor = NovaPalette.WarningAmberBright
+  val accentColor = NovaTheme.surface.folderTint
   if (viewMode == FileViewMode.GRID) {
     NovaEntryGridCard(
       name = name,
@@ -210,13 +207,10 @@ private fun NovaEntryListRow(
   onAction: (ItemContextAction) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val glass = NovaTheme.glass
-  val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke
-  val containerColor = if (isSelected) {
-    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-  } else {
-    glass.surfaceFill
-  }
+  val tokens = NovaTheme.surface
+  val borderColor = if (isSelected) tokens.selectedBorder else tokens.border
+  val containerColor = if (isSelected) tokens.selectedFill else tokens.surfacePrimary
+  val badgeFill = solidBadgeTint(accentColor, containerColor)
 
   Surface(
     modifier = modifier
@@ -230,7 +224,8 @@ private fun NovaEntryListRow(
       ),
     shape = NovaTheme.shapes.card,
     color = containerColor,
-    shadowElevation = glass.cardElevation,
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
     border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
   ) {
     Row(
@@ -241,17 +236,16 @@ private fun NovaEntryListRow(
     ) {
       Box(
         modifier = Modifier
-          .size(44.dp)
+          .size(42.dp)
           .clip(NovaTheme.shapes.chip)
-          .background(accentColor.copy(alpha = 0.16f))
-          .border(1.dp, accentColor.copy(alpha = 0.28f), NovaTheme.shapes.chip),
+          .background(badgeFill),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = icon,
           contentDescription = null,
           tint = accentColor,
-          modifier = Modifier.size(22.dp),
+          modifier = Modifier.size(21.dp),
         )
       }
       Spacer(modifier = Modifier.width(12.dp))
@@ -262,7 +256,7 @@ private fun NovaEntryListRow(
         Text(
           text = name,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -309,13 +303,10 @@ private fun NovaEntryGridCard(
   onAction: (ItemContextAction) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val glass = NovaTheme.glass
-  val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke
-  val containerColor = if (isSelected) {
-    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-  } else {
-    glass.surfaceFill
-  }
+  val tokens = NovaTheme.surface
+  val borderColor = if (isSelected) tokens.selectedBorder else tokens.border
+  val containerColor = if (isSelected) tokens.selectedFill else tokens.surfacePrimary
+  val badgeFill = solidBadgeTint(accentColor, containerColor)
 
   Surface(
     modifier = modifier
@@ -329,7 +320,8 @@ private fun NovaEntryGridCard(
       ),
     shape = NovaTheme.shapes.card,
     color = containerColor,
-    shadowElevation = glass.cardElevation,
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
     border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
   ) {
     Column(modifier = Modifier.padding(12.dp)) {
@@ -340,17 +332,16 @@ private fun NovaEntryGridCard(
       ) {
         Box(
           modifier = Modifier
-            .size(44.dp)
+            .size(42.dp)
             .clip(NovaTheme.shapes.chip)
-            .background(accentColor.copy(alpha = 0.16f))
-            .border(1.dp, accentColor.copy(alpha = 0.28f), NovaTheme.shapes.chip),
+            .background(badgeFill),
           contentAlignment = Alignment.Center,
         ) {
           Icon(
             imageVector = icon,
             contentDescription = null,
             tint = accentColor,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(21.dp),
           )
         }
         if (isSelectionMode) {
@@ -372,7 +363,7 @@ private fun NovaEntryGridCard(
       Text(
         text = name,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -488,12 +479,12 @@ fun NovaItemActionMenu(
 @Composable
 private fun iconAndColorForKind(kind: BrowseEntryKind): Pair<ImageVector, Color> =
   when (kind) {
-    BrowseEntryKind.FOLDER -> Icons.Filled.Folder to NovaPalette.WarningAmberBright
+    BrowseEntryKind.FOLDER -> Icons.Filled.Folder to NovaTheme.surface.folderTint
     BrowseEntryKind.IMAGE -> Icons.Filled.Image to MaterialTheme.colorScheme.primary
-    BrowseEntryKind.VIDEO -> Icons.Filled.VideoFile to MaterialTheme.colorScheme.secondary
-    BrowseEntryKind.AUDIO -> Icons.Filled.AudioFile to Color(0xFFEC4899)
+    BrowseEntryKind.VIDEO -> Icons.Filled.VideoFile to NovaColors.VideoAccent
+    BrowseEntryKind.AUDIO -> Icons.Filled.AudioFile to NovaColors.AudioAccent
     BrowseEntryKind.DOCUMENT -> Icons.Filled.Description to MaterialTheme.colorScheme.tertiary
-    BrowseEntryKind.APK -> Icons.Filled.Android to NovaPalette.WarningAmber
-    BrowseEntryKind.ARCHIVE -> Icons.Filled.Archive to Color(0xFF8B5CF6)
+    BrowseEntryKind.APK -> Icons.Filled.Android to NovaTheme.surface.apkTint
+    BrowseEntryKind.ARCHIVE -> Icons.Filled.Archive to NovaColors.ArchiveAccent
     BrowseEntryKind.OTHER -> Icons.Filled.InsertDriveFile to MaterialTheme.colorScheme.onSurfaceVariant
   }

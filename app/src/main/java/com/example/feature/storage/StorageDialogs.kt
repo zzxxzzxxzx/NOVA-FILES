@@ -42,7 +42,7 @@ import com.example.core.analyzer.AnalyzerCatalogHelper
 import com.example.core.analyzer.DuplicateGroup
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
-import com.example.core.ui.components.NovaGlassCard
+import com.example.core.ui.components.NovaCard
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -91,7 +91,7 @@ fun DuplicateCompareDialog(
           } else {
             "Unknown modified date"
           }
-          NovaGlassCard(
+          NovaCard(
             modifier = Modifier
               .fillMaxWidth()
               .clickable { onToggleSelect(entry) },

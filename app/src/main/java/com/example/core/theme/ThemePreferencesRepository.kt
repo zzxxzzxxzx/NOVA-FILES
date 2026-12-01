@@ -43,7 +43,8 @@ interface ThemePreferencesRepository {
   val themeInitState: StateFlow<ThemeInitState>
   suspend fun setThemeMode(mode: ThemeMode)
   suspend fun setAccentPreset(preset: AccentPreset)
-  suspend fun setReducedTransparency(enabled: Boolean)
+  suspend fun setCustomAccentHex(hex: String)
+  suspend fun resetAccentToDefault()
   suspend fun setDefaultViewMode(mode: FileViewMode)
   suspend fun setDefaultSortOrder(order: SortOrder)
   suspend fun setFoldersFirst(foldersFirst: Boolean)
@@ -62,7 +63,7 @@ class DataStoreThemePreferencesRepository(
   private object Keys {
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val ACCENT_PRESET = stringPreferencesKey("accent_preset")
-    val REDUCED_TRANSPARENCY = booleanPreferencesKey("reduced_transparency")
+    val CUSTOM_ACCENT_HEX = stringPreferencesKey("custom_accent_hex")
     val DEFAULT_VIEW_MODE = stringPreferencesKey("default_view_mode")
     val DEFAULT_SORT_ORDER = stringPreferencesKey("default_sort_order")
     val FOLDERS_FIRST = booleanPreferencesKey("folders_first")
@@ -80,10 +81,13 @@ class DataStoreThemePreferencesRepository(
         emit(emptyPreferences())
       }
       .map { prefs ->
+        val rawCustomHex = prefs[Keys.CUSTOM_ACCENT_HEX]
+        val normalizedHex = rawCustomHex?.let(AccentColorUtils::normalizeHexOrNull)
+          ?: AccentColorUtils.DEFAULT_CUSTOM_HEX
         ThemeSettings(
           themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
           accentPreset = AccentPreset.fromKey(prefs[Keys.ACCENT_PRESET]),
-          reducedTransparency = prefs[Keys.REDUCED_TRANSPARENCY] ?: false,
+          customAccentHex = normalizedHex,
           defaultViewMode = FileViewMode.fromKey(prefs[Keys.DEFAULT_VIEW_MODE]),
           defaultSortOrder = SortOrder.fromKey(prefs[Keys.DEFAULT_SORT_ORDER]),
           foldersFirst = prefs[Keys.FOLDERS_FIRST] ?: true,
@@ -110,8 +114,19 @@ class DataStoreThemePreferencesRepository(
     updatePreference { prefs -> prefs[Keys.ACCENT_PRESET] = preset.key }
   }
 
-  override suspend fun setReducedTransparency(enabled: Boolean) {
-    updatePreference { prefs -> prefs[Keys.REDUCED_TRANSPARENCY] = enabled }
+  override suspend fun setCustomAccentHex(hex: String) {
+    val normalized = AccentColorUtils.normalizeHexOrNull(hex) ?: AccentColorUtils.DEFAULT_CUSTOM_HEX
+    updatePreference { prefs ->
+      prefs[Keys.CUSTOM_ACCENT_HEX] = normalized
+      prefs[Keys.ACCENT_PRESET] = AccentPreset.CUSTOM.key
+    }
+  }
+
+  override suspend fun resetAccentToDefault() {
+    updatePreference { prefs ->
+      prefs[Keys.ACCENT_PRESET] = AccentPreset.OCEAN_BLUE.key
+      prefs[Keys.CUSTOM_ACCENT_HEX] = AccentColorUtils.DEFAULT_CUSTOM_HEX
+    }
   }
 
   override suspend fun setDefaultViewMode(mode: FileViewMode) {

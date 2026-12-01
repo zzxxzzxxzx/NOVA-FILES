@@ -62,8 +62,10 @@ import com.example.core.categories.CategoryItem
 import com.example.core.categories.DocumentExtensionFilter
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
+import com.example.core.ui.components.solidBadgeTint
 import com.example.core.viewer.ViewerKind
 import com.example.core.viewer.ViewerManager
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -227,7 +229,7 @@ private fun AudioGroupList(
   loadArtwork: suspend (CategoryItem) -> ImageBitmap?,
   onSelectGroup: (AudioGroup) -> Unit,
 ) {
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = PaddingValues(bottom = NovaTheme.spacing.xxl),
@@ -242,8 +244,8 @@ private fun AudioGroupList(
         onClick = { onSelectGroup(group) },
         modifier = Modifier.fillMaxWidth(),
         shape = NovaTheme.shapes.card,
-        color = glass.surfaceFill,
-        border = BorderStroke(1.dp, glass.borderStroke),
+        color = surfaceTokens.surfacePrimary,
+        border = BorderStroke(1.dp, surfaceTokens.border),
       ) {
         Row(
           modifier = Modifier
@@ -255,7 +257,7 @@ private fun AudioGroupList(
             modifier = Modifier
               .size(48.dp)
               .clip(NovaTheme.shapes.chip)
-              .background(Color(0xFFEC4899).copy(alpha = 0.16f)),
+              .background(solidBadgeTint(NovaColors.AudioAccent, MaterialTheme.colorScheme.surface)),
             contentAlignment = Alignment.Center,
           ) {
             if (artwork != null && isAlbumMode) {
@@ -269,7 +271,7 @@ private fun AudioGroupList(
               Icon(
                 imageVector = if (isAlbumMode) Icons.Filled.Album else Icons.Filled.Person,
                 contentDescription = null,
-                tint = Color(0xFFEC4899),
+                tint = NovaColors.AudioAccent,
               )
             }
           }
@@ -354,7 +356,7 @@ private fun AudioTrackRow(
   val artwork by produceState<ImageBitmap?>(initialValue = null, item.entry.uri) {
     value = loadArtwork(item)
   }
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   val trackName = item.title?.takeIf { it.isNotBlank() } ?: item.entry.name.substringBeforeLast('.')
   val artistText = item.artist?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown Artist"
   val albumText = item.album?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown Album"
@@ -371,10 +373,10 @@ private fun AudioTrackRow(
       .minimumInteractiveComponentSize()
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Row(
@@ -387,7 +389,7 @@ private fun AudioTrackRow(
         modifier = Modifier
           .size(46.dp)
           .clip(NovaTheme.shapes.chip)
-          .background(Color(0xFFEC4899).copy(alpha = 0.16f)),
+          .background(solidBadgeTint(NovaColors.AudioAccent, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
         if (artwork != null) {
@@ -401,7 +403,7 @@ private fun AudioTrackRow(
           Icon(
             imageVector = Icons.Filled.AudioFile,
             contentDescription = null,
-            tint = Color(0xFFEC4899),
+            tint = NovaColors.AudioAccent,
           )
         }
       }
@@ -505,15 +507,15 @@ private fun DocumentRow(
   onProperties: () -> Unit,
   onGoToLocation: (() -> Unit)?,
 ) {
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   val ext = item.entry.extensionLabel.uppercase()
   val isInternallyPreviewable = remember(item.entry.uri, item.entry.mimeType) {
     val kind = ViewerManager.classify(item.entry.mimeType, item.entry.extensionLabel)
     kind == ViewerKind.PDF || kind == ViewerKind.TEXT
   }
   val (docIcon, accent) = when (item.entry.extensionLabel) {
-    "pdf" -> Icons.Filled.PictureAsPdf to Color(0xFFEF4444)
-    "xls", "xlsx", "csv", "ods", "tsv" -> Icons.Filled.TableChart to Color(0xFF10B981)
+    "pdf" -> Icons.Filled.PictureAsPdf to NovaColors.PdfAccent
+    "xls", "xlsx", "csv", "ods", "tsv" -> Icons.Filled.TableChart to NovaColors.SheetAccent
     else -> Icons.Filled.Description to MaterialTheme.colorScheme.tertiary
   }
   val displayName = formatEntryDisplayName(item.entry, showExtension)
@@ -533,10 +535,10 @@ private fun DocumentRow(
       .minimumInteractiveComponentSize()
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Row(
@@ -549,8 +551,7 @@ private fun DocumentRow(
         modifier = Modifier
           .size(44.dp)
           .clip(NovaTheme.shapes.chip)
-          .background(accent.copy(alpha = 0.16f))
-          .border(1.dp, accent.copy(alpha = 0.3f), NovaTheme.shapes.chip),
+          .background(solidBadgeTint(accent, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
         Icon(imageVector = docIcon, contentDescription = null, tint = accent)

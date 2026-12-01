@@ -42,12 +42,12 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.storage.MediaCategory
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
+import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaCategoryCard
-import com.example.core.ui.components.NovaGlassCard
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaTopBar
 import com.example.core.ui.components.NovaWindowWidthClass
-import com.example.ui.theme.NovaPalette
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -140,7 +140,7 @@ fun CategoriesScreen(
           }
 
           // Storage Analysis Shortcut Card
-          NovaGlassCard(
+          NovaCard(
             modifier = Modifier
               .fillMaxWidth()
               .testTag("categories_storage_analysis_card"),
@@ -155,18 +155,13 @@ fun CategoriesScreen(
                 modifier = Modifier
                   .size(44.dp)
                   .clip(NovaTheme.shapes.chip)
-                  .background(MaterialTheme.colorScheme.primaryContainer)
-                  .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                    NovaTheme.shapes.chip,
-                  ),
+                  .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
                   imageVector = Icons.Filled.Analytics,
                   contentDescription = null,
-                  tint = MaterialTheme.colorScheme.primary,
+                  tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
               }
               Spacer(modifier = Modifier.width(12.dp))
@@ -199,11 +194,11 @@ fun CategoriesScreen(
 private fun categoryVisuals(category: MediaCategory) =
   when (category) {
     MediaCategory.IMAGES -> Icons.Filled.Image to MaterialTheme.colorScheme.primary
-    MediaCategory.VIDEO -> Icons.Filled.VideoFile to Color(0xFF6366F1)
-    MediaCategory.AUDIO -> Icons.Filled.AudioFile to Color(0xFFEC4899)
+    MediaCategory.VIDEO -> Icons.Filled.VideoFile to NovaColors.VideoAccent
+    MediaCategory.AUDIO -> Icons.Filled.AudioFile to NovaColors.AudioAccent
     MediaCategory.DOCUMENTS -> Icons.Filled.Description to MaterialTheme.colorScheme.tertiary
-    MediaCategory.APK_FILES -> Icons.Filled.Android to NovaPalette.WarningAmber
-    MediaCategory.ARCHIVES -> Icons.Filled.Archive to Color(0xFF8B5CF6)
-    MediaCategory.LARGE_FILES -> Icons.Filled.Storage to Color(0xFFF97316)
-    MediaCategory.RECENTLY_ADDED -> Icons.Filled.History to Color(0xFF0EA5E9)
+    MediaCategory.APK_FILES -> Icons.Filled.Android to NovaTheme.surface.apkTint
+    MediaCategory.ARCHIVES -> Icons.Filled.Archive to NovaColors.ArchiveAccent
+    MediaCategory.LARGE_FILES -> Icons.Filled.Storage to NovaColors.LargeAccent
+    MediaCategory.RECENTLY_ADDED -> Icons.Filled.History to NovaColors.RecentAccent
   }

@@ -85,15 +85,16 @@ import com.example.core.archive.ArchiveOperationProgress
 import com.example.core.archive.ArchiveSortOption
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
+import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
-import com.example.core.ui.components.NovaGlassButton
-import com.example.core.ui.components.NovaGlassCard
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
+import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
 import com.example.core.ui.components.NovaSearchBar
 import com.example.core.ui.components.NovaTopBar
-import com.example.ui.theme.NovaPalette
+import com.example.core.ui.components.solidBadgeTint
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -212,7 +213,7 @@ fun ArchiveBrowserScreen(
 
         // Capability & Encryption Banner
         meta?.let { m ->
-          NovaGlassCard(
+          NovaCard(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
           ) {
@@ -228,7 +229,7 @@ fun ArchiveBrowserScreen(
                 Icon(
                   imageVector = if (m.isEncrypted) Icons.Filled.Lock else Icons.Filled.Archive,
                   contentDescription = null,
-                  tint = if (m.isEncrypted) NovaPalette.WarningAmber else MaterialTheme.colorScheme.primary,
+                  tint = if (m.isEncrypted) NovaTheme.surface.warningTint else MaterialTheme.colorScheme.primary,
                   modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -342,7 +343,7 @@ fun ArchiveBrowserScreen(
                         icon = Icons.Outlined.OpenInNew,
                         onClick = { onOpenExternal(archiveEntry) },
                       )
-                      NovaGlassButton(
+                      NovaOutlinedButton(
                         text = stringResource(R.string.action_share),
                         icon = Icons.Filled.Share,
                         onClick = { onShareEntry(archiveEntry) },
@@ -398,8 +399,8 @@ fun ArchiveBrowserScreen(
     AnimatedVisibility(visible = uiState.canExtract && uiState.operationProgress == null) {
       Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = NovaTheme.glass.surfaceElevatedFill,
-        border = BorderStroke(1.dp, NovaTheme.glass.borderStroke),
+        color = NovaTheme.surface.surfacePrimary,
+        border = BorderStroke(1.dp, NovaTheme.surface.border),
       ) {
         Row(
           modifier = Modifier
@@ -410,7 +411,7 @@ fun ArchiveBrowserScreen(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           if (uiState.isSelectionMode) {
-            NovaGlassButton(
+            NovaOutlinedButton(
               text = "Clear",
               onClick = viewModel::clearSelection,
             )
@@ -424,7 +425,7 @@ fun ArchiveBrowserScreen(
             )
           } else {
             if (meta != null) {
-              NovaGlassButton(
+              NovaOutlinedButton(
                 text = "Details",
                 icon = Icons.Filled.Info,
                 onClick = viewModel::showDetailsDialog,
@@ -487,7 +488,7 @@ private fun ArchiveEntryRow(
   onClick: () -> Unit,
   onLongClick: () -> Unit,
 ) {
-  val glass = NovaTheme.glass
+  val surfaceTokens = NovaTheme.surface
   val (icon, tint) = iconAndColorForArchiveEntry(item)
   val subtitle = remember(item, showFullPathHint) {
     buildString {
@@ -517,10 +518,10 @@ private fun ArchiveEntryRow(
       .minimumInteractiveComponentSize()
       .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     shape = NovaTheme.shapes.card,
-    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else glass.surfaceFill,
+    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
     border = BorderStroke(
       width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) MaterialTheme.colorScheme.primary else glass.borderStroke,
+      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
     ),
   ) {
     Row(
@@ -533,8 +534,7 @@ private fun ArchiveEntryRow(
         modifier = Modifier
           .size(42.dp)
           .clip(NovaTheme.shapes.chip)
-          .background(tint.copy(alpha = 0.16f))
-          .border(1.dp, tint.copy(alpha = 0.3f), NovaTheme.shapes.chip),
+          .background(solidBadgeTint(tint, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
         Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
@@ -560,7 +560,7 @@ private fun ArchiveEntryRow(
         Icon(
           imageVector = Icons.Filled.Lock,
           contentDescription = "Encrypted",
-          tint = NovaPalette.WarningAmber,
+          tint = NovaTheme.surface.warningTint,
           modifier = Modifier
             .padding(horizontal = 6.dp)
             .size(16.dp),
@@ -583,7 +583,7 @@ private fun ArchiveProgressCard(
   progress: ArchiveOperationProgress,
   onCancel: () -> Unit,
 ) {
-  NovaGlassCard(modifier = Modifier.fillMaxWidth(), elevated = true) {
+  NovaCard(modifier = Modifier.fillMaxWidth(), elevated = true) {
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -663,18 +663,18 @@ private fun ArchiveSortButton(
 
 @Composable
 private fun iconAndColorForArchiveEntry(item: ArchiveEntryItem): Pair<ImageVector, Color> {
-  if (item.isDirectory) return Icons.Filled.Folder to NovaPalette.WarningAmberBright
+  if (item.isDirectory) return Icons.Filled.Folder to NovaTheme.surface.folderTint
   return when (item.extensionLabel) {
     "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp" ->
       Icons.Filled.Image to MaterialTheme.colorScheme.primary
     "mp4", "mkv", "mov", "webm", "avi" ->
-      Icons.Filled.VideoFile to MaterialTheme.colorScheme.secondary
+      Icons.Filled.VideoFile to NovaColors.VideoAccent
     "mp3", "aac", "wav", "ogg", "flac", "m4a" ->
-      Icons.Filled.AudioFile to Color(0xFFEC4899)
+      Icons.Filled.AudioFile to NovaColors.AudioAccent
     "pdf", "txt", "md", "json", "xml", "csv", "log", "kt", "java", "doc", "docx" ->
-      Icons.Filled.Description to MaterialTheme.colorScheme.tertiary
+      Icons.Filled.Description to NovaTheme.surface.successTint
     "zip", "tar", "gz", "tgz", "7z", "rar" ->
-      Icons.Filled.Archive to Color(0xFF8B5CF6)
+      Icons.Filled.Archive to NovaColors.ArchiveAccent
     else -> Icons.Filled.InsertDriveFile to MaterialTheme.colorScheme.onSurfaceVariant
   }
 }
