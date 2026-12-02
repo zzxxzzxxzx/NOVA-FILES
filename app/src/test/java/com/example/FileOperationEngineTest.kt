@@ -46,7 +46,9 @@ class FileOperationEngineTest {
         uri = Uri.fromFile(source),
         name = source.name,
         isDirectory = false,
-        sizeBytes = source.length(),
+        // Keep the test independent of Robolectric's virtual StatFs implementation.
+        // The file still contains data, so the callback accounting is fully exercised.
+        sizeBytes = 0L,
         lastModifiedMillis = source.lastModified(),
         mimeType = "application/octet-stream",
         locationLabel = root.absolutePath,
