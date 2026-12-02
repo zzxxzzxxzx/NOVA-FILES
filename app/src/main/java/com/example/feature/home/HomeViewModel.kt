@@ -37,6 +37,7 @@ data class HomeUiState(
   val greeting: String = "Welcome",
   val primaryVolume: StorageVolumeSummary? = null,
   val totalVolumes: Int = 0,
+  val quickLocations: List<BrowseLocation> = emptyList(),
   val capabilitySnapshot: StorageCapabilitySnapshot? = null,
   val permissionSnapshot: StoragePermissionSnapshot? = null,
   val themeSettings: ThemeSettings = ThemeSettings(),
@@ -144,14 +145,18 @@ class HomeViewModel(
         storageRepository.volumes,
         storageRepository.capabilitySnapshot,
         storageRepository.permissionSnapshot,
-      ) { vol, cap, perm -> Triple(vol, cap, perm) },
+        storageRepository.sharedStorageRoots,
+        storageRepository.persistedTrees,
+      ) { vol, cap, perm, _, _ -> Triple(vol, cap, perm) },
       sideDataFlow,
     ) { (volumeResult, capabilities, permSnapshot), side ->
       val greeting = computeGreeting()
+      val quickLocations = currentQuickLocations()
       when (volumeResult) {
         is NovaResult.Loading ->
           HomeUiState(
             greeting = greeting,
+            quickLocations = quickLocations,
             capabilitySnapshot = capabilities,
             permissionSnapshot = permSnapshot,
             themeSettings = side.theme,
@@ -174,6 +179,7 @@ class HomeViewModel(
             greeting = greeting,
             primaryVolume = volumeResult.data.firstOrNull(),
             totalVolumes = volumeResult.data.size,
+            quickLocations = quickLocations,
             capabilitySnapshot = capabilities,
             permissionSnapshot = permSnapshot,
             themeSettings = side.theme,
@@ -194,6 +200,7 @@ class HomeViewModel(
         is NovaResult.Error ->
           HomeUiState(
             greeting = greeting,
+            quickLocations = quickLocations,
             capabilitySnapshot = capabilities,
             permissionSnapshot = permSnapshot,
             themeSettings = side.theme,
@@ -218,6 +225,44 @@ class HomeViewModel(
       started = SharingStarted.WhileSubscribed(5_000),
       initialValue = HomeUiState(greeting = computeGreeting()),
     )
+
+  private fun currentQuickLocations(): List<BrowseLocation> {
+    val locations = buildList<BrowseLocation> {
+      val primary = storageRepository.getPrimarySharedStorageLocation()
+      val sharedFolders = if (primary == null) {
+        emptyList()
+      } else {
+        storageRepository.getQuickSharedFolders()
+      }
+      if (primary == null) {
+        add(storageRepository.getLocalWorkspaceLocation())
+      } else {
+        add(primary)
+        addAll(sharedFolders.filter { it.title == "Downloads" })
+      }
+      addAll(storageRepository.sharedStorageRoots.value)
+      storageRepository.persistedTrees.value.forEach { tree ->
+        add(
+          BrowseLocation.SafFolder(
+            treeUri = tree.uri,
+            folderUri = tree.uri,
+            title = tree.displayName,
+          ),
+        )
+      }
+      if (primary != null) {
+        addAll(sharedFolders.filterNot { it.title == "Downloads" })
+      }
+    }
+
+    return locations.distinctBy { location ->
+      when (location) {
+        BrowseLocation.Root -> "root"
+        is BrowseLocation.LocalFolder -> "local:${location.path}"
+        is BrowseLocation.SafFolder -> "saf:${location.treeUri}:${location.folderUri}"
+      }
+    }
+  }
 
   init {
     refreshStorage()

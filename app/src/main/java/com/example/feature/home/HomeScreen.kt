@@ -1,6 +1,7 @@
 package com.example.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,16 +24,24 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +55,7 @@ import com.example.core.favorites.FavoriteItem
 import com.example.core.favorites.RecentFileItem
 import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
+import com.example.core.storage.BrowseLocation
 import com.example.core.storage.ByteFormatter
 import com.example.core.storage.FileViewMode
 import com.example.core.storage.MediaCategory
@@ -65,10 +75,11 @@ import com.example.core.ui.components.NovaWindowWidthClass
 import com.example.core.ui.components.solidBadgeTint
 import com.example.feature.explorer.FilePropertiesDialog
 import com.example.feature.permissions.StoragePermissionStatusBanner
-import com.example.feature.recent.formatRelativeOpenedTime
 import com.example.navigation.NovaRoute
 import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun HomeScreen(
@@ -78,6 +89,7 @@ fun HomeScreen(
   onRequestFullStorageAccess: () -> Unit = {},
   onOpenInternalStorage: () -> Unit = { onNavigate(NovaRoute.Explorer) },
   onOpenDownloads: () -> Unit = { onNavigate(NovaRoute.Explorer) },
+  onOpenQuickLocation: (BrowseLocation) -> Unit,
   onOpenRecentFile: (RecentFileItem) -> Unit = {},
   onOpenFavorite: (FavoriteItem) -> Unit = {},
   onOpenLocation: (BrowseEntry) -> Unit = {},
@@ -90,6 +102,8 @@ fun HomeScreen(
   onShowMessage: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  var showMoreOptions by remember { mutableStateOf(false) }
+
   Column(modifier = modifier.fillMaxWidth()) {
     NovaTopBar(
       title = stringResource(R.string.app_name),
@@ -117,17 +131,61 @@ fun HomeScreen(
           onClick = { onNavigate(NovaRoute.Search) },
           modifier = Modifier.testTag("home_search_button"),
         )
-        NovaIconActionButton(
-          icon = Icons.Filled.Settings,
-          contentDescription = stringResource(R.string.cd_open_settings),
-          onClick = { onNavigate(NovaRoute.Settings) },
-          modifier = Modifier.testTag("home_settings_button"),
-        )
+        Box {
+          NovaIconActionButton(
+            icon = Icons.Filled.MoreVert,
+            contentDescription = stringResource(R.string.cd_more_options),
+            onClick = { showMoreOptions = true },
+            modifier = Modifier.testTag("home_more_options_button"),
+          )
+          DropdownMenu(
+            expanded = showMoreOptions,
+            onDismissRequest = { showMoreOptions = false },
+          ) {
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.storage_title)) },
+              leadingIcon = { Icon(Icons.Filled.Storage, contentDescription = null) },
+              onClick = {
+                showMoreOptions = false
+                onNavigate(NovaRoute.Storage)
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.favorites_title)) },
+              leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null) },
+              onClick = {
+                showMoreOptions = false
+                onNavigate(NovaRoute.Favorites)
+              },
+            )
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.trash_title)) },
+              leadingIcon = { Icon(Icons.Filled.DeleteOutline, contentDescription = null) },
+              onClick = {
+                showMoreOptions = false
+                onNavigate(NovaRoute.Trash)
+              },
+            )
+            DropdownMenuItem(
+              modifier = Modifier.testTag("home_settings_button"),
+              text = { Text(stringResource(R.string.settings_title)) },
+              leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+              onClick = {
+                showMoreOptions = false
+                onNavigate(NovaRoute.Settings)
+              },
+            )
+          }
+        }
       },
     )
 
     NovaAdaptiveLayoutBox { widthClass ->
-      val quickAccessColumns = if (widthClass == NovaWindowWidthClass.COMPACT) 4 else 5
+      val quickAccessColumns = when (widthClass) {
+        NovaWindowWidthClass.COMPACT -> 3
+        NovaWindowWidthClass.MEDIUM -> 4
+        NovaWindowWidthClass.EXPANDED -> 5
+      }
 
       Column(
         modifier = Modifier
@@ -171,8 +229,8 @@ fun HomeScreen(
 
             val quickItems = listOf(
               QuickAccessEntry(
-                label = stringResource(R.string.qa_internal_storage),
-                icon = Icons.Filled.Smartphone,
+                label = stringResource(R.string.qa_all_files),
+                icon = Icons.Filled.Folder,
                 color = MaterialTheme.colorScheme.primary,
                 route = NovaRoute.Explorer,
                 testTag = "qa_internal",
@@ -271,6 +329,48 @@ fun HomeScreen(
             }
           }
 
+          Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
+            SectionHeader(
+              title = stringResource(R.string.home_quick_locations),
+              actionLabel = stringResource(R.string.home_see_all),
+              onAction = { onNavigate(NovaRoute.Explorer) },
+            )
+            uiState.quickLocations.take(5).forEach { location ->
+              val title = when (location) {
+                is BrowseLocation.LocalFolder -> when (location.title) {
+                  "Internal Shared Storage" -> stringResource(R.string.home_internal_storage)
+                  else -> location.title
+                }
+                is BrowseLocation.SafFolder -> location.title
+                BrowseLocation.Root -> stringResource(R.string.nav_browse)
+              }
+              val path = when (location) {
+                is BrowseLocation.LocalFolder -> location.path
+                is BrowseLocation.SafFolder -> stringResource(R.string.home_authorized_folder)
+                BrowseLocation.Root -> ""
+              }
+              val icon = when (location.title) {
+                "Downloads" -> Icons.Filled.Download
+                "Internal Shared Storage", "App Workspace" -> Icons.Filled.Smartphone
+                else -> Icons.Filled.Folder
+              }
+              HomeQuickLocationRow(
+                title = title,
+                path = path,
+                icon = icon,
+                onClick = {
+                  when {
+                    location is BrowseLocation.LocalFolder &&
+                      location.title == "Internal Shared Storage" -> onOpenInternalStorage()
+                    location is BrowseLocation.LocalFolder &&
+                      location.title == "Downloads" -> onOpenDownloads()
+                    else -> onOpenQuickLocation(location)
+                  }
+                },
+              )
+            }
+          }
+
           // Recent Files Section (Recently Opened)
           Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
             SectionHeader(
@@ -296,13 +396,21 @@ fun HomeScreen(
               )
             } else {
               Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
-                uiState.recentFiles.forEach { item ->
+                uiState.recentFiles.take(3).forEach { item ->
                   val entry = item.entry
                   val isFav = entryKeySet(entry).any { it in uiState.favoriteKeys }
                   val subtitle = if (!item.isAvailable) {
                     "Unavailable • Moved or deleted"
                   } else {
-                    "${ByteFormatter.format(entry.sizeBytes)} • ${formatRelativeOpenedTime(item.lastOpenedAtMillis)}"
+                    val type = entry.extensionLabel.takeIf { it.isNotBlank() }?.uppercase() ?: entry.kind.label
+                    val modified = if (entry.lastModifiedMillis > 0L) {
+                      DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.lastModifiedMillis))
+                    } else {
+                      ""
+                    }
+                    listOf(type, ByteFormatter.format(entry.sizeBytes), modified)
+                      .filter { it.isNotBlank() }
+                      .joinToString(" • ")
                   }
                   NovaFileItem(
                     entry = entry,
@@ -510,6 +618,62 @@ fun HomeScreen(
 
   uiState.propertiesDialog?.let { info ->
     FilePropertiesDialog(info = info, onDismiss = onDismissProperties)
+  }
+}
+
+@Composable
+private fun HomeQuickLocationRow(
+  title: String,
+  path: String,
+  icon: ImageVector,
+  onClick: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(MaterialTheme.shapes.medium)
+      .background(MaterialTheme.colorScheme.surfaceContainerLow)
+      .clickable(onClick = onClick)
+      .padding(horizontal = 14.dp, vertical = 11.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      modifier = Modifier
+        .size(40.dp)
+        .clip(MaterialTheme.shapes.small)
+        .background(MaterialTheme.colorScheme.primaryContainer),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.size(NovaTheme.icons.fileType),
+      )
+    }
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+      )
+      if (path.isNotBlank()) {
+        Text(
+          text = path,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+      }
+    }
+    Icon(
+      imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 

@@ -333,6 +333,26 @@ private fun NovaNavHost(
           }
           onNavigateToRoute(NovaRoute.Explorer)
         },
+        onOpenQuickLocation = { location ->
+          val breadcrumbs = when (location) {
+            is BrowseLocation.LocalFolder -> {
+              val primary = appContainer.storageFoundationRepository.getPrimarySharedStorageLocation()
+              if (
+                primary != null &&
+                location.path != location.rootPath &&
+                primary.rootPath == location.rootPath
+              ) {
+                listOf(BrowseLocation.Root, primary, location)
+              } else {
+                listOf(BrowseLocation.Root, location)
+              }
+            }
+            is BrowseLocation.SafFolder -> listOf(BrowseLocation.Root, location)
+            BrowseLocation.Root -> listOf(BrowseLocation.Root)
+          }
+          appContainer.requestExplorerNavigation(breadcrumbs)
+          onNavigateToRoute(NovaRoute.Explorer)
+        },
         onOpenRecentFile = { recentItem ->
           vm.openRecentFile(recentItem) { entry, peers ->
             openEntryOrArchive(entry, peers, null)

@@ -2,6 +2,11 @@
 
 All notable changes to NOVA Files will be documented in this file.
 
+## [v1.17.0] — 2026-12-02 (NOVA Files — Home Screen Redesign)
+- **Home Dashboard**: Refreshed the Home header and adaptive Quick Access grid, added repository-backed Quick Locations for internal, removable, and authorized storage, and tightened the Recent Files section with type, size, and modified-date details.
+- **Navigation & Data**: Connected quick locations to their actual Browse paths and retained existing Storage Analyzer, Search, Favorites, Trash, recent-file actions, and APK opening behavior.
+- **Build & APK Export**: Bumped version to `v1.17.0` (`versionCode = 20`) and exported the matching debug APK to the release.
+
 ## [v1.16.0] — 2026-12-02 (NOVA Files — Modern Minimal Design Foundation)
 - **Adaptive Application Shell**: Added a persistent Search destination and responsive shell navigation with a compact bottom bar, medium-width rail, and expanded-width labeled drawer, preserving existing route and file-operation behavior.
 - **Reusable Design Tokens**: Centralized button and navigation icon sizing, applied the shared button shape token, and retained existing light/dark themes, accent presets, and custom HEX colors.

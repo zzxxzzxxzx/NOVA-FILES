@@ -25,6 +25,9 @@
     <string name="home_storage_unavailable">Storage telemetry unavailable</string>
     <string name="home_storage_placeholder">Inspect device storage in Storage Settings</string>
     <string name="home_quick_access">Quick Access</string>
+    <string name="home_quick_locations">Quick Locations</string>
+    <string name="home_internal_storage">Internal Storage</string>
+    <string name="home_authorized_folder">Authorized folder</string>
     <string name="home_recent_files">Recent Files</string>
     <string name="home_favorites">Favorites</string>
     <string name="home_see_all">See all</string>
@@ -39,6 +42,7 @@
 
     <!-- Quick Access Labels -->
     <string name="qa_internal_storage">Internal</string>
+    <string name="qa_all_files">All Files</string>
     <string name="qa_downloads">Downloads</string>
     <string name="qa_images">Images</string>
     <string name="qa_videos">Videos</string>
