@@ -2,6 +2,10 @@
 
 All notable changes to NOVA Files will be documented in this file.
 
+## [v1.16.0] — 2026-12-02 (NOVA Files — Modern Minimal Design Foundation)
+- **Adaptive Application Shell**: Added a persistent Search destination and responsive shell navigation with a compact bottom bar, medium-width rail, and expanded-width labeled drawer, preserving existing route and file-operation behavior.
+- **Reusable Design Tokens**: Centralized button and navigation icon sizing, applied the shared button shape token, and retained existing light/dark themes, accent presets, and custom HEX colors.
+
 ## [v1.13.0] — 2026-12-01 (NOVA Files — Material 3 Consistency & UI Polish)
 - **Unified Top App Bars & Selection Headers**: Added optional `leadingBadge`, `isSelectionMode`, and `showBottomDivider` to `NovaTopBar`, migrating `HomeScreen`'s custom `TopAppBar` and `ExplorerScreen`'s `SelectionTopBar` plus `TrashScreen`, `CategoryDetailScreen`, `StorageScreen`, and `ArchiveBrowserScreen` selection states to the shared `NovaTopBar` (`surfaceContainerHigh` + `Close` icon + divider).
 - **Shared Banners, Empty/Error States & Destructive Actions**: Added shared `NovaWarningBanner` (`errorContainer`/`onErrorContainer`) for unavailable Favorites/Recent items, `extraActions` on `NovaErrorState`, and `isDestructive` support on `NovaOutlinedButton` (`TrashScreen` & `StorageScreen` delete actions), simplifying wrapped action layouts in `CategoryDetailScreen` and `ArchiveBrowserScreen`.
