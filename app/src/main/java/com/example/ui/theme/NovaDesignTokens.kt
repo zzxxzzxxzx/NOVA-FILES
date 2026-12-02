@@ -22,6 +22,14 @@ data class NovaSpacing(
 )
 
 @Immutable
+data class NovaIconSizes(
+  val button: Dp = 18.dp,
+  val navigation: Dp = 24.dp,
+  val fileType: Dp = 20.dp,
+  val illustration: Dp = 32.dp,
+)
+
+@Immutable
 data class NovaShapes(
   val extraSmall: RoundedCornerShape = RoundedCornerShape(6.dp),
   val chip: RoundedCornerShape = RoundedCornerShape(10.dp),
@@ -67,6 +75,7 @@ fun createNovaSurfaceTokens(
   )
 
 val LocalNovaSpacing = staticCompositionLocalOf { NovaSpacing() }
+val LocalNovaIconSizes = staticCompositionLocalOf { NovaIconSizes() }
 val LocalNovaShapes = staticCompositionLocalOf { NovaShapes() }
 val LocalNovaSurface = staticCompositionLocalOf {
   NovaSurfaceTokens(

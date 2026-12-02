@@ -40,6 +40,7 @@ import com.example.core.storage.StoragePermissionEvent
 import com.example.core.storage.StoragePermissionSnapshot
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
 import com.example.core.ui.components.NovaBottomNavigationBar
+import com.example.core.ui.components.NovaNavigationDrawer
 import com.example.core.ui.components.NovaNavigationRail
 import com.example.core.ui.components.NovaScreenBackground
 import com.example.core.ui.components.NovaWindowWidthClass
@@ -127,6 +128,7 @@ fun NovaAppShell(
     TopLevelDestination.entries.firstOrNull { destination ->
       when (destination) {
         TopLevelDestination.HOME -> currentDestination?.hasRoute<NovaRoute.Home>() == true
+        TopLevelDestination.SEARCH -> currentDestination?.hasRoute<NovaRoute.Search>() == true
         TopLevelDestination.BROWSE -> currentDestination?.hasRoute<NovaRoute.Explorer>() == true
         TopLevelDestination.CATEGORIES -> currentDestination?.hasRoute<NovaRoute.Categories>() == true
         TopLevelDestination.SETTINGS -> currentDestination?.hasRoute<NovaRoute.Settings>() == true
@@ -155,10 +157,10 @@ fun NovaAppShell(
   val navigateToRoute: (NovaRoute) -> Unit = { route ->
     when (route) {
       NovaRoute.Home -> navigateTopLevel(TopLevelDestination.HOME)
+      NovaRoute.Search -> navigateTopLevel(TopLevelDestination.SEARCH)
       NovaRoute.Explorer -> navigateTopLevel(TopLevelDestination.BROWSE)
       NovaRoute.Categories -> navigateTopLevel(TopLevelDestination.CATEGORIES)
       NovaRoute.Settings -> navigateTopLevel(TopLevelDestination.SETTINGS)
-      NovaRoute.Search,
       NovaRoute.Storage,
       NovaRoute.Favorites,
       NovaRoute.RecentFiles,
@@ -185,13 +187,15 @@ fun NovaAppShell(
       )
     } else {
       NovaAdaptiveLayoutBox { widthClass ->
-        val useRail = widthClass != NovaWindowWidthClass.COMPACT
+        val useRail = widthClass == NovaWindowWidthClass.MEDIUM
+        val useDrawer = widthClass == NovaWindowWidthClass.EXPANDED
         val isImmersiveRoute =
           currentDestination?.hasRoute<NovaRoute.Viewer>() == true ||
             currentDestination?.hasRoute<NovaRoute.ArchiveBrowser>() == true ||
             currentDestination?.hasRoute<NovaRoute.PermissionOnboarding>() == true
-        val showBottomBar = !useRail && currentTopLevel != null
+        val showBottomBar = widthClass == NovaWindowWidthClass.COMPACT && currentTopLevel != null
         val showNavigationRail = useRail && !isImmersiveRoute
+        val showNavigationDrawer = useDrawer && !isImmersiveRoute
 
         Scaffold(
           containerColor = Color.Transparent,
@@ -213,6 +217,13 @@ fun NovaAppShell(
           ) {
             if (showNavigationRail) {
               NovaNavigationRail(
+                currentDestination = railSelectedDestination,
+                onSelectDestination = navigateTopLevel,
+              )
+            }
+
+            if (showNavigationDrawer) {
+              NovaNavigationDrawer(
                 currentDestination = railSelectedDestination,
                 onSelectDestination = navigateTopLevel,
               )

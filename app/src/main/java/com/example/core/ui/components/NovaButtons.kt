@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.NovaTheme
 
 @Composable
 fun NovaPrimaryButton(
@@ -36,7 +37,7 @@ fun NovaPrimaryButton(
     onClick = onClick,
     enabled = enabled,
     modifier = modifier.defaultMinSize(minHeight = 48.dp),
-    shape = MaterialTheme.shapes.small,
+    shape = NovaTheme.shapes.button,
     colors = ButtonDefaults.buttonColors(
       containerColor = MaterialTheme.colorScheme.primary,
       contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -53,7 +54,7 @@ fun NovaPrimaryButton(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(NovaTheme.icons.button),
       )
       Spacer(modifier = Modifier.width(8.dp))
     }
@@ -76,7 +77,7 @@ fun NovaTonalButton(
     onClick = onClick,
     enabled = enabled,
     modifier = modifier.defaultMinSize(minHeight = 48.dp),
-    shape = MaterialTheme.shapes.small,
+    shape = NovaTheme.shapes.button,
     colors = ButtonDefaults.filledTonalButtonColors(
       containerColor = MaterialTheme.colorScheme.secondaryContainer,
       contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -93,7 +94,7 @@ fun NovaTonalButton(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(NovaTheme.icons.button),
       )
       Spacer(modifier = Modifier.width(8.dp))
     }
@@ -133,7 +134,7 @@ fun NovaOutlinedButton(
     onClick = onClick,
     enabled = enabled,
     modifier = modifier.defaultMinSize(minHeight = 48.dp),
-    shape = MaterialTheme.shapes.small,
+    shape = NovaTheme.shapes.button,
     border = BorderStroke(1.dp, borderColor),
     colors = ButtonDefaults.outlinedButtonColors(
       containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -145,7 +146,7 @@ fun NovaOutlinedButton(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(NovaTheme.icons.button),
         tint = iconTint,
       )
       Spacer(modifier = Modifier.width(8.dp))

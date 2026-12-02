@@ -2,7 +2,7 @@
     <string name="app_name">NOVA Files</string>
     <string name="app_tagline">Manage your files effortlessly</string>
 
-    <!-- Navigation (4 Main Destinations) -->
+    <!-- Main navigation destinations -->
     <string name="nav_home">Home</string>
     <string name="nav_browse">Browse</string>
     <string name="nav_categories">Categories</string>

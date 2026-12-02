@@ -99,6 +99,9 @@ private fun buildDarkColorScheme(variants: AccessibleAccentVariants): ColorSchem
   )
 
 object NovaTheme {
+  val icons: NovaIconSizes
+    @Composable @ReadOnlyComposable get() = LocalNovaIconSizes.current
+
   val surface: NovaSurfaceTokens
     @Composable @ReadOnlyComposable get() = LocalNovaSurface.current
 
@@ -129,6 +132,7 @@ fun NovaFilesTheme(
   )
   val colorScheme = if (isDark) buildDarkColorScheme(accentVariants) else buildLightColorScheme(accentVariants)
   val surfaceTokens = createNovaSurfaceTokens(isDark = isDark, colorScheme = colorScheme)
+  val novaIconSizes = NovaIconSizes()
   val novaShapes = NovaShapes()
   val novaSpacing = NovaSpacing()
 
@@ -154,6 +158,7 @@ fun NovaFilesTheme(
   CompositionLocalProvider(
     LocalNovaSurface provides surfaceTokens,
     LocalNovaSpacing provides novaSpacing,
+    LocalNovaIconSizes provides novaIconSizes,
     LocalNovaShapes provides novaShapes,
   ) {
     MaterialTheme(
