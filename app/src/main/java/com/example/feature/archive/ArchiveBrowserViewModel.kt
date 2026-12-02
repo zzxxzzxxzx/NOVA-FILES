@@ -119,6 +119,7 @@ class ArchiveBrowserViewModel(
   private val activeDialog = MutableStateFlow<ArchiveDialogState?>(null)
 
   private var sessionPassword: CharArray? = null
+  private var inspectJob: Job? = null
   private var activeOperationJob: Job? = null
 
   private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -214,14 +215,15 @@ class ArchiveBrowserViewModel(
   }
 
   fun loadArchive() {
-    val entry = archiveSessionCoordinator.activeArchive.value
+    val entry = sourceEntryState.value ?: archiveSessionCoordinator.activeArchive.value
     sourceEntryState.value = entry
     if (entry == null) {
       isLoading.value = false
       errorMessage.value = "No archive selected."
       return
     }
-    viewModelScope.launch {
+    inspectJob?.cancel()
+    inspectJob = viewModelScope.launch {
       inspectWithPassword(entry, sessionPassword)
     }
   }
@@ -501,8 +503,11 @@ class ArchiveBrowserViewModel(
     passwordChars.fill('\u0000')
     val archive = sourceEntryState.value ?: return
     when (pendingAction) {
-      PendingPasswordAction.Inspect -> viewModelScope.launch {
-        inspectWithPassword(archive, sessionPassword)
+      PendingPasswordAction.Inspect -> {
+        inspectJob?.cancel()
+        inspectJob = viewModelScope.launch {
+          inspectWithPassword(archive, sessionPassword)
+        }
       }
       is PendingPasswordAction.Preview -> viewModelScope.launch {
         runPreview(archive, pendingAction.entry, sessionPassword)

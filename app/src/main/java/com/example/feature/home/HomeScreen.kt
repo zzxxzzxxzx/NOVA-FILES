@@ -83,6 +83,7 @@ fun HomeScreen(
   onOpenLocation: (BrowseEntry) -> Unit = {},
   onToggleFavorite: (BrowseEntry) -> Unit = {},
   onRemoveRecent: (RecentFileItem) -> Unit = {},
+  onInstallApk: (BrowseEntry) -> Unit = {},
   onShareEntry: (BrowseEntry) -> Unit = {},
   onInspectProperties: (BrowseEntry) -> Unit = {},
   onDismissProperties: () -> Unit = {},
@@ -317,6 +318,7 @@ fun HomeScreen(
                     onClick = { onOpenRecentFile(item) },
                     onAction = { action ->
                       when (action) {
+                        ItemContextAction.INSTALL_APK -> onInstallApk(entry)
                         ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
                         ItemContextAction.OPEN_LOCATION -> onOpenLocation(entry)
                         ItemContextAction.REMOVE_FROM_RECENT -> onRemoveRecent(item)
@@ -411,6 +413,7 @@ fun HomeScreen(
                   }
                   val onAction: (ItemContextAction) -> Unit = { action ->
                     when (action) {
+                      ItemContextAction.INSTALL_APK -> onInstallApk(entry)
                       ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
                       ItemContextAction.OPEN_LOCATION -> onOpenLocation(entry)
                       ItemContextAction.SHARE -> onShareEntry(entry)

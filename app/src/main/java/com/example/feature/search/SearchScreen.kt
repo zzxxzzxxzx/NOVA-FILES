@@ -45,6 +45,7 @@ fun SearchScreen(
   onOpenFolder: (BrowseEntry) -> Unit = {},
   onOpenLocation: (BrowseEntry) -> Unit = {},
   onToggleFavorite: (BrowseEntry) -> Unit = {},
+  onInstallApk: (BrowseEntry) -> Unit = {},
   onShareEntry: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
   onDismissProperties: () -> Unit,
@@ -144,6 +145,7 @@ fun SearchScreen(
                 val isFav = entryKeySet(entry).any { it in uiState.favoriteKeys }
                 val handleAction: (ItemContextAction) -> Unit = { action ->
                   when (action) {
+                    ItemContextAction.INSTALL_APK -> onInstallApk(entry)
                     ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
                     ItemContextAction.OPEN_LOCATION -> onOpenLocation(entry)
                     ItemContextAction.SHARE -> onShareEntry(entry)

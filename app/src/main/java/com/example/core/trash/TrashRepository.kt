@@ -815,8 +815,12 @@ class DataStoreTrashRepository(
 
   private suspend fun ensureLoadedLocked() {
     if (loadedFromStore) return
-    val prefs = context.trashDataStore.data.first()
-    val raw = prefs[recordsKey].orEmpty()
+    val prefs = runCatching { context.trashDataStore.data.first() }
+      .onFailure {
+        _errorMessage.value = "Unable to read Trash records from storage."
+      }
+      .getOrNull()
+    val raw = prefs?.get(recordsKey).orEmpty()
     cachedRecords = if (raw.isBlank()) {
       emptyList()
     } else {
@@ -1158,7 +1162,10 @@ class DataStoreTrashRepository(
         val createdDir = targetParent.createDirectory(targetName) ?: return null
         localSource.listFiles().orEmpty().forEach { child ->
           val childDoc = copyLocalToSafVerified(child, createdDir, child.name, null)
-          if (childDoc == null) return null
+          if (childDoc == null) {
+            deleteDocumentRecursively(createdDir)
+            return null
+          }
         }
         createdDir
       } else {

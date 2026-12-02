@@ -95,6 +95,11 @@ class DataStoreThemePreferencesRepository(
           showHiddenFiles = prefs[Keys.SHOW_HIDDEN_FILES] ?: false,
         )
       }
+      .catch { exception ->
+        if (exception is CancellationException) throw exception
+        errorHandler.report(NovaError.ThemePersistenceFailed())
+        emit(ThemeSettings())
+      }
       .flowOn(dispatchers.io)
 
   override val themeInitState: StateFlow<ThemeInitState> =

@@ -51,6 +51,7 @@ fun FavoritesScreen(
   onOpenLocation: (FavoriteItem) -> Unit,
   onRemoveFavorite: (FavoriteItem) -> Unit,
   onRemoveUnavailable: () -> Unit,
+  onInstallApk: (BrowseEntry) -> Unit = {},
   onShareEntry: (BrowseEntry) -> Unit,
   onInspectProperties: (BrowseEntry) -> Unit,
   onDismissProperties: () -> Unit,
@@ -168,6 +169,7 @@ fun FavoritesScreen(
 
               val onAction: (ItemContextAction) -> Unit = { action ->
                 when (action) {
+                  ItemContextAction.INSTALL_APK -> onInstallApk(entry)
                   ItemContextAction.TOGGLE_FAVORITE -> onRemoveFavorite(item)
                   ItemContextAction.OPEN_LOCATION -> onOpenLocation(item)
                   ItemContextAction.SHARE -> onShareEntry(entry)

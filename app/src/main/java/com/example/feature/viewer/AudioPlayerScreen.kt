@@ -90,7 +90,7 @@ fun AudioPlayerScreen(
     onResult = {},
   )
 
-  LaunchedEffect(entry.uri) {
+  LaunchedEffect(Unit) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       val granted = ContextCompat.checkSelfPermission(
         context,
@@ -100,6 +100,9 @@ fun AudioPlayerScreen(
         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
       }
     }
+  }
+
+  LaunchedEffect(entry.uri, playlist) {
     viewModel.attachAndLoad(entry, playlist, onActiveTrackChanged)
   }
 

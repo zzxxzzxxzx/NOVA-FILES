@@ -252,6 +252,13 @@ class StorageViewModel(
     }
   }
 
+  fun refreshIfStale() {
+    val snap = uiState.value.analysisSnapshot
+    if (snap.lastAnalyzedMillis > 0L && analyzerRepository.isAnalysisStale() && !uiState.value.isScanning) {
+      refresh(force = false, includeDuplicates = snap.duplicateScanCompleted)
+    }
+  }
+
   fun runDuplicateScan() {
     refresh(force = false, includeDuplicates = true)
   }

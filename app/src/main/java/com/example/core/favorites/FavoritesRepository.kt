@@ -270,7 +270,6 @@ class DataStoreFavoritesRepository(
   override suspend fun refreshAvailability() {
     withContext(dispatchers.io) {
       mutex.withLock {
-        loadedFromStore = false
         ensureLoadedLocked()
         if (_favorites.value.isEmpty()) return@withLock
         var metadataChanged = false

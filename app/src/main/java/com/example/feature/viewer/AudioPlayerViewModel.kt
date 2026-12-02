@@ -54,9 +54,10 @@ class AudioPlayerViewModel(
   private var controllerFuture: ListenableFuture<MediaController>? = null
   private var mediaController: MediaController? = null
   private var pollingJob: Job? = null
+  private var metadataJob: Job? = null
   private var playlist: List<BrowseEntry> = emptyList()
   private var onActiveTrackChangedCallback: ((BrowseEntry) -> Unit)? = null
-  private var initializedPlaylistUri: Uri? = null
+  private var initializedPlaylistIds: List<String>? = null
 
   private val _uiState = MutableStateFlow(AudioPlayerUiState())
   val uiState: StateFlow<AudioPlayerUiState> = _uiState.asStateFlow()
@@ -97,18 +98,24 @@ class AudioPlayerViewModel(
     onActiveTrackChanged: (BrowseEntry) -> Unit,
   ) {
     onActiveTrackChangedCallback = onActiveTrackChanged
-    if (initializedPlaylistUri == initialEntry.uri && mediaController != null) {
+    val effectivePlaylist = if (tracks.isEmpty()) listOf(initialEntry) else tracks
+    val effectiveIds = effectivePlaylist.map { it.uri.toString() }
+    if (
+      initializedPlaylistIds == effectiveIds &&
+      mediaController != null &&
+      effectivePlaylist.any { it.uri == initialEntry.uri }
+    ) {
       syncControllerState()
       return
     }
-    initializedPlaylistUri = initialEntry.uri
-    playlist = if (tracks.isEmpty()) listOf(initialEntry) else tracks
+    initializedPlaylistIds = effectiveIds
+    playlist = effectivePlaylist
     val startIndex = playlist.indexOfFirst { it.uri == initialEntry.uri }.coerceAtLeast(0)
     loadMetadata(playlist[startIndex])
 
     val existing = mediaController
     if (existing != null) {
-      bindPlaylistToController(existing, startIndex, initialEntry)
+      bindPlaylistToController(existing, startIndex, initialEntry, effectiveIds)
       return
     }
 
@@ -121,8 +128,9 @@ class AudioPlayerViewModel(
           val controller = future.get()
           mediaController = controller
           controller.addListener(controllerListener)
-          bindPlaylistToController(controller, startIndex, initialEntry)
+          bindPlaylistToController(controller, startIndex, initialEntry, effectiveIds)
         }.onFailure { throwable ->
+          initializedPlaylistIds = null
           _uiState.update {
             it.copy(
               isConnecting = false,
@@ -139,9 +147,11 @@ class AudioPlayerViewModel(
     controller: MediaController,
     startIndex: Int,
     initialEntry: BrowseEntry,
+    playlistIds: List<String>,
   ) {
+    val controllerIds = (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it).mediaId }
     val alreadyPlayingThis = controller.currentMediaItem?.mediaId == initialEntry.uri.toString() &&
-      controller.mediaItemCount == playlist.size
+      controllerIds == playlistIds
     if (!alreadyPlayingThis) {
       val mediaItems = playlist.map { track ->
         MediaItem.Builder()
@@ -177,7 +187,8 @@ class AudioPlayerViewModel(
 
   fun seekTo(positionMs: Long) {
     val controller = mediaController ?: return
-    val clamped = positionMs.coerceIn(0L, controller.duration.coerceAtLeast(0L))
+    val maxDuration = controller.duration.coerceAtLeast(_uiState.value.trackMetadata?.durationMs ?: 0L).coerceAtLeast(0L)
+    val clamped = positionMs.coerceIn(0L, maxDuration)
     controller.seekTo(clamped)
     _uiState.update { it.copy(positionMs = clamped) }
   }
@@ -221,7 +232,8 @@ class AudioPlayerViewModel(
   }
 
   private fun loadMetadata(entry: BrowseEntry) {
-    viewModelScope.launch {
+    metadataJob?.cancel()
+    metadataJob = viewModelScope.launch {
       val (meta, art) = withContext(dispatchers.io) {
         val retriever = MediaMetadataRetriever()
         try {
@@ -294,6 +306,7 @@ class AudioPlayerViewModel(
 
   override fun onCleared() {
     stopPolling()
+    metadataJob?.cancel()
     mediaController?.removeListener(controllerListener)
     controllerFuture?.let { MediaController.releaseFuture(it) }
     controllerFuture = null

@@ -175,7 +175,6 @@ class DataStoreRecentFilesRepository(
   override suspend fun refreshAvailability() {
     withContext(dispatchers.io) {
       mutex.withLock {
-        loadedFromStore = false
         ensureLoadedLocked()
         if (_recentFiles.value.isEmpty()) return@withLock
         var metadataChanged = false

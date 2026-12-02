@@ -55,6 +55,7 @@ fun RecentFilesScreen(
   onRequestClearHistory: () -> Unit = {},
   onConfirmClearHistory: () -> Unit = {},
   onDismissClearHistory: () -> Unit = {},
+  onInstallApk: (BrowseEntry) -> Unit = {},
   onShareEntry: (BrowseEntry) -> Unit = {},
   onInspectProperties: (BrowseEntry) -> Unit = {},
   onDismissProperties: () -> Unit = {},
@@ -174,6 +175,7 @@ fun RecentFilesScreen(
                 onClick = { onOpenRecent(item) },
                 onAction = { action ->
                   when (action) {
+                    ItemContextAction.INSTALL_APK -> onInstallApk(entry)
                     ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
                     ItemContextAction.OPEN_LOCATION -> onOpenLocation(item)
                     ItemContextAction.REMOVE_FROM_RECENT -> onRemoveRecent(item)

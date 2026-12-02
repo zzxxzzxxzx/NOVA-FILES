@@ -41,6 +41,7 @@ class VideoPlayerViewModel(
   private val appContext = context.applicationContext
   private var activeUri: Uri? = null
   private var positionPollingJob: Job? = null
+  private var loadJob: Job? = null
 
   private val _uiState = MutableStateFlow(VideoPlayerUiState())
   val uiState: StateFlow<VideoPlayerUiState> = _uiState.asStateFlow()
@@ -90,10 +91,15 @@ class VideoPlayerViewModel(
 
   fun loadVideo(uri: Uri) {
     if (activeUri == uri) return
+    if (activeUri != null) {
+      saveProgress()
+    }
     activeUri = uri
+    loadJob?.cancel()
     _uiState.value = VideoPlayerUiState(isBuffering = true)
-    viewModelScope.launch {
+    loadJob = viewModelScope.launch {
       val savedPos = playbackPositionRepository.getPosition(uri.toString())
+      if (activeUri != uri) return@launch
       player.setMediaItem(MediaItem.fromUri(uri))
       if (savedPos > 0L) {
         player.seekTo(savedPos)
@@ -165,6 +171,7 @@ class VideoPlayerViewModel(
   }
 
   override fun onCleared() {
+    loadJob?.cancel()
     stopPollingPosition()
     saveProgress()
     player.removeListener(playerListener)

@@ -138,10 +138,10 @@ fun CategoryDetailScreen(
   }
 
   val onOpenItem: (CategoryItem, List<CategoryItem>) -> Unit = { item, peerItems ->
-    if (ArchiveFormatDetector.isKnownArchive(item.entry)) {
-      onOpenArchive(item.entry)
-    } else {
-      onOpenViewer(item.entry, peerItems.map { it.entry })
+    when {
+      com.example.core.storage.FileLauncher.isApkEntry(item.entry) -> onInstallApk(item.entry)
+      ArchiveFormatDetector.isKnownArchive(item.entry) -> onOpenArchive(item.entry)
+      else -> onOpenViewer(item.entry, peerItems.map { it.entry })
     }
   }
 

@@ -291,8 +291,9 @@ fun UnsupportedViewerContent(
           )
         }
         Spacer(modifier = Modifier.height(6.dp))
+        val isApk = com.example.core.storage.FileLauncher.isApkEntry(entry)
         NovaPrimaryButton(
-          text = stringResource(R.string.viewer_open_external),
+          text = if (isApk) "Install APK" else stringResource(R.string.viewer_open_external),
           icon = Icons.AutoMirrored.Rounded.OpenInNew,
           onClick = onOpenExternal,
           modifier = Modifier.fillMaxWidth(),

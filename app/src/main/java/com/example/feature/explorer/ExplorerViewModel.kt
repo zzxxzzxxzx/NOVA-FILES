@@ -3,6 +3,7 @@ package com.example.feature.explorer
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.analyzer.StorageAnalyzerRepository
 import com.example.core.archive.ArchiveCompressionLevel
 import com.example.core.archive.ArchiveEngine
 import com.example.core.archive.ArchiveException
@@ -106,6 +107,7 @@ class ExplorerViewModel(
   private val favoritesRepository: FavoritesRepository? = null,
   private val recentFilesRepository: RecentFilesRepository? = null,
   private val trashRepository: TrashRepository? = null,
+  private val storageAnalyzerRepository: StorageAnalyzerRepository? = null,
 ) : ViewModel() {
 
   private val breadcrumbs = MutableStateFlow<List<BrowseLocation>>(listOf(BrowseLocation.Root))
@@ -128,6 +130,7 @@ class ExplorerViewModel(
 
   private var pendingMediaStoreTrashEntries: List<BrowseEntry> = emptyList()
   private var activeOperationJob: Job? = null
+  private var loadLocationJob: Job? = null
 
   private val debouncedFolderSearchFlow =
     combine(
@@ -254,7 +257,7 @@ class ExplorerViewModel(
       storageRepository.permissionSnapshot.collect {
         val current = breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root
         if (current is BrowseLocation.LocalFolder && current.rootPath != storageRepository.getLocalWorkspaceLocation().rootPath) {
-          loadLocation(current, asRefresh = false)
+          triggerLoadLocation(current, asRefresh = false)
         }
       }
     }
@@ -263,7 +266,7 @@ class ExplorerViewModel(
         vm.modifications.collect {
           val current = breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root
           if (current !is BrowseLocation.Root) {
-            loadLocation(current, asRefresh = false)
+            triggerLoadLocation(current, asRefresh = false)
           }
         }
       }
@@ -273,7 +276,7 @@ class ExplorerViewModel(
         coordinator.archiveCreatedEvents.collect {
           val current = breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root
           if (current !is BrowseLocation.Root) {
-            loadLocation(current, asRefresh = false)
+            triggerLoadLocation(current, asRefresh = false)
           }
         }
       }
@@ -297,7 +300,7 @@ class ExplorerViewModel(
       themePreferencesRepository.setShowHiddenFiles(show)
       val current = breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root
       if (current !is BrowseLocation.Root) {
-        loadLocation(current, showHiddenOverride = show, asRefresh = false)
+        triggerLoadLocation(current, showHiddenOverride = show, asRefresh = false)
       }
     }
   }
@@ -371,15 +374,19 @@ class ExplorerViewModel(
   }
 
   fun refreshCurrentLocation() {
-    viewModelScope.launch {
-      val current = breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root
-      if (current is BrowseLocation.Root) {
+    val current = breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root
+    if (current is BrowseLocation.Root) {
+      loadLocationJob?.cancel()
+      loadLocationJob = viewModelScope.launch {
         isRefreshing.value = true
-        storageRepository.refresh()
-        isRefreshing.value = false
-      } else {
-        loadLocation(current, asRefresh = true)
+        try {
+          storageRepository.refresh()
+        } finally {
+          isRefreshing.value = false
+        }
       }
+    } else {
+      triggerLoadLocation(current, asRefresh = true)
     }
   }
 
@@ -496,8 +503,9 @@ class ExplorerViewModel(
       when (val result = storageRepository.fileOperationEngine.createFolder(location, name)) {
         is NovaResult.Success -> {
           activeDialog.value = null
+          storageAnalyzerRepository?.invalidateAnalysis()
           _messages.tryEmit("Created folder \"${result.data}\"")
-          loadLocation(location, asRefresh = false)
+          triggerLoadLocation(location, asRefresh = false)
         }
         is NovaResult.Error -> {
           activeDialog.value = ExplorerDialog.CreateFolder(errorMessage = result.error.message)
@@ -516,8 +524,10 @@ class ExplorerViewModel(
           clearSelection()
           favoritesRepository?.onEntryRenamed(entry, result.data)
           recentFilesRepository?.onEntryRenamed(entry, result.data)
+          categoryMediaRepository?.markDirtyAndScheduleRefresh()
+          storageAnalyzerRepository?.invalidateAnalysis()
           _messages.tryEmit("Renamed to \"${result.data}\"")
-          loadLocation(location, asRefresh = false)
+          triggerLoadLocation(location, asRefresh = false)
         }
         is NovaResult.Error -> {
           activeDialog.value = ExplorerDialog.Rename(entry = entry, errorMessage = result.error.message)
@@ -547,9 +557,10 @@ class ExplorerViewModel(
           clearSelection()
           favoritesRepository?.onEntriesDeleted(outcome.trashedEntries)
           recentFilesRepository?.onEntriesDeleted(outcome.trashedEntries)
+          storageAnalyzerRepository?.invalidateAnalysis()
           categoryMediaRepository?.refreshIfNeeded(force = true)
           _messages.tryEmit("Moved ${outcome.trashedCount} item(s) to Trash")
-          loadLocation(location, asRefresh = false)
+          triggerLoadLocation(location, asRefresh = false)
         }
         outcome.mediaStoreConsentIntent?.let { sender ->
           pendingMediaStoreTrashEntries = outcome.mediaStorePendingEntries
@@ -580,10 +591,11 @@ class ExplorerViewModel(
         clearSelection()
         favoritesRepository?.onEntriesDeleted(pending)
         recentFilesRepository?.onEntriesDeleted(pending)
+        storageAnalyzerRepository?.invalidateAnalysis()
         categoryMediaRepository?.refreshIfNeeded(force = true)
         _messages.tryEmit("Moved $count item(s) to Trash")
         if (location !is BrowseLocation.Root) {
-          loadLocation(location, asRefresh = false)
+          triggerLoadLocation(location, asRefresh = false)
         }
       }
     } else if (!confirmed && pending.isNotEmpty()) {
@@ -606,19 +618,20 @@ class ExplorerViewModel(
             clearSelection()
             favoritesRepository?.onEntriesDeleted(entries)
             recentFilesRepository?.onEntriesDeleted(entries)
+            storageAnalyzerRepository?.invalidateAnalysis()
             categoryMediaRepository?.refreshIfNeeded(force = true)
             _messages.tryEmit("Permanently deleted ${result.data} item(s)")
-            loadLocation(location, asRefresh = false)
+            triggerLoadLocation(location, asRefresh = false)
           }
           is NovaResult.Error -> {
             errorHandler.report(result.error)
-            loadLocation(location, asRefresh = false)
+            triggerLoadLocation(location, asRefresh = false)
           }
           is NovaResult.Loading -> Unit
         }
       } catch (_: CancellationException) {
         _messages.tryEmit("Delete cancelled")
-        loadLocation(location, asRefresh = false)
+        triggerLoadLocation(location, asRefresh = false)
       } finally {
         operationProgress.value = null
       }
@@ -666,19 +679,21 @@ class ExplorerViewModel(
               favoritesRepository?.onEntriesMoved(pending.items, destination)
               recentFilesRepository?.onEntriesMoved(pending.items, destination)
             }
+            categoryMediaRepository?.markDirtyAndScheduleRefresh()
+            storageAnalyzerRepository?.invalidateAnalysis()
             val verb = if (pending.mode == ClipboardMode.COPY) "Copied" else "Moved"
             _messages.tryEmit("$verb ${result.data} item(s)")
-            loadLocation(destination, asRefresh = false)
+            triggerLoadLocation(destination, asRefresh = false)
           }
           is NovaResult.Error -> {
             errorHandler.report(result.error)
-            loadLocation(destination, asRefresh = false)
+            triggerLoadLocation(destination, asRefresh = false)
           }
           is NovaResult.Loading -> Unit
         }
       } catch (_: CancellationException) {
         _messages.tryEmit("${pending.mode.label} cancelled")
-        loadLocation(destination, asRefresh = false)
+        triggerLoadLocation(destination, asRefresh = false)
       } finally {
         operationProgress.value = null
       }
@@ -716,11 +731,12 @@ class ExplorerViewModel(
         )
         clearSelection()
         categoryMediaRepository?.markDirtyAndScheduleRefresh()
+        storageAnalyzerRepository?.invalidateAnalysis()
         archiveSessionCoordinator?.notifyArchiveUpdated(destination)
         _messages.tryEmit("Created \"$createdName\" in ${destination.title}")
         val current = breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root
         if (current !is BrowseLocation.Root) {
-          loadLocation(current, asRefresh = false)
+          triggerLoadLocation(current, asRefresh = false)
         }
       } catch (ae: ArchiveException) {
         activeDialog.value = ExplorerDialog.CreateArchive(sources = sources, errorMessage = ae.message)
@@ -747,14 +763,25 @@ class ExplorerViewModel(
     closeFolderSearch()
     breadcrumbs.value = newBreadcrumbs
     val target = newBreadcrumbs.lastOrNull() ?: BrowseLocation.Root
+    loadLocationJob?.cancel()
     if (target is BrowseLocation.Root) {
       rawEntries.value = emptyList()
       directoryError.value = null
       isLoading.value = false
+      isRefreshing.value = false
     } else {
-      viewModelScope.launch {
-        loadLocation(target, asRefresh = false)
-      }
+      triggerLoadLocation(target, asRefresh = false)
+    }
+  }
+
+  private fun triggerLoadLocation(
+    location: BrowseLocation,
+    showHiddenOverride: Boolean? = null,
+    asRefresh: Boolean,
+  ) {
+    loadLocationJob?.cancel()
+    loadLocationJob = viewModelScope.launch {
+      loadLocation(location, showHiddenOverride = showHiddenOverride, asRefresh = asRefresh)
     }
   }
 
@@ -766,18 +793,23 @@ class ExplorerViewModel(
     if (asRefresh) isRefreshing.value = true else isLoading.value = true
     directoryError.value = null
     val showHidden = showHiddenOverride ?: uiState.value.showHiddenFiles
-    when (val result = storageRepository.listLocation(location, showHidden)) {
-      is NovaResult.Success -> {
-        rawEntries.value = result.data
-        directoryError.value = null
+    try {
+      val result = storageRepository.listLocation(location, showHidden)
+      if ((breadcrumbs.value.lastOrNull() ?: BrowseLocation.Root) != location) return
+      when (result) {
+        is NovaResult.Success -> {
+          rawEntries.value = result.data
+          directoryError.value = null
+        }
+        is NovaResult.Error -> {
+          rawEntries.value = emptyList()
+          directoryError.value = result.error
+        }
+        is NovaResult.Loading -> Unit
       }
-      is NovaResult.Error -> {
-        rawEntries.value = emptyList()
-        directoryError.value = result.error
-      }
-      is NovaResult.Loading -> Unit
+    } finally {
+      if (asRefresh) isRefreshing.value = false else isLoading.value = false
     }
-    if (asRefresh) isRefreshing.value = false else isLoading.value = false
   }
 
   private fun sortEntries(

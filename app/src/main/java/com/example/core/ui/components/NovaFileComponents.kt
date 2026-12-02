@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
@@ -66,6 +67,7 @@ import java.text.DateFormat
 import java.util.Date
 
 enum class ItemContextAction {
+  INSTALL_APK,
   TOGGLE_FAVORITE,
   OPEN_LOCATION,
   REMOVE_FROM_RECENT,
@@ -177,6 +179,7 @@ fun NovaFileItem(
   val sizeText = ByteFormatter.format(entry.sizeBytes)
   val subtitle = subtitleOverride ?: if (dateText.isNotEmpty()) "$sizeText • $dateText" else sizeText
   val (icon, tint) = iconAndColorForKind(entry.kind)
+  val isApk = entry.kind == BrowseEntryKind.APK || entry.extensionLabel.equals("apk", ignoreCase = true)
 
   if (viewMode == FileViewMode.GRID) {
     NovaEntryGridCard(
@@ -185,6 +188,7 @@ fun NovaFileItem(
       icon = icon,
       accentColor = tint,
       isDirectory = false,
+      isApk = isApk,
       isSelectionMode = isSelectionMode,
       isSelected = isSelected,
       isHidden = entry.isHidden,
@@ -206,6 +210,7 @@ fun NovaFileItem(
       icon = icon,
       accentColor = tint,
       isDirectory = false,
+      isApk = isApk,
       isSelectionMode = isSelectionMode,
       isSelected = isSelected,
       isHidden = entry.isHidden,
@@ -230,6 +235,7 @@ private fun NovaEntryListRow(
   icon: ImageVector,
   accentColor: Color,
   isDirectory: Boolean,
+  isApk: Boolean = false,
   isSelectionMode: Boolean,
   isSelected: Boolean,
   isHidden: Boolean,
@@ -333,6 +339,7 @@ private fun NovaEntryListRow(
       } else {
         NovaItemActionMenu(
           isDirectory = isDirectory,
+          isApk = isApk,
           isFavorite = isFavorite,
           showFavoriteAction = showFavoriteAction,
           showOpenLocationAction = showOpenLocationAction,
@@ -353,6 +360,7 @@ private fun NovaEntryGridCard(
   icon: ImageVector,
   accentColor: Color,
   isDirectory: Boolean,
+  isApk: Boolean = false,
   isSelectionMode: Boolean,
   isSelected: Boolean,
   isHidden: Boolean,
@@ -415,6 +423,7 @@ private fun NovaEntryGridCard(
         } else {
           NovaItemActionMenu(
             isDirectory = isDirectory,
+            isApk = isApk,
             isFavorite = isFavorite,
             showFavoriteAction = showFavoriteAction,
             showOpenLocationAction = showOpenLocationAction,
@@ -469,6 +478,7 @@ private fun NovaEntryGridCard(
 fun NovaItemActionMenu(
   isDirectory: Boolean,
   onAction: (ItemContextAction) -> Unit,
+  isApk: Boolean = false,
   isFavorite: Boolean = false,
   showFavoriteAction: Boolean = false,
   showOpenLocationAction: Boolean = false,
@@ -495,6 +505,16 @@ fun NovaItemActionMenu(
       expanded = expanded,
       onDismissRequest = { expanded = false },
     ) {
+      if (isApk && !isDirectory && !isUnavailable) {
+        DropdownMenuItem(
+          text = { Text("Install APK") },
+          leadingIcon = { Icon(Icons.Outlined.InstallMobile, contentDescription = null) },
+          onClick = {
+            expanded = false
+            onAction(ItemContextAction.INSTALL_APK)
+          },
+        )
+      }
       if (showFavoriteAction) {
         DropdownMenuItem(
           text = {

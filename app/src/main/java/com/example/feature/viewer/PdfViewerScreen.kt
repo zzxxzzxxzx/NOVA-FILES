@@ -1,6 +1,7 @@
 package com.example.feature.viewer
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -270,6 +271,7 @@ fun PdfViewerScreen(
             ) {
               items(uiState.pageCount, key = { it }) { pageIndex ->
                 PdfPageCard(
+                  entryUri = entry.uri,
                   pageIndex = pageIndex,
                   renderWidthPx = pageRenderWidthPx,
                   renderPage = viewModel::renderPage,
@@ -414,13 +416,14 @@ fun PdfViewerScreen(
 
 @Composable
 private fun PdfPageCard(
+  entryUri: Uri,
   pageIndex: Int,
   renderWidthPx: Int,
   renderPage: suspend (Int, Int) -> Bitmap?,
 ) {
-  var bitmap by remember(pageIndex) { mutableStateOf<Bitmap?>(null) }
+  var bitmap by remember(entryUri, pageIndex) { mutableStateOf<Bitmap?>(null) }
 
-  LaunchedEffect(pageIndex, renderWidthPx) {
+  LaunchedEffect(entryUri, pageIndex, renderWidthPx) {
     bitmap = renderPage(pageIndex, renderWidthPx)
   }
 

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -58,6 +59,7 @@ import com.example.core.analyzer.CleanupSectionSummary
 import com.example.core.analyzer.DuplicateGroup
 import com.example.core.analyzer.EmptyFolderEntry
 import com.example.core.analyzer.LargeFileThresholdPreset
+import com.example.core.storage.FileLauncher
 import com.example.core.analyzer.OldFileAgePreset
 import com.example.core.categories.CategoryItem
 import com.example.core.storage.BrowseEntry
@@ -829,6 +831,16 @@ private fun AnalyzerFileRow(
             Icon(Icons.Filled.MoreVert, contentDescription = "More actions")
           }
           DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (!entry.isDirectory && FileLauncher.isApkEntry(entry)) {
+              DropdownMenuItem(
+                text = { Text("Install APK") },
+                leadingIcon = { Icon(Icons.Outlined.InstallMobile, contentDescription = null) },
+                onClick = {
+                  menuOpen = false
+                  onClick()
+                },
+              )
+            }
             DropdownMenuItem(
               text = { Text("Properties") },
               leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },

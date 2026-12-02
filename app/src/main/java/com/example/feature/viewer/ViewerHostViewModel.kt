@@ -8,6 +8,8 @@ import com.example.core.favorites.FavoritesRepository
 import com.example.core.favorites.RecentFilesRepository
 import com.example.core.result.NovaResult
 import android.content.IntentSender
+import com.example.core.analyzer.StorageAnalyzerRepository
+import com.example.core.categories.CategoryMediaRepository
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.FilePropertiesInfo
 import com.example.core.storage.StorageFoundationRepository
@@ -37,6 +39,8 @@ class ViewerHostViewModel(
   private val favoritesRepository: FavoritesRepository? = null,
   private val recentFilesRepository: RecentFilesRepository? = null,
   private val trashRepository: TrashRepository? = null,
+  private val categoryMediaRepository: CategoryMediaRepository? = null,
+  private val storageAnalyzerRepository: StorageAnalyzerRepository? = null,
 ) : ViewModel() {
 
   val session: StateFlow<ViewerSession?> = viewerManager.currentSession
@@ -130,6 +134,8 @@ class ViewerHostViewModel(
           viewerManager.notifyRenamed(entry.uri, result.data, currentSession?.sourceLocation)
           favoritesRepository?.onEntryRenamed(entry, result.data)
           recentFilesRepository?.onEntryRenamed(entry, result.data)
+          categoryMediaRepository?.markDirtyAndScheduleRefresh()
+          storageAnalyzerRepository?.invalidateAnalysis()
           _events.tryEmit("Renamed to \"${result.data}\"")
         }
         is NovaResult.Error -> {
@@ -155,6 +161,8 @@ class ViewerHostViewModel(
         viewerManager.notifyDeleted(entry.uri, currentSession?.sourceLocation)
         favoritesRepository?.onEntriesDeleted(outcome.trashedEntries)
         recentFilesRepository?.onEntriesDeleted(outcome.trashedEntries)
+        categoryMediaRepository?.markDirtyAndScheduleRefresh()
+        storageAnalyzerRepository?.invalidateAnalysis()
         _events.tryEmit("Moved \"${entry.name}\" to Trash")
         _navigateBack.tryEmit(Unit)
         return@launch
@@ -182,9 +190,13 @@ class ViewerHostViewModel(
         viewerManager.notifyDeleted(pending.uri, currentSession?.sourceLocation)
         favoritesRepository?.onEntriesDeleted(listOf(pending))
         recentFilesRepository?.onEntriesDeleted(listOf(pending))
+        categoryMediaRepository?.markDirtyAndScheduleRefresh()
+        storageAnalyzerRepository?.invalidateAnalysis()
         _events.tryEmit("Moved \"${pending.name}\" to Trash")
         _navigateBack.tryEmit(Unit)
       }
+    } else if (!confirmed && pending != null) {
+      _events.tryEmit("Move to Trash cancelled")
     }
   }
 
@@ -197,6 +209,8 @@ class ViewerHostViewModel(
           viewerManager.notifyDeleted(entry.uri, currentSession?.sourceLocation)
           favoritesRepository?.onEntriesDeleted(listOf(entry))
           recentFilesRepository?.onEntriesDeleted(listOf(entry))
+          categoryMediaRepository?.markDirtyAndScheduleRefresh()
+          storageAnalyzerRepository?.invalidateAnalysis()
           _events.tryEmit("Permanently deleted \"${entry.name}\"")
           _navigateBack.tryEmit(Unit)
         }

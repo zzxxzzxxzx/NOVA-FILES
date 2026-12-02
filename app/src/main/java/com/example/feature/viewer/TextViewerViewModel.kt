@@ -9,6 +9,7 @@ import com.example.core.storage.BrowseEntry
 import com.example.core.viewer.TextDocumentContent
 import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,6 +47,8 @@ class TextViewerViewModel(
   private var loadedUri: Uri? = null
   private var rawLinesCache: List<String> = emptyList()
   private var isJsonFile: Boolean = false
+  private var loadJob: Job? = null
+  private var prettyJsonJob: Job? = null
 
   private val _uiState = MutableStateFlow(TextViewerUiState())
   val uiState: StateFlow<TextViewerUiState> = _uiState.asStateFlow()
@@ -53,10 +56,12 @@ class TextViewerViewModel(
   fun loadDocument(entry: BrowseEntry, byteOffset: Long = 0L) {
     if (loadedUri == entry.uri && byteOffset == 0L && _uiState.value.content != null) return
     loadedUri = entry.uri
+    loadJob?.cancel()
+    prettyJsonJob?.cancel()
     val ext = entry.extensionLabel.lowercase()
     isJsonFile = ext == "json" || entry.mimeType == "application/json"
 
-    viewModelScope.launch {
+    loadJob = viewModelScope.launch {
       _uiState.update { it.copy(isLoading = true, errorMessage = null) }
       val result = withContext(dispatchers.io) {
         runCatching {
@@ -133,6 +138,9 @@ class TextViewerViewModel(
           recomputeMatches()
         },
         onFailure = { throwable ->
+          if (byteOffset == 0L && _uiState.value.content == null) {
+            loadedUri = null
+          }
           _uiState.update {
             it.copy(
               isLoading = false,
@@ -170,6 +178,7 @@ class TextViewerViewModel(
   fun togglePrettyJson() {
     val current = _uiState.value.content ?: return
     if (!current.isJson || current.hasNextChunk) return
+    prettyJsonJob?.cancel()
     val nextPretty = !_uiState.value.prettyJsonEnabled
     if (!nextPretty) {
       _uiState.update {
@@ -179,7 +188,7 @@ class TextViewerViewModel(
       return
     }
 
-    viewModelScope.launch {
+    prettyJsonJob = viewModelScope.launch {
       val formattedLines = withContext(dispatchers.io) {
         val raw = rawLinesCache.joinToString("\n").trim()
         runCatching {

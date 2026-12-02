@@ -79,6 +79,8 @@ class StorageAnalyzerRepository(
     }
   }
 
+  fun isAnalysisStale(): Boolean = stale
+
   fun invalidateAnalysis() {
     stale = true
   }

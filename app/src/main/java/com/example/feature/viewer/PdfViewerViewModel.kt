@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.core.dispatchers.DispatcherProvider
 import com.example.core.viewer.PdfDocumentMetadata
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,15 +46,12 @@ class PdfViewerViewModel(
   private var fileDescriptor: ParcelFileDescriptor? = null
   private var pdfRenderer: PdfRenderer? = null
   private var loadedUri: Uri? = null
+  private var openJob: Job? = null
+  private var searchJob: Job? = null
 
   // Bounded LRU cache of up to 5 rendered pages so large PDFs never exhaust memory.
-  private val pageCache = object : LruCache<String, Bitmap>(5) {
-    override fun entryRemoved(evicted: Boolean, key: String?, oldValue: Bitmap?, newValue: Bitmap?) {
-      if (evicted && oldValue != null && !oldValue.isRecycled) {
-        oldValue.recycle()
-      }
-    }
-  }
+  // Bitmaps are NOT eagerly recycled on eviction because Compose may still draw a cached frame.
+  private val pageCache = LruCache<String, Bitmap>(5)
 
   private val _uiState = MutableStateFlow(PdfViewerUiState())
   val uiState: StateFlow<PdfViewerUiState> = _uiState.asStateFlow()
@@ -61,8 +59,18 @@ class PdfViewerViewModel(
   fun openPdf(uri: Uri) {
     if (loadedUri == uri && pdfRenderer != null) return
     loadedUri = uri
-    viewModelScope.launch {
-      _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+    openJob?.cancel()
+    searchJob?.cancel()
+    openJob = viewModelScope.launch {
+      _uiState.update {
+        it.copy(
+          isLoading = true,
+          errorMessage = null,
+          matchingPages = emptyList(),
+          activeMatchIndex = 0,
+          isSearching = false,
+        )
+      }
       val result = withContext(dispatchers.io) {
         renderMutex.withLock {
           closeInternal()
@@ -89,6 +97,7 @@ class PdfViewerViewModel(
           }
         }
       }
+      if (loadedUri != uri) return@launch
       result.fold(
         onSuccess = { meta ->
           _uiState.update {
@@ -101,6 +110,7 @@ class PdfViewerViewModel(
           }
         },
         onFailure = { throwable ->
+          loadedUri = null
           val msg = when (throwable) {
             is SecurityException -> "This PDF is password-protected or access was denied."
             else -> throwable.message ?: "This PDF document cannot be rendered."
@@ -139,6 +149,7 @@ class PdfViewerViewModel(
 
   fun searchText(query: String) {
     val trimmed = query.trim()
+    searchJob?.cancel()
     _uiState.update { it.copy(searchQuery = query) }
     if (trimmed.isEmpty()) {
       _uiState.update { it.copy(matchingPages = emptyList(), activeMatchIndex = 0, isSearching = false) }
@@ -146,7 +157,7 @@ class PdfViewerViewModel(
     }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
 
-    viewModelScope.launch {
+    searchJob = viewModelScope.launch {
       _uiState.update { it.copy(isSearching = true) }
       val matches = withContext(dispatchers.io) {
         renderMutex.withLock {

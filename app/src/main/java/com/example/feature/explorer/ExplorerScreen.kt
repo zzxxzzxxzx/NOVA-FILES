@@ -529,6 +529,7 @@ fun ExplorerScreen(
                   onEntryLongClick = { entry -> onEnterSelectionWith(entry) },
                   onEntryAction = { entry, action ->
                     when (action) {
+                      ItemContextAction.INSTALL_APK -> onOpenFile(entry)
                       ItemContextAction.TOGGLE_FAVORITE -> onToggleFavorite(entry)
                       ItemContextAction.COPY -> onStageClipboard(ClipboardMode.COPY, listOf(entry))
                       ItemContextAction.MOVE -> onStageClipboard(ClipboardMode.MOVE, listOf(entry))
