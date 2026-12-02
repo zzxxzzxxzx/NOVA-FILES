@@ -1,16 +1,11 @@
 package com.example.feature.favorites
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -19,15 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +36,7 @@ import com.example.core.ui.components.NovaFolderItem
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaTopBar
+import com.example.core.ui.components.NovaWarningBanner
 import com.example.feature.categories.formatShortDate
 import com.example.feature.explorer.FilePropertiesDialog
 import com.example.ui.theme.NovaTheme
@@ -97,7 +86,8 @@ fun FavoritesScreen(
     Column(
       modifier = Modifier
         .fillMaxSize()
-        .padding(horizontal = NovaTheme.spacing.screenHorizontal),
+        .padding(horizontal = NovaTheme.spacing.screenHorizontal)
+        .padding(top = NovaTheme.spacing.xs),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(
@@ -119,55 +109,12 @@ fun FavoritesScreen(
         }
 
         if (uiState.unavailableCount > 0) {
-          Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.errorContainer,
-              contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
-          ) {
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-              Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Icon(
-                  imageVector = Icons.Outlined.WarningAmber,
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.onErrorContainer,
-                  modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                  text = "${uiState.unavailableCount} pinned item(s) could not be found.",
-                  style = MaterialTheme.typography.bodySmall,
-                )
-              }
-              TextButton(
-                onClick = onRemoveUnavailable,
-                colors = ButtonDefaults.textButtonColors(
-                  contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
-              ) {
-                Icon(
-                  imageVector = Icons.Filled.CleaningServices,
-                  contentDescription = null,
-                  modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Clean up")
-              }
-            }
-          }
+          NovaWarningBanner(
+            message = "${uiState.unavailableCount} pinned item(s) could not be found.",
+            actionLabel = "Clean up",
+            actionIcon = Icons.Filled.CleaningServices,
+            onAction = onRemoveUnavailable,
+          )
         }
 
         if (uiState.errorMessage != null) {

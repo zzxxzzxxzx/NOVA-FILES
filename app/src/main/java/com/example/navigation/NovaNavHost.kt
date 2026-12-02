@@ -126,13 +126,22 @@ fun NovaAppShell(
       }
     }
 
+  val railSelectedDestination =
+    when {
+      currentTopLevel != null -> currentTopLevel
+      currentDestination?.hasRoute<NovaRoute.CategoryDetail>() == true -> TopLevelDestination.CATEGORIES
+      else -> null
+    }
+
   val navigateTopLevel: (TopLevelDestination) -> Unit = { destination ->
-    navController.navigate(destination.route) {
-      popUpTo(navController.graph.findStartDestination().id) {
-        saveState = true
+    if (destination != currentTopLevel) {
+      navController.navigate(destination.route) {
+        popUpTo(navController.graph.findStartDestination().id) {
+          saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
       }
-      launchSingleTop = true
-      restoreState = true
     }
   }
 
@@ -170,14 +179,19 @@ fun NovaAppShell(
     } else {
       NovaAdaptiveLayoutBox { widthClass ->
         val useRail = widthClass != NovaWindowWidthClass.COMPACT
-        val showNavigationChrome = currentTopLevel != null
+        val isImmersiveRoute =
+          currentDestination?.hasRoute<NovaRoute.Viewer>() == true ||
+            currentDestination?.hasRoute<NovaRoute.ArchiveBrowser>() == true ||
+            currentDestination?.hasRoute<NovaRoute.PermissionOnboarding>() == true
+        val showBottomBar = !useRail && currentTopLevel != null
+        val showNavigationRail = useRail && !isImmersiveRoute
 
         Scaffold(
           containerColor = Color.Transparent,
           contentWindowInsets = WindowInsets(0, 0, 0, 0),
           snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
           bottomBar = {
-            if (!useRail && showNavigationChrome) {
+            if (showBottomBar) {
               NovaBottomNavigationBar(
                 currentDestination = currentTopLevel,
                 onSelectDestination = navigateTopLevel,
@@ -190,9 +204,9 @@ fun NovaAppShell(
               .fillMaxSize()
               .padding(innerPadding),
           ) {
-            if (useRail && showNavigationChrome) {
+            if (showNavigationRail) {
               NovaNavigationRail(
-                currentDestination = currentTopLevel,
+                currentDestination = railSelectedDestination,
                 onSelectDestination = navigateTopLevel,
               )
             }
@@ -280,6 +294,7 @@ private fun NovaNavHost(
             appContainer.requestExplorerNavigation(listOf(BrowseLocation.Root, primary))
           } else {
             appContainer.requestExplorerNavigation(listOf(BrowseLocation.Root))
+            onShowMessage("Grant Full Storage Access or authorize a folder via SAF")
           }
           onNavigateToRoute(NovaRoute.Explorer)
         },
@@ -290,6 +305,7 @@ private fun NovaNavHost(
             appContainer.requestExplorerNavigation(listOf(BrowseLocation.Root, primary, downloads))
           } else {
             appContainer.requestExplorerNavigation(listOf(BrowseLocation.Root))
+            onShowMessage("Grant Full Storage Access or authorize Downloads via SAF")
           }
           onNavigateToRoute(NovaRoute.Explorer)
         },

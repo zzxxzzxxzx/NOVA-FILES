@@ -114,7 +114,7 @@ fun SettingsScreen(
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
         .padding(horizontal = NovaTheme.spacing.screenHorizontal)
-        .padding(bottom = NovaTheme.spacing.xxl),
+        .padding(top = NovaTheme.spacing.xs, bottom = NovaTheme.spacing.xxl),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(
@@ -592,7 +592,8 @@ private fun SettingsSwitchRow(
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .padding(vertical = 4.dp),
+      .minimumInteractiveComponentSize()
+      .padding(vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {

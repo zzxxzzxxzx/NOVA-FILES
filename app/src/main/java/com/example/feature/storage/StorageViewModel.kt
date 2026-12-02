@@ -503,6 +503,8 @@ class StorageViewModel(
         categoryRepository.refreshIfNeeded(force = true)
         refresh(force = false)
       }
+    } else if (pending.isNotEmpty()) {
+      _messages.tryEmit(if (wasTrash) "Move to Trash cancelled" else "Delete cancelled")
     }
   }
 

@@ -99,7 +99,7 @@ fun CategoriesScreen(
           .fillMaxWidth()
           .verticalScroll(rememberScrollState())
           .padding(horizontal = NovaTheme.spacing.screenHorizontal)
-          .padding(bottom = NovaTheme.spacing.xxl),
+          .padding(top = NovaTheme.spacing.xs, bottom = NovaTheme.spacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
         Column(
@@ -156,8 +156,8 @@ fun CategoriesScreen(
             ) {
               Box(
                 modifier = Modifier
-                  .size(44.dp)
-                  .clip(NovaTheme.shapes.chip)
+                  .size(42.dp)
+                  .clip(MaterialTheme.shapes.small)
                   .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
               ) {
@@ -165,6 +165,7 @@ fun CategoriesScreen(
                   imageVector = Icons.Filled.Analytics,
                   contentDescription = null,
                   tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                  modifier = Modifier.size(21.dp),
                 )
               }
               Spacer(modifier = Modifier.width(12.dp))

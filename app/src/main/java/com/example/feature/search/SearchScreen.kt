@@ -57,17 +57,24 @@ fun SearchScreen(
     uiState.dateFilter != DateRangeFilter.ALL ||
     uiState.minSize != null
 
+  val searchSubtitle = when {
+    !hasCriteria -> stringResource(R.string.search_subtitle)
+    uiState.isSearching -> "Searching accessible locations…"
+    else -> "${uiState.results.size} result${if (uiState.results.size == 1) "" else "s"}"
+  }
+
   Column(modifier = modifier.fillMaxSize()) {
     NovaTopBar(
       title = stringResource(R.string.search_title),
-      subtitle = stringResource(R.string.search_subtitle),
+      subtitle = searchSubtitle,
       onNavigateBack = onNavigateBack,
     )
 
     Column(
       modifier = Modifier
         .fillMaxSize()
-        .padding(horizontal = NovaTheme.spacing.screenHorizontal),
+        .padding(horizontal = NovaTheme.spacing.screenHorizontal)
+        .padding(top = NovaTheme.spacing.xs),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(

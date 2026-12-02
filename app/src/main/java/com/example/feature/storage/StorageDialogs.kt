@@ -338,7 +338,7 @@ fun CleanupReviewDialog(
       ) {
         Text(
           text = "Estimated space to reclaim: ${ByteFormatter.format(totalBytes)}",
-          style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+          style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
           color = MaterialTheme.colorScheme.primary,
         )
         Text(

@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.storage.StoragePermissionManager
 import com.example.core.storage.StoragePermissionSnapshot
@@ -120,7 +119,7 @@ fun StoragePermissionScreen(
               Icon(
                 imageVector = Icons.Filled.AdminPanelSettings,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(30.dp),
               )
             }
@@ -128,7 +127,7 @@ fun StoragePermissionScreen(
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = "Full Storage Access",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Spacer(modifier = Modifier.height(4.dp))
@@ -353,7 +352,7 @@ private fun CapabilityBullet(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
+        tint = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = Modifier.size(18.dp),
       )
     }

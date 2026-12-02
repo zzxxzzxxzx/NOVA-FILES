@@ -1,21 +1,32 @@
 package com.example.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +103,7 @@ fun NovaErrorState(
   icon: ImageVector = Icons.Outlined.ErrorOutline,
   retryLabel: String? = stringResource(R.string.home_refresh),
   onRetry: (() -> Unit)? = null,
+  extraActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
   NovaCard(
     modifier = modifier.fillMaxWidth(),
@@ -135,6 +147,79 @@ fun NovaErrorState(
           icon = Icons.Outlined.Refresh,
           onClick = onRetry,
         )
+      }
+      if (extraActions != null) {
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          content = extraActions,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+fun NovaWarningBanner(
+  message: String,
+  modifier: Modifier = Modifier,
+  icon: ImageVector = Icons.Outlined.WarningAmber,
+  actionLabel: String? = null,
+  actionIcon: ImageVector? = null,
+  onAction: (() -> Unit)? = null,
+) {
+  Card(
+    modifier = modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.medium,
+    colors = CardDefaults.cardColors(
+      containerColor = MaterialTheme.colorScheme.errorContainer,
+      contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 14.dp, vertical = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Row(
+        modifier = Modifier.weight(1f),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onErrorContainer,
+          modifier = Modifier.size(20.dp),
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+          text = message,
+          style = MaterialTheme.typography.bodySmall,
+        )
+      }
+      if (actionLabel != null && onAction != null) {
+        TextButton(
+          onClick = onAction,
+          modifier = Modifier.minimumInteractiveComponentSize(),
+          colors = ButtonDefaults.textButtonColors(
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+          ),
+        ) {
+          if (actionIcon != null) {
+            Icon(
+              imageVector = actionIcon,
+              contentDescription = null,
+              modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+          }
+          Text(actionLabel)
+        }
       }
     }
   }

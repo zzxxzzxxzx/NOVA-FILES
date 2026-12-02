@@ -64,7 +64,6 @@ import com.example.core.theme.formatContrastRatio
 import com.example.core.theme.hsvToColor
 import com.example.core.theme.toHsvTriple
 import com.example.ui.theme.NovaColors
-import com.example.ui.theme.NovaTheme
 
 @Composable
 fun CustomAccentColorDialog(
@@ -160,9 +159,9 @@ fun CustomAccentColorDialog(
           Box(
             modifier = Modifier
               .size(44.dp)
-              .clip(NovaTheme.shapes.button)
+              .clip(MaterialTheme.shapes.small)
               .background(previewSeedColor)
-              .border(1.dp, MaterialTheme.colorScheme.outlineVariant, NovaTheme.shapes.button),
+              .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small),
           )
           OutlinedTextField(
             value = hexInput,
@@ -202,7 +201,7 @@ fun CustomAccentColorDialog(
           )
           Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = NovaTheme.shapes.card,
+            shape = MaterialTheme.shapes.medium,
             color = previewSurfaceBg,
             border = BorderStroke(1.dp, previewBorder),
           ) {
@@ -213,7 +212,7 @@ fun CustomAccentColorDialog(
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .clip(NovaTheme.shapes.chip)
+                  .clip(MaterialTheme.shapes.small)
                   .background(previewVariants.primaryContainer)
                   .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -239,7 +238,7 @@ fun CustomAccentColorDialog(
               ) {
                 Button(
                   onClick = {},
-                  shape = NovaTheme.shapes.button,
+                  shape = MaterialTheme.shapes.small,
                   colors = ButtonDefaults.buttonColors(
                     containerColor = previewVariants.primary,
                     contentColor = previewVariants.onPrimary,
@@ -333,8 +332,8 @@ private fun SaturationBrightnessBox(
   val pureHueColor = remember(hue) { hsvToColor(hue, 1f, 1f) }
   Canvas(
     modifier = modifier
-      .clip(NovaTheme.shapes.card)
-      .border(1.dp, MaterialTheme.colorScheme.outlineVariant, NovaTheme.shapes.card)
+      .clip(MaterialTheme.shapes.medium)
+      .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
       .pointerInput(Unit) {
         detectTapGestures { offset ->
           val nextS = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)

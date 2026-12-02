@@ -31,7 +31,6 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
@@ -138,17 +137,13 @@ fun ArchiveBrowserScreen(
       NovaTopBar(
         title = "${uiState.selectedPaths.size} selected",
         subtitle = meta?.archiveName ?: "Archive Selection",
+        isSelectionMode = true,
         onNavigateBack = viewModel::clearSelection,
         actions = {
           NovaIconActionButton(
             icon = Icons.Filled.SelectAll,
             contentDescription = stringResource(R.string.browse_select_all),
             onClick = viewModel::selectAllVisible,
-          )
-          NovaIconActionButton(
-            icon = Icons.Filled.Close,
-            contentDescription = stringResource(R.string.browse_deselect_all),
-            onClick = viewModel::clearSelection,
           )
         },
       )
@@ -196,7 +191,8 @@ fun ArchiveBrowserScreen(
       modifier = Modifier
         .weight(1f)
         .fillMaxWidth()
-        .padding(horizontal = NovaTheme.spacing.screenHorizontal),
+        .padding(horizontal = NovaTheme.spacing.screenHorizontal)
+        .padding(top = NovaTheme.spacing.xs),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(
@@ -281,7 +277,7 @@ fun ArchiveBrowserScreen(
                   Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(
-                      fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
+                      fontWeight = if (isLast) FontWeight.SemiBold else FontWeight.Medium,
                     ),
                     color = if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                   )
@@ -305,56 +301,40 @@ fun ArchiveBrowserScreen(
               NovaLoadingIndicator(label = "Inspecting archive contents…")
             }
             uiState.requiresPasswordToBrowse -> {
-              Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                  horizontalAlignment = Alignment.CenterHorizontally,
-                  verticalArrangement = Arrangement.spacedBy(12.dp),
-                  modifier = Modifier.padding(24.dp),
-                ) {
-                  NovaEmptyState(
-                    icon = Icons.Filled.Lock,
-                    title = "Password Protected Archive",
-                    description = "Enter the archive password to view and extract its contents.",
-                  )
-                  NovaPrimaryButton(
-                    text = "Enter Password",
-                    icon = Icons.Filled.Lock,
-                    onClick = viewModel::showPasswordPromptForBrowse,
-                  )
-                }
-              }
+              NovaEmptyState(
+                icon = Icons.Filled.Lock,
+                title = "Password Protected Archive",
+                description = "Enter the archive password to view and extract its contents.",
+                actionLabel = "Enter Password",
+                actionIcon = Icons.Filled.Lock,
+                onAction = viewModel::showPasswordPromptForBrowse,
+              )
             }
             uiState.unsupportedReason != null || uiState.errorMessage != null -> {
               val title = if (uiState.unsupportedReason != null) "Format Not Supported Internally" else "Unable to Open Archive"
               val message = uiState.unsupportedReason ?: uiState.errorMessage ?: "The archive could not be read."
-              Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                  horizontalAlignment = Alignment.CenterHorizontally,
-                  verticalArrangement = Arrangement.spacedBy(12.dp),
-                  modifier = Modifier.padding(24.dp),
-                ) {
-                  NovaErrorState(
-                    icon = Icons.Outlined.WarningAmber,
-                    title = title,
-                    description = message,
-                    retryLabel = null,
-                  )
-                  if (archiveEntry != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                      NovaPrimaryButton(
-                        text = stringResource(R.string.action_open_with),
-                        icon = Icons.Outlined.OpenInNew,
-                        onClick = { onOpenExternal(archiveEntry) },
-                      )
-                      NovaOutlinedButton(
-                        text = stringResource(R.string.action_share),
-                        icon = Icons.Filled.Share,
-                        onClick = { onShareEntry(archiveEntry) },
-                      )
-                    }
+              NovaErrorState(
+                icon = Icons.Outlined.WarningAmber,
+                title = title,
+                description = message,
+                retryLabel = null,
+                extraActions = if (archiveEntry != null) {
+                  {
+                    NovaPrimaryButton(
+                      text = stringResource(R.string.action_open_with),
+                      icon = Icons.Outlined.OpenInNew,
+                      onClick = { onOpenExternal(archiveEntry) },
+                    )
+                    NovaOutlinedButton(
+                      text = stringResource(R.string.action_share),
+                      icon = Icons.Filled.Share,
+                      onClick = { onShareEntry(archiveEntry) },
+                    )
                   }
-                }
-              }
+                } else {
+                  null
+                },
+              )
             }
             uiState.visibleEntries.isEmpty() -> {
               NovaEmptyState(
@@ -649,7 +629,8 @@ private fun ArchiveSortButton(
           text = {
             Text(
               text = option.label,
-              fontWeight = if (option == activeSort) FontWeight.Bold else FontWeight.Normal,
+              fontWeight = if (option == activeSort) FontWeight.SemiBold else FontWeight.Normal,
+              color = if (option == activeSort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
           },
           onClick = {

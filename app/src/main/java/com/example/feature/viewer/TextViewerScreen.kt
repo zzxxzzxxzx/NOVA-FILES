@@ -227,14 +227,20 @@ fun TextViewerScreen(
             color = readerFg,
             modifier = Modifier.padding(horizontal = 6.dp),
           )
-          IconButton(onClick = {
-            viewModel.stepMatch(-1)?.let { lineIdx -> scope.launch { listState.animateScrollToItem(lineIdx) } }
-          }) {
+          IconButton(
+            onClick = {
+              viewModel.stepMatch(-1)?.let { lineIdx -> scope.launch { listState.animateScrollToItem(lineIdx) } }
+            },
+            modifier = Modifier.minimumInteractiveComponentSize(),
+          ) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Previous match", tint = readerFg)
           }
-          IconButton(onClick = {
-            viewModel.stepMatch(1)?.let { lineIdx -> scope.launch { listState.animateScrollToItem(lineIdx) } }
-          }) {
+          IconButton(
+            onClick = {
+              viewModel.stepMatch(1)?.let { lineIdx -> scope.launch { listState.animateScrollToItem(lineIdx) } }
+            },
+            modifier = Modifier.minimumInteractiveComponentSize(),
+          ) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Next match", tint = readerFg)
           }
         }

@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -119,14 +120,8 @@ fun StorageScreen(
       NovaTopBar(
         title = "${uiState.selectedEntries.size} selected",
         subtitle = "${ByteFormatter.format(uiState.selectedTotalBytes)} total",
+        isSelectionMode = true,
         onNavigateBack = viewModel::clearSelection,
-        actions = {
-          NovaIconActionButton(
-            icon = Icons.Filled.Close,
-            contentDescription = "Clear selection",
-            onClick = viewModel::clearSelection,
-          )
-        },
       )
     } else {
       NovaTopBar(
@@ -160,7 +155,8 @@ fun StorageScreen(
       modifier = Modifier
         .weight(1f)
         .fillMaxWidth()
-        .padding(horizontal = NovaTheme.spacing.screenHorizontal),
+        .padding(horizontal = NovaTheme.spacing.screenHorizontal)
+        .padding(top = NovaTheme.spacing.xs),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(
@@ -339,6 +335,7 @@ fun StorageScreen(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OverviewTabContent(
   uiState: StorageUiState,
@@ -434,7 +431,10 @@ private fun OverviewTabContent(
           }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
           if (uiState.permissionSnapshot?.isGranted != true) {
             NovaOutlinedButton(
               text = "Grant Full Access",
@@ -580,6 +580,7 @@ private fun SelectionActionFooter(
             icon = Icons.Filled.DeleteSweep,
             onClick = onDelete,
             enabled = !isDeleting,
+            isDestructive = true,
           )
         }
       }

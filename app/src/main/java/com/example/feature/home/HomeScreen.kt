@@ -6,20 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -33,17 +28,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.favorites.FavoriteItem
@@ -73,6 +60,7 @@ import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaQuickAccessTile
 import com.example.core.ui.components.NovaStorageUsageCard
+import com.example.core.ui.components.NovaTopBar
 import com.example.core.ui.components.NovaWindowWidthClass
 import com.example.core.ui.components.solidBadgeTint
 import com.example.feature.explorer.FilePropertiesDialog
@@ -81,8 +69,6 @@ import com.example.feature.recent.formatRelativeOpenedTime
 import com.example.navigation.NovaRoute
 import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
-
-@OptIn(ExperimentalMaterial3Api::class)
 
 @Composable
 fun HomeScreen(
@@ -104,51 +90,26 @@ fun HomeScreen(
   modifier: Modifier = Modifier,
 ) {
   Column(modifier = modifier.fillMaxWidth()) {
-    TopAppBar(
-      windowInsets = WindowInsets.statusBars,
-      colors = TopAppBarDefaults.topAppBarColors(
-        containerColor = MaterialTheme.colorScheme.background,
-        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-        titleContentColor = MaterialTheme.colorScheme.onBackground,
-        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-      ),
-      title = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Box(
-            modifier = Modifier
-              .size(36.dp)
-              .clip(MaterialTheme.shapes.small)
-              .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-          ) {
-            Icon(
-              imageVector = Icons.Filled.Folder,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.onPrimaryContainer,
-              modifier = Modifier.size(20.dp),
-            )
-          }
-          Spacer(modifier = Modifier.width(10.dp))
-          Column {
-            Text(
-              text = stringResource(R.string.app_name),
-              style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            )
-            Text(
-              text = uiState.greeting,
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
+    NovaTopBar(
+      title = stringResource(R.string.app_name),
+      subtitle = uiState.greeting,
+      leadingBadge = {
+        Box(
+          modifier = Modifier
+            .size(36.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Folder,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(20.dp),
+          )
         }
       },
       actions = {
-        NovaIconActionButton(
-          icon = Icons.Filled.DeleteOutline,
-          contentDescription = stringResource(R.string.trash_title),
-          onClick = { onNavigate(NovaRoute.Trash) },
-          modifier = Modifier.testTag("home_trash_button"),
-        )
         NovaIconActionButton(
           icon = Icons.Filled.Search,
           contentDescription = stringResource(R.string.cd_open_search),
@@ -161,21 +122,18 @@ fun HomeScreen(
           onClick = { onNavigate(NovaRoute.Settings) },
           modifier = Modifier.testTag("home_settings_button"),
         )
-        Spacer(modifier = Modifier.width(6.dp))
       },
     )
 
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
     NovaAdaptiveLayoutBox { widthClass ->
-      val quickAccessColumns = if (widthClass == NovaWindowWidthClass.COMPACT) 4 else 8
+      val quickAccessColumns = if (widthClass == NovaWindowWidthClass.COMPACT) 4 else 5
 
       Column(
         modifier = Modifier
           .fillMaxWidth()
           .verticalScroll(rememberScrollState())
           .padding(horizontal = NovaTheme.spacing.screenHorizontal)
-          .padding(top = NovaTheme.spacing.md, bottom = NovaTheme.spacing.xxl),
+          .padding(top = NovaTheme.spacing.xs, bottom = NovaTheme.spacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
         Column(
@@ -226,6 +184,20 @@ fun HomeScreen(
                 testTag = "qa_downloads",
               ),
               QuickAccessEntry(
+                label = stringResource(R.string.qa_favorites),
+                icon = Icons.Filled.Star,
+                color = NovaTheme.surface.folderTint,
+                route = NovaRoute.Favorites,
+                testTag = "qa_favorites",
+              ),
+              QuickAccessEntry(
+                label = stringResource(R.string.qa_recent),
+                icon = Icons.Filled.History,
+                color = NovaColors.RecentAccent,
+                route = NovaRoute.RecentFiles,
+                testTag = "qa_recent",
+              ),
+              QuickAccessEntry(
                 label = stringResource(R.string.qa_images),
                 icon = Icons.Filled.Image,
                 color = MaterialTheme.colorScheme.primary,
@@ -254,18 +226,18 @@ fun HomeScreen(
                 testTag = "qa_audio",
               ),
               QuickAccessEntry(
-                label = stringResource(R.string.qa_favorites),
-                icon = Icons.Filled.Star,
-                color = NovaTheme.surface.folderTint,
-                route = NovaRoute.Favorites,
-                testTag = "qa_favorites",
+                label = stringResource(R.string.qa_archives),
+                icon = Icons.Filled.Archive,
+                color = NovaColors.ArchiveAccent,
+                route = NovaRoute.CategoryDetail(MediaCategory.ARCHIVES.name),
+                testTag = "qa_archives",
               ),
               QuickAccessEntry(
-                label = stringResource(R.string.qa_recent),
-                icon = Icons.Filled.History,
-                color = NovaColors.RecentAccent,
-                route = NovaRoute.RecentFiles,
-                testTag = "qa_recent",
+                label = stringResource(R.string.qa_trash),
+                icon = Icons.Filled.DeleteOutline,
+                color = MaterialTheme.colorScheme.error,
+                route = NovaRoute.Trash,
+                testTag = "qa_trash",
               ),
             )
 
@@ -294,67 +266,6 @@ fun HomeScreen(
                 repeat(quickAccessColumns - rowItems.size) {
                   Spacer(modifier = Modifier.weight(1f))
                 }
-              }
-            }
-          }
-
-          // Minimal File-Category Summaries
-          Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
-            SectionHeader(
-              title = stringResource(R.string.categories_title),
-              actionLabel = stringResource(R.string.home_see_all),
-              onAction = { onNavigate(NovaRoute.Categories) },
-            )
-            val summaryCategories = listOf(
-              MediaCategory.IMAGES to Icons.Filled.Image,
-              MediaCategory.VIDEO to Icons.Filled.VideoFile,
-              MediaCategory.AUDIO to Icons.Filled.AudioFile,
-              MediaCategory.DOCUMENTS to Icons.Filled.Description,
-              MediaCategory.APK_FILES to Icons.Filled.Android,
-              MediaCategory.ARCHIVES to Icons.Filled.Archive,
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
-              items(summaryCategories, key = { it.first.name }) { (category, icon) ->
-                val count = uiState.categoryCounts[category]
-                SuggestionChip(
-                  onClick = { onNavigate(NovaRoute.CategoryDetail(category.name)) },
-                  modifier = Modifier.minimumInteractiveComponentSize(),
-                  shape = MaterialTheme.shapes.small,
-                  colors = SuggestionChipDefaults.suggestionChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    labelColor = MaterialTheme.colorScheme.onSurface,
-                    iconContentColor = MaterialTheme.colorScheme.primary,
-                  ),
-                  border = SuggestionChipDefaults.suggestionChipBorder(
-                    enabled = true,
-                    borderColor = MaterialTheme.colorScheme.outlineVariant,
-                  ),
-                  icon = {
-                    Icon(
-                      imageVector = icon,
-                      contentDescription = null,
-                      modifier = Modifier.size(18.dp),
-                    )
-                  },
-                  label = {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                      Text(
-                        text = category.label,
-                        style = MaterialTheme.typography.labelLarge,
-                      )
-                      if (count != null) {
-                        Text(
-                          text = count.toString(),
-                          style = MaterialTheme.typography.labelMedium,
-                          color = MaterialTheme.colorScheme.primary,
-                        )
-                      }
-                    }
-                  },
-                )
               }
             }
           }
@@ -451,8 +362,8 @@ fun HomeScreen(
                 ) {
                   Box(
                     modifier = Modifier
-                      .size(44.dp)
-                      .clip(NovaTheme.shapes.chip)
+                      .size(42.dp)
+                      .clip(MaterialTheme.shapes.small)
                       .background(solidBadgeTint(favTint, MaterialTheme.colorScheme.surface)),
                     contentAlignment = Alignment.Center,
                   ) {
@@ -460,6 +371,7 @@ fun HomeScreen(
                       imageVector = Icons.Filled.Star,
                       contentDescription = null,
                       tint = favTint,
+                      modifier = Modifier.size(21.dp),
                     )
                   }
                   Spacer(modifier = Modifier.width(12.dp))
@@ -540,53 +452,52 @@ fun HomeScreen(
             }
           }
 
-          // Trash & Recovery Summary Entry
-          val trashTint = MaterialTheme.colorScheme.error
-          NovaCard(
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("home_trash_card"),
-            onClick = { onNavigate(NovaRoute.Trash) },
-          ) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
+          // Trash Recovery Banner (only surfaced on Home when recoverable items exist)
+          if (uiState.trashCount > 0) {
+            val trashTint = MaterialTheme.colorScheme.error
+            NovaCard(
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("home_trash_card"),
+              onClick = { onNavigate(NovaRoute.Trash) },
             ) {
-              Box(
-                modifier = Modifier
-                  .size(44.dp)
-                  .clip(NovaTheme.shapes.chip)
-                  .background(solidBadgeTint(trashTint, MaterialTheme.colorScheme.surface)),
-                contentAlignment = Alignment.Center,
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
               ) {
+                Box(
+                  modifier = Modifier
+                    .size(42.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(solidBadgeTint(trashTint, MaterialTheme.colorScheme.surface)),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Icon(
+                    imageVector = Icons.Filled.DeleteOutline,
+                    contentDescription = null,
+                    tint = trashTint,
+                    modifier = Modifier.size(21.dp),
+                  )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = stringResource(R.string.trash_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = "${uiState.trashCount} recoverable item(s) • ${ByteFormatter.format(uiState.trashBytes)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
                 Icon(
-                  imageVector = Icons.Filled.DeleteOutline,
+                  imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                   contentDescription = null,
-                  tint = trashTint,
+                  tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
               }
-              Spacer(modifier = Modifier.width(12.dp))
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = stringResource(R.string.trash_title),
-                  style = MaterialTheme.typography.titleSmall,
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                  text = if (uiState.trashCount == 0) {
-                    stringResource(R.string.trash_home_empty_desc)
-                  } else {
-                    "${uiState.trashCount} item(s) • ${ByteFormatter.format(uiState.trashBytes)}"
-                  },
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }
-              Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
             }
           }
         }

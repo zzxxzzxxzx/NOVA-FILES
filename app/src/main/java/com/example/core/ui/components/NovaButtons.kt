@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.NovaTheme
 
 @Composable
 fun NovaPrimaryButton(
@@ -37,7 +36,7 @@ fun NovaPrimaryButton(
     onClick = onClick,
     enabled = enabled,
     modifier = modifier.defaultMinSize(minHeight = 48.dp),
-    shape = NovaTheme.shapes.button,
+    shape = MaterialTheme.shapes.small,
     colors = ButtonDefaults.buttonColors(
       containerColor = MaterialTheme.colorScheme.primary,
       contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -77,7 +76,7 @@ fun NovaTonalButton(
     onClick = onClick,
     enabled = enabled,
     modifier = modifier.defaultMinSize(minHeight = 48.dp),
-    shape = NovaTheme.shapes.button,
+    shape = MaterialTheme.shapes.small,
     colors = ButtonDefaults.filledTonalButtonColors(
       containerColor = MaterialTheme.colorScheme.secondaryContainer,
       contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -112,16 +111,33 @@ fun NovaOutlinedButton(
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
   enabled: Boolean = true,
+  isDestructive: Boolean = false,
 ) {
+  val borderColor = if (isDestructive) {
+    MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+  } else {
+    MaterialTheme.colorScheme.outlineVariant
+  }
+  val contentColor = if (isDestructive) {
+    MaterialTheme.colorScheme.error
+  } else {
+    MaterialTheme.colorScheme.onSurface
+  }
+  val iconTint = if (isDestructive) {
+    MaterialTheme.colorScheme.error
+  } else {
+    MaterialTheme.colorScheme.primary
+  }
+
   OutlinedButton(
     onClick = onClick,
     enabled = enabled,
     modifier = modifier.defaultMinSize(minHeight = 48.dp),
-    shape = NovaTheme.shapes.button,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    shape = MaterialTheme.shapes.small,
+    border = BorderStroke(1.dp, borderColor),
     colors = ButtonDefaults.outlinedButtonColors(
       containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-      contentColor = MaterialTheme.colorScheme.onSurface,
+      contentColor = contentColor,
     ),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
   ) {
@@ -130,7 +146,7 @@ fun NovaOutlinedButton(
         imageVector = icon,
         contentDescription = null,
         modifier = Modifier.size(18.dp),
-        tint = MaterialTheme.colorScheme.primary,
+        tint = iconTint,
       )
       Spacer(modifier = Modifier.width(8.dp))
     }

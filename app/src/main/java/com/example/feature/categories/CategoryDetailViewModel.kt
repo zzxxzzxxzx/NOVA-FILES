@@ -479,6 +479,8 @@ class CategoryDetailViewModel(
         }
         categoryRepository.refreshIfNeeded(force = true)
       }
+    } else if (pending.isNotEmpty()) {
+      _messages.tryEmit(if (wasTrash) "Move to Trash cancelled" else "Delete cancelled")
     }
   }
 

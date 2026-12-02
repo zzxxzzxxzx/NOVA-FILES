@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
-import com.example.ui.theme.NovaTheme
 
 @Composable
 fun NovaCategoryCard(
@@ -48,7 +47,7 @@ fun NovaCategoryCard(
       Box(
         modifier = Modifier
           .size(44.dp)
-          .clip(NovaTheme.shapes.button)
+          .clip(MaterialTheme.shapes.small)
           .background(badgeFill),
         contentAlignment = Alignment.Center,
       ) {
@@ -92,7 +91,7 @@ fun NovaQuickAccessTile(
 
   NovaCard(
     modifier = modifier,
-    shape = NovaTheme.shapes.card,
+    shape = MaterialTheme.shapes.medium,
     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
     onClick = onClick,
   ) {
@@ -103,7 +102,7 @@ fun NovaQuickAccessTile(
       Box(
         modifier = Modifier
           .size(42.dp)
-          .clip(NovaTheme.shapes.button)
+          .clip(MaterialTheme.shapes.small)
           .background(badgeFill),
         contentAlignment = Alignment.Center,
       ) {

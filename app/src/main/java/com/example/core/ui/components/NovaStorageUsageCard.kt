@@ -54,7 +54,7 @@ fun NovaStorageUsageCard(
 
   NovaCard(
     modifier = modifier.fillMaxWidth(),
-    shape = NovaTheme.shapes.heroCard,
+    shape = MaterialTheme.shapes.large,
     elevated = true,
     onClick = onClick,
   ) {
@@ -104,7 +104,7 @@ fun NovaStorageUsageCard(
               ByteFormatter.format(volume!!.usedBytes),
               ByteFormatter.format(volume.totalBytes),
             ),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
           )
           Text(
@@ -193,7 +193,7 @@ private fun StorageRingGauge(
     }
     Text(
       text = percentageLabel,
-      style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+      style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
       color = MaterialTheme.colorScheme.onSurface,
     )
   }

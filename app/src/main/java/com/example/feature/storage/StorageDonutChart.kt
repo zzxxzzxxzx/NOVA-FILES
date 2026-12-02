@@ -169,13 +169,13 @@ fun StorageCategoryDonutSection(
           if (selectedBreakdown != null) {
             Text(
               text = selectedBreakdown.category.label,
-              style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+              style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
               color = colorForAnalyzerCategory(selectedBreakdown.category),
               textAlign = TextAlign.Center,
             )
             Text(
               text = ByteFormatter.format(selectedBreakdown.totalBytes),
-              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -191,7 +191,7 @@ fun StorageCategoryDonutSection(
             )
             Text(
               text = ByteFormatter.format(analyzedTotalBytes),
-              style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+              style = MaterialTheme.typography.titleLarge,
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -267,7 +267,7 @@ fun StorageCategoryDonutSection(
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                   imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                  contentDescription = "Open ${item.category.label}",
+                  contentDescription = null,
                   tint = MaterialTheme.colorScheme.onSurfaceVariant,
                   modifier = Modifier.size(16.dp),
                 )

@@ -296,6 +296,8 @@ class TrashViewModel(
         onStorageChangedAfterRestore()
         _messages.tryEmit("Restored $count media item(s)")
       }
+    } else if (!confirmed && pending.isNotEmpty()) {
+      _messages.tryEmit("Restore cancelled")
     }
   }
 
@@ -374,6 +376,8 @@ class TrashViewModel(
         onStorageChangedAfterDelete(pending)
         _messages.tryEmit("Permanently deleted $count media item(s)")
       }
+    } else if (!confirmed && pending.isNotEmpty()) {
+      _messages.tryEmit("Permanent delete cancelled")
     }
   }
 

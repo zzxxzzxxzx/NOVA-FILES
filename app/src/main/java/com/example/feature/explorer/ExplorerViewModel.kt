@@ -586,6 +586,8 @@ class ExplorerViewModel(
           loadLocation(location, asRefresh = false)
         }
       }
+    } else if (!confirmed && pending.isNotEmpty()) {
+      _messages.tryEmit("Move to Trash cancelled")
     }
   }
 
@@ -631,7 +633,10 @@ class ExplorerViewModel(
   }
 
   fun clearClipboard() {
-    clipboard.value = null
+    if (clipboard.value != null) {
+      clipboard.value = null
+      _messages.tryEmit("Clipboard cleared")
+    }
   }
 
   fun executePaste() {

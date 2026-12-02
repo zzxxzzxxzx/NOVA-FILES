@@ -152,6 +152,7 @@ fun TrashScreen(
       NovaTopBar(
         title = "${uiState.selectedIds.size} selected",
         subtitle = ByteFormatter.format(uiState.selectedItems.sumOf { it.totalSizeBytes }),
+        isSelectionMode = true,
         onNavigateBack = viewModel::clearSelection,
         actions = {
           NovaIconActionButton(
@@ -234,7 +235,8 @@ fun TrashScreen(
       Column(
         modifier = Modifier
           .fillMaxSize()
-          .padding(horizontal = NovaTheme.spacing.screenHorizontal),
+          .padding(horizontal = NovaTheme.spacing.screenHorizontal)
+          .padding(top = NovaTheme.spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
         Column(
@@ -524,6 +526,7 @@ private fun TrashSelectionActionBar(
           icon = Icons.Filled.DeleteForever,
           onClick = onDeleteForever,
           enabled = !isBusy,
+          isDestructive = true,
           modifier = Modifier.testTag("trash_bar_delete_button"),
         )
       }
@@ -790,7 +793,8 @@ private fun TrashSortButton(
           text = {
             Text(
               text = order.label,
-              fontWeight = if (order == activeSort) FontWeight.Bold else FontWeight.Normal,
+              fontWeight = if (order == activeSort) FontWeight.SemiBold else FontWeight.Normal,
+              color = if (order == activeSort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
           },
           onClick = {

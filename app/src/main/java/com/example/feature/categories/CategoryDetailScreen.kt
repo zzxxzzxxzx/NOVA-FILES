@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FolderOpen
@@ -76,7 +75,6 @@ import com.example.core.ui.components.NovaEmptyState
 import com.example.core.ui.components.NovaFilterChip
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
-import com.example.core.ui.components.NovaPrimaryButton
 import com.example.core.ui.components.NovaSearchBar
 import com.example.core.ui.components.NovaTopBar
 import com.example.core.ui.components.solidBadgeTint
@@ -152,6 +150,7 @@ fun CategoryDetailScreen(
       NovaTopBar(
         title = "${uiState.selectedUris.size} selected",
         subtitle = ByteFormatter.format(uiState.selectedItems.sumOf { it.entry.sizeBytes }),
+        isSelectionMode = true,
         onNavigateBack = viewModel::clearSelection,
         actions = {
           NovaIconActionButton(
@@ -228,7 +227,8 @@ fun CategoryDetailScreen(
     Column(
       modifier = Modifier
         .fillMaxSize()
-        .padding(horizontal = NovaTheme.spacing.screenHorizontal),
+        .padding(horizontal = NovaTheme.spacing.screenHorizontal)
+        .padding(top = NovaTheme.spacing.xs),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Column(
@@ -269,24 +269,15 @@ fun CategoryDetailScreen(
             NovaLoadingIndicator(label = "Scanning ${uiState.category.label.lowercase()}…")
           }
           uiState.items.isEmpty() -> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-              Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(24.dp),
-              ) {
-                NovaEmptyState(
-                  icon = Icons.Filled.FolderOpen,
-                  title = "No ${uiState.category.label.lowercase()} found",
-                  description = "No accessible files matched in MediaStore, App Workspace, or authorized SAF folders. Authorize a folder (e.g., Downloads, Pictures, Documents) to include more files.",
-                )
-                NovaPrimaryButton(
-                  text = stringResource(R.string.browse_grant_saf),
-                  onClick = { safLauncher.launch(null) },
-                  icon = Icons.Filled.CreateNewFolder,
-                )
-              }
-            }
+            NovaEmptyState(
+              icon = Icons.Filled.FolderOpen,
+              title = "No ${uiState.category.label.lowercase()} found",
+              description = "No accessible files matched in MediaStore, App Workspace, or authorized SAF folders. Authorize a folder (e.g., Downloads, Pictures, Documents) to include more files.",
+              actionLabel = stringResource(R.string.browse_grant_saf),
+              actionIcon = Icons.Filled.CreateNewFolder,
+              onAction = { safLauncher.launch(null) },
+              modifier = Modifier.weight(1f),
+            )
           }
           else -> {
             when (uiState.category) {
@@ -515,7 +506,8 @@ private fun SortMenuButton(
           text = {
             Text(
               text = option.label,
-              fontWeight = if (option == activeSort) FontWeight.Bold else FontWeight.Normal,
+              fontWeight = if (option == activeSort) FontWeight.SemiBold else FontWeight.Normal,
+              color = if (option == activeSort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
           },
           onClick = {

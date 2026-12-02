@@ -171,7 +171,10 @@ fun PdfViewerScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
               )
-              IconButton(onClick = { searchVisible = false }) {
+              IconButton(
+                onClick = { searchVisible = false },
+                modifier = Modifier.minimumInteractiveComponentSize(),
+              ) {
                 Icon(Icons.Filled.Close, contentDescription = "Close")
               }
             }
@@ -190,14 +193,20 @@ fun PdfViewerScreen(
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(horizontal = 6.dp),
               )
-              IconButton(onClick = {
-                viewModel.stepMatch(-1)?.let { page -> scope.launch { listState.animateScrollToItem(page) } }
-              }) {
+              IconButton(
+                onClick = {
+                  viewModel.stepMatch(-1)?.let { page -> scope.launch { listState.animateScrollToItem(page) } }
+                },
+                modifier = Modifier.minimumInteractiveComponentSize(),
+              ) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Previous match")
               }
-              IconButton(onClick = {
-                viewModel.stepMatch(1)?.let { page -> scope.launch { listState.animateScrollToItem(page) } }
-              }) {
+              IconButton(
+                onClick = {
+                  viewModel.stepMatch(1)?.let { page -> scope.launch { listState.animateScrollToItem(page) } }
+                },
+                modifier = Modifier.minimumInteractiveComponentSize(),
+              ) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Next match")
               }
             }
