@@ -246,7 +246,7 @@ class FileOperationEngine(
           ),
         )
 
-        bytesProcessed += copyEntryToDestination(
+        copyEntryToDestination(
           source = entry,
           destParent = destParent,
           targetName = targetName,
@@ -319,7 +319,7 @@ class FileOperationEngine(
           if (!hasEnoughSpace(destParent, estimateEntryBytes(entry))) {
             return@withContext NovaResult.Error(NovaError.InsufficientStorage())
           }
-          bytesProcessed += copyEntryToDestination(
+          copyEntryToDestination(
             source = entry,
             destParent = destParent,
             targetName = targetName,
