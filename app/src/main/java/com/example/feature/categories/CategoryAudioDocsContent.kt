@@ -1,12 +1,8 @@
 package com.example.feature.categories
 
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,23 +22,20 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -53,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.categories.AudioGroup
@@ -64,6 +56,9 @@ import com.example.core.categories.DocumentExtensionFilter
 import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
+import com.example.core.ui.components.NovaCard
+import com.example.core.ui.components.NovaFilterChip
+import com.example.core.ui.components.NovaSelectableCard
 import com.example.core.ui.components.solidBadgeTint
 import com.example.core.viewer.ViewerKind
 import com.example.core.viewer.ViewerManager
@@ -90,6 +85,7 @@ fun AudioLibraryContent(
     SecondaryTabRow(
       selectedTabIndex = AudioTab.entries.indexOf(uiState.audioTab),
       containerColor = Color.Transparent,
+      divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) },
     ) {
       AudioTab.entries.forEach { tab ->
         Tab(
@@ -242,7 +238,6 @@ private fun AudioGroupList(
   loadArtwork: suspend (CategoryItem) -> ImageBitmap?,
   onSelectGroup: (AudioGroup) -> Unit,
 ) {
-  val surfaceTokens = NovaTheme.surface
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = PaddingValues(bottom = NovaTheme.spacing.xxl),
@@ -253,23 +248,19 @@ private fun AudioGroupList(
       val artwork by produceState<ImageBitmap?>(initialValue = null, group.key) {
         value = repItem?.let { loadArtwork(it) }
       }
-      Surface(
+      NovaCard(
         onClick = { onSelectGroup(group) },
         modifier = Modifier.fillMaxWidth(),
-        shape = NovaTheme.shapes.card,
-        color = surfaceTokens.surfacePrimary,
-        border = BorderStroke(1.dp, surfaceTokens.border),
+        contentPadding = PaddingValues(12.dp),
       ) {
         Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(12.dp),
+          modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Box(
             modifier = Modifier
               .size(48.dp)
-              .clip(NovaTheme.shapes.chip)
+              .clip(MaterialTheme.shapes.small)
               .background(solidBadgeTint(NovaColors.AudioAccent, MaterialTheme.colorScheme.surface)),
             contentAlignment = Alignment.Center,
           ) {
@@ -357,7 +348,6 @@ private fun AudioTrackList(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AudioTrackRow(
   item: CategoryItem,
@@ -376,7 +366,6 @@ private fun AudioTrackRow(
   val artwork by produceState<ImageBitmap?>(initialValue = null, item.entry.uri) {
     value = loadArtwork(item)
   }
-  val surfaceTokens = NovaTheme.surface
   val trackName = item.title?.takeIf { it.isNotBlank() } ?: item.entry.name.substringBeforeLast('.')
   val artistText = item.artist?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown Artist"
   val albumText = item.album?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown Album"
@@ -385,19 +374,14 @@ private fun AudioTrackRow(
   } else {
     ByteFormatter.format(item.entry.sizeBytes)
   }
+  val titleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+  val subtitleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier
@@ -408,7 +392,7 @@ private fun AudioTrackRow(
       Box(
         modifier = Modifier
           .size(46.dp)
-          .clip(NovaTheme.shapes.chip)
+          .clip(MaterialTheme.shapes.small)
           .background(solidBadgeTint(NovaColors.AudioAccent, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
@@ -432,14 +416,14 @@ private fun AudioTrackRow(
         Text(
           text = trackName,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = titleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = "$artistText • $albumText • $durationText",
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -453,10 +437,9 @@ private fun AudioTrackRow(
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(12.dp),
         )
       } else {
@@ -494,10 +477,10 @@ fun DocumentsContent(
   Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       items(DocumentExtensionFilter.entries) { filter ->
-        FilterChip(
+        NovaFilterChip(
           selected = activeFilter == filter,
+          label = filter.label,
           onClick = { onSelectFilter(filter) },
-          label = { Text(filter.label, style = MaterialTheme.typography.labelMedium) },
         )
       }
     }
@@ -528,7 +511,6 @@ fun DocumentsContent(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DocumentRow(
   item: CategoryItem,
@@ -544,7 +526,6 @@ private fun DocumentRow(
   onProperties: () -> Unit,
   onGoToLocation: (() -> Unit)?,
 ) {
-  val surfaceTokens = NovaTheme.surface
   val ext = item.entry.extensionLabel.uppercase()
   val isInternallyPreviewable = remember(item.entry.uri, item.entry.mimeType) {
     val kind = ViewerManager.classify(item.entry.mimeType, item.entry.extensionLabel)
@@ -564,19 +545,14 @@ private fun DocumentRow(
     if (dateLabel.isNotEmpty()) append(" • $dateLabel")
     append(" • $modeLabel")
   }
+  val titleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+  val subtitleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier
@@ -587,7 +563,7 @@ private fun DocumentRow(
       Box(
         modifier = Modifier
           .size(44.dp)
-          .clip(NovaTheme.shapes.chip)
+          .clip(MaterialTheme.shapes.small)
           .background(solidBadgeTint(accent, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
@@ -598,14 +574,14 @@ private fun DocumentRow(
         Text(
           text = displayName,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = titleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitle,
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -619,10 +595,9 @@ private fun DocumentRow(
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(12.dp),
         )
       } else {

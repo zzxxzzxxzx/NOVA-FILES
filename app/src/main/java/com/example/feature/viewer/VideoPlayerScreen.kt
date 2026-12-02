@@ -230,7 +230,7 @@ fun VideoPlayerScreen(
     gestureHudText?.let { hud ->
       Surface(
         shape = CircleShape,
-        color = Color.Black.copy(alpha = 0.72f),
+        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f),
         contentColor = Color.White,
         modifier = Modifier.align(Alignment.Center),
       ) {
@@ -259,7 +259,7 @@ fun VideoPlayerScreen(
         onDelete = { onDelete(entry) },
         isFavorite = isFavorite,
         onToggleFavorite = onToggleFavorite?.let { fn -> { fn(entry) } },
-        containerColor = Color.Black.copy(alpha = 0.62f),
+        containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f),
         contentColor = Color.White,
         extraActions = {
           IconButton(
@@ -326,7 +326,7 @@ private fun VideoBottomControls(
   val displayPosition = if (isScrubbing) scrubPosition else uiState.positionMs.toFloat().coerceIn(0f, duration)
 
   Surface(
-    color = Color.Black.copy(alpha = 0.68f),
+    color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.68f),
     contentColor = Color.White,
     modifier = Modifier.fillMaxWidth(),
   ) {

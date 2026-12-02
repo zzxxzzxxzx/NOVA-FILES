@@ -40,7 +40,6 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +73,7 @@ import com.example.core.storage.ByteFormatter
 import com.example.core.storage.FileViewMode
 import com.example.core.storage.MediaCategory
 import com.example.core.ui.components.NovaEmptyState
+import com.example.core.ui.components.NovaFilterChip
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaPrimaryButton
@@ -219,7 +219,10 @@ fun CategoryDetailScreen(
     }
 
     if (uiState.isScanning || uiState.isDeleting) {
-      LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+      LinearProgressIndicator(
+        modifier = Modifier.fillMaxWidth(),
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+      )
     }
 
     Column(
@@ -243,20 +246,20 @@ fun CategoryDetailScreen(
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           items(DateRangeFilter.entries) { filter ->
-            FilterChip(
+            NovaFilterChip(
               selected = uiState.dateFilter == filter,
+              label = filter.label,
               onClick = { viewModel.setDateFilter(filter) },
-              label = { Text(filter.label, style = MaterialTheme.typography.labelMedium) },
             )
           }
           item {
-            FilterChip(
+            NovaFilterChip(
               selected = false,
+              label = "Authorize Folder",
               onClick = { safLauncher.launch(null) },
               leadingIcon = {
                 Icon(Icons.Filled.CreateNewFolder, contentDescription = null, modifier = Modifier.size(16.dp))
               },
-              label = { Text("Authorize Folder", style = MaterialTheme.typography.labelMedium) },
             )
           }
         }
@@ -536,13 +539,15 @@ private fun ApkPackageInfoDialog(
 ) {
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = {
       Row(verticalAlignment = Alignment.CenterVertically) {
         val apkTint = NovaTheme.surface.apkTint
         Box(
           modifier = Modifier
             .size(40.dp)
-            .clip(NovaTheme.shapes.chip)
+            .clip(MaterialTheme.shapes.small)
             .background(solidBadgeTint(apkTint, MaterialTheme.colorScheme.surface)),
           contentAlignment = Alignment.Center,
         ) {
@@ -617,6 +622,8 @@ private fun ArchiveInfoDialog(
 ) {
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text(item.entry.name) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

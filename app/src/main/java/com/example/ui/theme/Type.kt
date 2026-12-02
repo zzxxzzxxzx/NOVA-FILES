@@ -27,26 +27,47 @@ val JetBrainsMonoFamily = FontFamily(
 )
 
 val NovaTypography = Typography(
+  displayLarge = TextStyle(
+    fontFamily = PlusJakartaSansFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 48.sp,
+    lineHeight = 56.sp,
+    letterSpacing = (-0.5).sp,
+  ),
+  displayMedium = TextStyle(
+    fontFamily = PlusJakartaSansFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 40.sp,
+    lineHeight = 48.sp,
+    letterSpacing = (-0.4).sp,
+  ),
   displaySmall = TextStyle(
     fontFamily = PlusJakartaSansFamily,
     fontWeight = FontWeight.Bold,
     fontSize = 32.sp,
     lineHeight = 38.sp,
-    letterSpacing = (-0.5).sp,
+    letterSpacing = (-0.25).sp,
+  ),
+  headlineLarge = TextStyle(
+    fontFamily = PlusJakartaSansFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 28.sp,
+    lineHeight = 34.sp,
+    letterSpacing = (-0.2).sp,
   ),
   headlineMedium = TextStyle(
     fontFamily = PlusJakartaSansFamily,
     fontWeight = FontWeight.SemiBold,
     fontSize = 24.sp,
     lineHeight = 30.sp,
-    letterSpacing = (-0.25).sp,
+    letterSpacing = (-0.15).sp,
   ),
   headlineSmall = TextStyle(
     fontFamily = PlusJakartaSansFamily,
     fontWeight = FontWeight.SemiBold,
     fontSize = 20.sp,
     lineHeight = 26.sp,
-    letterSpacing = (-0.15).sp,
+    letterSpacing = 0.sp,
   ),
   titleLarge = TextStyle(
     fontFamily = PlusJakartaSansFamily,
@@ -79,8 +100,8 @@ val NovaTypography = Typography(
   bodyMedium = TextStyle(
     fontFamily = InterFamily,
     fontWeight = FontWeight.Normal,
-    fontSize = 13.5.sp,
-    lineHeight = 19.sp,
+    fontSize = 14.sp,
+    lineHeight = 20.sp,
     letterSpacing = 0.15.sp,
   ),
   bodySmall = TextStyle(
@@ -93,22 +114,22 @@ val NovaTypography = Typography(
   labelLarge = TextStyle(
     fontFamily = InterFamily,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 13.sp,
-    lineHeight = 18.sp,
-    letterSpacing = 0.2.sp,
+    fontSize = 14.sp,
+    lineHeight = 20.sp,
+    letterSpacing = 0.1.sp,
   ),
   labelMedium = TextStyle(
     fontFamily = InterFamily,
     fontWeight = FontWeight.Medium,
-    fontSize = 11.5.sp,
-    lineHeight = 15.sp,
-    letterSpacing = 0.35.sp,
+    fontSize = 12.sp,
+    lineHeight = 16.sp,
+    letterSpacing = 0.3.sp,
   ),
   labelSmall = TextStyle(
     fontFamily = JetBrainsMonoFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
     lineHeight = 14.sp,
-    letterSpacing = 0.2.sp,
+    letterSpacing = 0.25.sp,
   ),
 )

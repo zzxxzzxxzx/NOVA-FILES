@@ -1,12 +1,8 @@
 package com.example.feature.categories
 
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,12 +35,12 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -71,6 +67,7 @@ import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
 import com.example.core.storage.FileViewMode
+import com.example.core.ui.components.NovaSelectableCard
 import com.example.ui.theme.NovaTheme
 import java.text.DateFormat
 import java.util.Date
@@ -154,7 +151,6 @@ fun ImagesGalleryContent(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ImageGridTile(
   item: CategoryItem,
@@ -171,30 +167,25 @@ private fun ImageGridTile(
   onGoToLocation: (() -> Unit)?,
 ) {
   val context = LocalContext.current
-  val surfaceTokens = NovaTheme.surface
   val displayName = formatEntryDisplayName(item.entry, showExtension)
   val dateLabel = remember(item.effectiveRecentTimestamp) {
     formatShortDate(item.effectiveRecentTimestamp)
   }
+  val titleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+  val subtitleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 2.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Column {
       Box(
         modifier = Modifier
           .fillMaxWidth()
           .aspectRatio(1f)
-          .background(surfaceTokens.surfaceSubtle),
+          .background(MaterialTheme.colorScheme.surfaceContainerHighest),
       ) {
         val request = remember(item.entry.uri) {
           ImageRequest.Builder(context)
@@ -218,7 +209,7 @@ private fun ImageGridTile(
               .align(Alignment.TopStart)
               .padding(6.dp)
               .size(18.dp)
-              .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+              .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f), CircleShape)
               .padding(2.dp),
           )
         }
@@ -231,7 +222,7 @@ private fun ImageGridTile(
               .align(Alignment.TopEnd)
               .padding(6.dp)
               .size(22.dp)
-              .background(Color.Black.copy(alpha = 0.35f), CircleShape),
+              .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f), CircleShape),
           )
         } else {
           Box(
@@ -247,7 +238,7 @@ private fun ImageGridTile(
               onProperties = onProperties,
               onGoToLocation = onGoToLocation,
               iconTint = Color.White,
-              badgeBackground = Color.Black.copy(alpha = 0.4f),
+              badgeBackground = MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f),
             )
           }
         }
@@ -256,14 +247,14 @@ private fun ImageGridTile(
         Text(
           text = displayName,
           style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = titleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = if (dateLabel.isNotEmpty()) dateLabel else ByteFormatter.format(item.entry.sizeBytes),
           style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -345,7 +336,6 @@ fun VideoLibraryContent(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun VideoGridCard(
   item: CategoryItem,
@@ -365,7 +355,6 @@ private fun VideoGridCard(
   val thumbnail by produceState<ImageBitmap?>(initialValue = null, item.entry.uri) {
     value = loadThumbnail(item.entry.uri)
   }
-  val surfaceTokens = NovaTheme.surface
   val displayName = formatEntryDisplayName(item.entry, showExtension)
   val durationText = CategoryCatalogHelper.formatDuration(item.durationMs)
   val subtitleParts = buildList {
@@ -374,25 +363,21 @@ private fun VideoGridCard(
     val date = formatShortDate(item.entry.lastModifiedMillis)
     if (date.isNotEmpty()) add(date)
   }.joinToString(" • ")
+  val titleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+  val subtitleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 2.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Column {
       Box(
         modifier = Modifier
           .fillMaxWidth()
           .aspectRatio(16f / 10f)
-          .background(surfaceTokens.surfaceSubtle),
+          .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
       ) {
         if (thumbnail != null) {
@@ -414,7 +399,7 @@ private fun VideoGridCard(
           modifier = Modifier
             .size(32.dp)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.5f)),
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f)),
           contentAlignment = Alignment.Center,
         ) {
           Icon(
@@ -433,7 +418,7 @@ private fun VideoGridCard(
               .align(Alignment.BottomEnd)
               .padding(6.dp)
               .clip(CircleShape)
-              .background(Color.Black.copy(alpha = 0.72f))
+              .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f))
               .padding(horizontal = 6.dp, vertical = 2.dp),
           )
         }
@@ -446,7 +431,7 @@ private fun VideoGridCard(
               .align(Alignment.TopStart)
               .padding(6.dp)
               .size(18.dp)
-              .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+              .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f), CircleShape)
               .padding(2.dp),
           )
         }
@@ -458,7 +443,8 @@ private fun VideoGridCard(
             modifier = Modifier
               .align(Alignment.TopEnd)
               .padding(6.dp)
-              .size(22.dp),
+              .size(22.dp)
+              .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f), CircleShape),
           )
         } else {
           Box(
@@ -474,7 +460,7 @@ private fun VideoGridCard(
               onProperties = onProperties,
               onGoToLocation = onGoToLocation,
               iconTint = Color.White,
-              badgeBackground = Color.Black.copy(alpha = 0.45f),
+              badgeBackground = MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f),
             )
           }
         }
@@ -483,14 +469,14 @@ private fun VideoGridCard(
         Text(
           text = displayName,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = titleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitleParts,
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -499,7 +485,6 @@ private fun VideoGridCard(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun VideoListRow(
   item: CategoryItem,
@@ -519,7 +504,6 @@ private fun VideoListRow(
   val thumbnail by produceState<ImageBitmap?>(initialValue = null, item.entry.uri) {
     value = loadThumbnail(item.entry.uri)
   }
-  val surfaceTokens = NovaTheme.surface
   val displayName = formatEntryDisplayName(item.entry, showExtension)
   val subtitleParts = buildList {
     if (item.durationMs != null && item.durationMs > 0L) {
@@ -530,19 +514,14 @@ private fun VideoListRow(
     val date = formatShortDate(item.entry.lastModifiedMillis)
     if (date.isNotEmpty()) add(date)
   }.joinToString(" • ")
+  val titleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+  val subtitleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier
@@ -554,8 +533,8 @@ private fun VideoListRow(
         modifier = Modifier
           .width(84.dp)
           .height(54.dp)
-          .clip(NovaTheme.shapes.chip)
-          .background(MaterialTheme.colorScheme.surfaceVariant),
+          .clip(MaterialTheme.shapes.small)
+          .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
       ) {
         if (thumbnail != null) {
@@ -578,14 +557,14 @@ private fun VideoListRow(
         Text(
           text = displayName,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = titleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitleParts,
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -599,10 +578,9 @@ private fun VideoListRow(
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(12.dp),
         )
       } else {

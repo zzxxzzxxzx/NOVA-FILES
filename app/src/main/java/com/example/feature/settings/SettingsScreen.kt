@@ -77,6 +77,7 @@ import com.example.core.theme.ThemeMode
 import com.example.core.theme.ThemeSettings
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaTopBar
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -152,7 +153,7 @@ fun SettingsScreen(
                     inactiveContainerColor = MaterialTheme.colorScheme.surface,
                     inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     activeBorderColor = MaterialTheme.colorScheme.primary,
-                    inactiveBorderColor = NovaTheme.surface.border,
+                    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
                   ),
                   icon = {
                     Icon(
@@ -433,7 +434,7 @@ private fun AccentSwatchChip(
   isCustomPicker: Boolean = false,
 ) {
   val checkTint = if (ColorUtils.calculateLuminance(swatchColor.toArgb()) > 0.45) {
-    Color(0xFF0B0F14)
+    NovaColors.DarkBackground
   } else {
     Color.White
   }
@@ -441,11 +442,11 @@ private fun AccentSwatchChip(
   Surface(
     onClick = onClick,
     modifier = modifier.minimumInteractiveComponentSize(),
-    shape = NovaTheme.shapes.chip,
-    color = if (selected) MaterialTheme.colorScheme.primaryContainer else NovaTheme.surface.surfaceMuted,
+    shape = MaterialTheme.shapes.small,
+    color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
     border = BorderStroke(
       width = if (selected) 1.5.dp else 1.dp,
-      color = if (selected) MaterialTheme.colorScheme.primary else NovaTheme.surface.border,
+      color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
     ),
   ) {
     Row(
@@ -513,7 +514,7 @@ private fun SettingsSection(
 private fun SettingsDivider() {
   HorizontalDivider(
     modifier = Modifier.padding(vertical = 8.dp),
-    color = NovaTheme.surface.border,
+    color = MaterialTheme.colorScheme.outlineVariant,
   )
 }
 
@@ -529,7 +530,7 @@ private fun SettingsActionRow(
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .clip(NovaTheme.shapes.chip)
+      .clip(MaterialTheme.shapes.small)
       .minimumInteractiveComponentSize()
       .clickable(onClick = onClick)
       .padding(vertical = 6.dp),

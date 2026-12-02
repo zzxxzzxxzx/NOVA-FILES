@@ -145,7 +145,7 @@ fun NovaStorageUsageCard(
           .height(6.dp)
           .clip(CircleShape),
         color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
       )
     } else {
       LinearProgressIndicator(
@@ -155,7 +155,7 @@ fun NovaStorageUsageCard(
           .height(6.dp)
           .clip(CircleShape),
         color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         strokeCap = StrokeCap.Round,
       )
     }
@@ -169,7 +169,7 @@ private fun StorageRingGauge(
   modifier: Modifier = Modifier,
 ) {
   val primary = MaterialTheme.colorScheme.primary
-  val trackColor = MaterialTheme.colorScheme.surfaceVariant
+  val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
 
   Box(modifier = modifier, contentAlignment = Alignment.Center) {
     Canvas(modifier = Modifier.fillMaxSize()) {

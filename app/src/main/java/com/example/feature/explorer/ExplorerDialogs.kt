@@ -17,14 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +29,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +58,7 @@ import com.example.core.storage.FileOperationProgress
 import com.example.core.storage.FilePropertiesInfo
 import com.example.core.storage.PersistedSafTree
 import com.example.core.ui.components.NovaCard
-import com.example.ui.theme.NovaTheme
+import com.example.core.ui.components.NovaFilterChip
 import java.text.DateFormat
 import java.util.Date
 
@@ -74,6 +72,8 @@ fun CreateFolderDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text(stringResource(R.string.browse_new_folder)) },
     text = {
       OutlinedTextField(
@@ -113,6 +113,8 @@ fun RenameEntryDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text(stringResource(R.string.action_rename)) },
     text = {
       OutlinedTextField(
@@ -155,6 +157,8 @@ fun ConfirmDeleteDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text(stringResource(R.string.trash_move_dialog_title)) },
     text = { Text(description) },
     confirmButton = {
@@ -187,6 +191,8 @@ fun ConfirmUnsupportedPermanentDeleteDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text(stringResource(R.string.trash_unsupported_title)) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -241,6 +247,8 @@ fun FilePropertiesDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text(info.name) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -324,6 +332,8 @@ fun OperationProgressBanner(
         .fillMaxWidth()
         .height(6.dp)
         .clip(CircleShape),
+      color = MaterialTheme.colorScheme.primary,
+      trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
       strokeCap = StrokeCap.Round,
     )
     Spacer(modifier = Modifier.height(4.dp))
@@ -384,6 +394,8 @@ fun CreateZipArchiveDialog(
       password = ""
       onDismiss()
     },
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text("Compress ${sources.size} Item(s) to ZIP") },
     text = {
       Column(
@@ -415,10 +427,10 @@ fun CreateZipArchiveDialog(
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
           ArchiveCompressionLevel.entries.forEach { level ->
-            FilterChip(
+            NovaFilterChip(
               selected = compressionLevel == level,
+              label = level.label,
               onClick = { compressionLevel = level },
-              label = { Text(level.label) },
             )
           }
         }
@@ -428,7 +440,7 @@ fun CreateZipArchiveDialog(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Text(
           text = "Destination Folder",
@@ -445,11 +457,9 @@ fun CreateZipArchiveDialog(
               .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Icon(
-              imageVector = if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-              contentDescription = null,
-              tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(18.dp),
+            RadioButton(
+              selected = selected,
+              onClick = null,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Icon(

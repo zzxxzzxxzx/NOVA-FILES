@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -65,6 +66,46 @@ fun NovaPrimaryButton(
 }
 
 @Composable
+fun NovaTonalButton(
+  text: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  icon: ImageVector? = null,
+  enabled: Boolean = true,
+) {
+  FilledTonalButton(
+    onClick = onClick,
+    enabled = enabled,
+    modifier = modifier.defaultMinSize(minHeight = 48.dp),
+    shape = NovaTheme.shapes.button,
+    colors = ButtonDefaults.filledTonalButtonColors(
+      containerColor = MaterialTheme.colorScheme.secondaryContainer,
+      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ),
+    elevation = ButtonDefaults.buttonElevation(
+      defaultElevation = 0.dp,
+      pressedElevation = 0.dp,
+      focusedElevation = 0.dp,
+      hoveredElevation = 0.dp,
+    ),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+  ) {
+    if (icon != null) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = Modifier.size(18.dp),
+      )
+      Spacer(modifier = Modifier.width(8.dp))
+    }
+    Text(
+      text = text,
+      style = MaterialTheme.typography.labelLarge,
+    )
+  }
+}
+
+@Composable
 fun NovaOutlinedButton(
   text: String,
   onClick: () -> Unit,
@@ -79,7 +120,7 @@ fun NovaOutlinedButton(
     shape = NovaTheme.shapes.button,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     colors = ButtonDefaults.outlinedButtonColors(
-      containerColor = MaterialTheme.colorScheme.surface,
+      containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -112,8 +153,16 @@ fun NovaIconActionButton(
     onClick = onClick,
     modifier = modifier.minimumInteractiveComponentSize(),
     colors = IconButtonDefaults.filledTonalIconButtonColors(
-      containerColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-      contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+      containerColor = if (active) {
+        MaterialTheme.colorScheme.primaryContainer
+      } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+      },
+      contentColor = if (active) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+      } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+      },
     ),
   ) {
     Icon(

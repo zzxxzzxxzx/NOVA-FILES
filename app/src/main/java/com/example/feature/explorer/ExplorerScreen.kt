@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -35,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
@@ -55,19 +53,21 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -79,9 +79,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.archive.ArchiveCompressionLevel
@@ -98,7 +100,9 @@ import com.example.core.ui.components.ItemContextAction
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
+import com.example.core.ui.components.NovaErrorState
 import com.example.core.ui.components.NovaFileItem
+import com.example.core.ui.components.NovaFilterChip
 import com.example.core.ui.components.NovaFolderItem
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
@@ -499,38 +503,47 @@ fun ExplorerScreen(
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectionTopBar(
   selectedCount: Int,
   onClear: () -> Unit,
   onSelectAll: () -> Unit,
 ) {
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .windowInsetsPadding(WindowInsets.statusBars)
-      .padding(horizontal = NovaTheme.spacing.screenHorizontal, vertical = NovaTheme.spacing.sm),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
-  ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      NovaIconActionButton(
-        icon = Icons.Filled.Close,
-        contentDescription = stringResource(R.string.browse_deselect_all),
-        onClick = onClear,
-      )
-      Spacer(modifier = Modifier.width(12.dp))
-      Text(
-        text = stringResource(R.string.browse_selected_count, selectedCount),
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-      )
-    }
-    TextButton(onClick = onSelectAll) {
-      Icon(Icons.Filled.SelectAll, contentDescription = null, modifier = Modifier.size(18.dp))
-      Spacer(modifier = Modifier.width(6.dp))
-      Text(stringResource(R.string.browse_select_all))
-    }
+  Column(modifier = Modifier.fillMaxWidth()) {
+    TopAppBar(
+      title = {
+        Text(
+          text = stringResource(R.string.browse_selected_count, selectedCount),
+          style = MaterialTheme.typography.titleLarge,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      },
+      navigationIcon = {
+        NovaIconActionButton(
+          icon = Icons.Filled.Close,
+          contentDescription = stringResource(R.string.browse_deselect_all),
+          onClick = onClear,
+        )
+      },
+      actions = {
+        TextButton(onClick = onSelectAll) {
+          Icon(Icons.Filled.SelectAll, contentDescription = null, modifier = Modifier.size(18.dp))
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(stringResource(R.string.browse_select_all))
+        }
+      },
+      windowInsets = WindowInsets.statusBars,
+      colors = TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+        actionIconContentColor = MaterialTheme.colorScheme.primary,
+      ),
+    )
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
   }
 }
 
@@ -553,7 +566,7 @@ private fun SelectionActionStrip(
 
   NovaCard(
     modifier = modifier.fillMaxWidth(),
-    elevated = true,
+    elevated = false,
     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
   ) {
     LazyRow(
@@ -732,10 +745,10 @@ private fun BrowseRootContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             items(uiState.quickSharedFolders, key = { it.path }) { folder ->
-              FilterChip(
+              NovaFilterChip(
                 selected = false,
+                label = folder.title,
                 onClick = { onOpenLocalFolder(folder) },
-                label = { Text(folder.title) },
                 leadingIcon = {
                   Icon(
                     imageVector = Icons.Filled.FolderOpen,
@@ -943,13 +956,11 @@ private fun BrowseDirectoryContent(
       NovaLoadingIndicator(label = "Reading directory contents…")
     }
     uiState.directoryError != null -> {
-      NovaEmptyState(
-        icon = Icons.Outlined.ErrorOutline,
+      NovaErrorState(
         title = uiState.directoryError.title,
         description = uiState.directoryError.message,
-        actionLabel = stringResource(R.string.home_refresh),
-        actionIcon = Icons.Filled.Refresh,
-        onAction = onRefresh,
+        retryLabel = stringResource(R.string.home_refresh),
+        onRetry = onRefresh,
       )
     }
     uiState.entries.isEmpty() -> {
@@ -1056,16 +1067,11 @@ private fun SortAndDisplayChip(
 ) {
   var showSheet by remember { mutableStateOf(false) }
 
-  FilterChip(
+  NovaFilterChip(
     selected = false,
+    label = currentOrder.label.substringBefore(" "),
     onClick = { showSheet = true },
     modifier = Modifier.testTag("browse_sort_chip"),
-    label = {
-      Text(
-        text = currentOrder.label.substringBefore(" "),
-        style = MaterialTheme.typography.labelMedium,
-      )
-    },
     leadingIcon = {
       Icon(
         imageVector = Icons.AutoMirrored.Rounded.Sort,
@@ -1080,85 +1086,91 @@ private fun SortAndDisplayChip(
     ModalBottomSheet(
       onDismissRequest = { showSheet = false },
       sheetState = sheetState,
-      containerColor = MaterialTheme.colorScheme.surface,
+      shape = MaterialTheme.shapes.extraLarge,
+      containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
       Column(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = NovaTheme.spacing.screenHorizontal)
           .padding(bottom = NovaTheme.spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
         Text(
           text = stringResource(R.string.browse_sort_label),
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(bottom = 6.dp),
+          modifier = Modifier.padding(horizontal = NovaTheme.spacing.screenHorizontal, vertical = 8.dp),
         )
         SortOrder.entries.forEach { order ->
           val selected = order == currentOrder
-          Row(
+          ListItem(
+            headlineContent = {
+              Text(
+                text = order.label,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                  fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+              )
+            },
+            trailingContent = {
+              RadioButton(
+                selected = selected,
+                onClick = {
+                  showSheet = false
+                  onSelectOrder(order)
+                },
+              )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier
               .fillMaxWidth()
-              .minimumInteractiveComponentSize()
               .clickable {
                 showSheet = false
                 onSelectOrder(order)
-              }
-              .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-          ) {
+              },
+          )
+        }
+        HorizontalDivider(
+          modifier = Modifier.padding(horizontal = NovaTheme.spacing.screenHorizontal, vertical = 8.dp),
+          color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        ListItem(
+          headlineContent = {
             Text(
-              text = order.label,
-              style = MaterialTheme.typography.bodyLarge.copy(
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-              ),
-              color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+              text = stringResource(R.string.settings_folders_first),
+              style = MaterialTheme.typography.bodyLarge,
             )
-            if (selected) {
-              Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = "Selected",
-                tint = MaterialTheme.colorScheme.primary,
-              )
-            }
-          }
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-        Row(
+          },
+          trailingContent = {
+            Switch(
+              checked = foldersFirst,
+              onCheckedChange = onToggleFoldersFirst,
+            )
+          },
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
           modifier = Modifier
             .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .clickable { onToggleFoldersFirst(!foldersFirst) }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Text(
-            text = stringResource(R.string.settings_folders_first),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          Switch(checked = foldersFirst, onCheckedChange = null)
-        }
-        Row(
+            .clickable { onToggleFoldersFirst(!foldersFirst) },
+        )
+        ListItem(
+          headlineContent = {
+            Text(
+              text = stringResource(R.string.settings_hidden_files),
+              style = MaterialTheme.typography.bodyLarge,
+            )
+          },
+          trailingContent = {
+            Switch(
+              checked = showHiddenFiles,
+              onCheckedChange = onToggleHiddenFiles,
+            )
+          },
+          colors = ListItemDefaults.colors(containerColor = Color.Transparent),
           modifier = Modifier
             .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .clickable { onToggleHiddenFiles(!showHiddenFiles) }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Text(
-            text = stringResource(R.string.settings_hidden_files),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          Switch(checked = showHiddenFiles, onCheckedChange = null)
-        }
+            .clickable { onToggleHiddenFiles(!showHiddenFiles) },
+        )
       }
     }
   }

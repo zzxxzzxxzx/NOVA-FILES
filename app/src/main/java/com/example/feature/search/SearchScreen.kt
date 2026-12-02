@@ -12,9 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +26,7 @@ import com.example.core.storage.FileViewMode
 import com.example.core.ui.components.ItemContextAction
 import com.example.core.ui.components.NovaEmptyState
 import com.example.core.ui.components.NovaFileItem
+import com.example.core.ui.components.NovaFilterChip
 import com.example.core.ui.components.NovaFolderItem
 import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaSearchBar
@@ -86,32 +84,27 @@ fun SearchScreen(
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           items(SearchFilter.entries) { filter ->
-            FilterChip(
+            NovaFilterChip(
               selected = uiState.filter == filter,
+              label = filter.label,
               onClick = { onFilterChange(filter) },
-              label = {
-                Text(
-                  text = filter.label,
-                  style = MaterialTheme.typography.labelMedium,
-                )
-              },
             )
           }
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           items(DateRangeFilter.entries) { df ->
-            FilterChip(
+            NovaFilterChip(
               selected = uiState.dateFilter == df,
+              label = df.label,
               onClick = { onDateFilterChange(df) },
-              label = { Text(df.label, style = MaterialTheme.typography.labelSmall) },
             )
           }
           items(listOf(SizeThresholdPreset.MB_10, SizeThresholdPreset.MB_100)) { threshold ->
-            FilterChip(
+            NovaFilterChip(
               selected = uiState.minSize == threshold,
+              label = threshold.label,
               onClick = { onToggleMinSize(threshold) },
-              label = { Text(threshold.label, style = MaterialTheme.typography.labelSmall) },
             )
           }
         }

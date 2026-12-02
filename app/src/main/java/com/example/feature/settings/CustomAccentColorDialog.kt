@@ -106,7 +106,8 @@ fun CustomAccentColorDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    containerColor = MaterialTheme.colorScheme.surface,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = {
       Text(
         text = "Custom Accent Color",

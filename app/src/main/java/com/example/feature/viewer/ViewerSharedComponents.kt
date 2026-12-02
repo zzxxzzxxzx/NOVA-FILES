@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -29,11 +27,13 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +56,7 @@ import com.example.ui.theme.NovaTheme
 import java.text.DateFormat
 import java.util.Date
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewerTopBar(
   title: String,
@@ -75,18 +76,16 @@ fun ViewerTopBar(
 ) {
   var menuExpanded by remember { mutableStateOf(false) }
 
-  Surface(
-    modifier = modifier.fillMaxWidth(),
-    color = containerColor,
-    contentColor = contentColor,
-  ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .windowInsetsPadding(WindowInsets.statusBars)
-        .padding(horizontal = 8.dp, vertical = 6.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
+  TopAppBar(
+    modifier = modifier,
+    windowInsets = WindowInsets.statusBars,
+    colors = TopAppBarDefaults.topAppBarColors(
+      containerColor = containerColor,
+      navigationIconContentColor = contentColor,
+      titleContentColor = contentColor,
+      actionIconContentColor = contentColor,
+    ),
+    navigationIcon = {
       IconButton(
         onClick = onBack,
         modifier = Modifier.minimumInteractiveComponentSize(),
@@ -96,12 +95,9 @@ fun ViewerTopBar(
           contentDescription = stringResource(R.string.cd_navigate_back),
         )
       }
-
-      Column(
-        modifier = Modifier
-          .weight(1f)
-          .padding(horizontal = 4.dp),
-      ) {
+    },
+    title = {
+      Column {
         Text(
           text = title,
           style = MaterialTheme.typography.titleMedium,
@@ -118,7 +114,8 @@ fun ViewerTopBar(
           )
         }
       }
-
+    },
+    actions = {
       if (onToggleFavorite != null) {
         IconButton(
           onClick = onToggleFavorite,
@@ -224,8 +221,8 @@ fun ViewerTopBar(
           }
         }
       }
-    }
-  }
+    },
+  )
 }
 
 @Composable

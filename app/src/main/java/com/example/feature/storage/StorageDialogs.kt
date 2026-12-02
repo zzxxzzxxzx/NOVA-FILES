@@ -1,26 +1,22 @@
 package com.example.feature.storage
 
 import android.net.Uri
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,7 +38,7 @@ import com.example.core.analyzer.AnalyzerCatalogHelper
 import com.example.core.analyzer.DuplicateGroup
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
-import com.example.core.ui.components.NovaCard
+import com.example.core.ui.components.NovaSelectableCard
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -60,6 +56,8 @@ fun DuplicateCompareDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = {
       Column {
         Text("Compare ${group.items.size} Identical Copies")
@@ -86,25 +84,29 @@ fun DuplicateCompareDialog(
         group.items.forEachIndexed { idx, item ->
           val entry = item.entry
           val selected = entry.uri in selectedMap
+          val subtitleColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+          } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          }
           val modifiedLabel = if (entry.lastModifiedMillis > 0L) {
             dateFormat.format(Date(entry.lastModifiedMillis))
           } else {
             "Unknown modified date"
           }
-          NovaCard(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clickable { onToggleSelect(entry) },
+          NovaSelectableCard(
+            selected = selected,
+            onClick = { onToggleSelect(entry) },
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(14.dp),
           ) {
             Row(
               modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              Icon(
-                imageVector = if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                contentDescription = if (selected) "Selected" else "Not selected",
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+              Checkbox(
+                checked = selected,
+                onCheckedChange = null,
               )
               Spacer(modifier = Modifier.width(8.dp))
               Text(
@@ -118,18 +120,18 @@ fun DuplicateCompareDialog(
             Text(
               text = "Location: ${item.displayLocation}",
               style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              color = subtitleColor,
             )
             Text(
               text = "Modified: $modifiedLabel",
               style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              color = subtitleColor,
             )
             entry.mimeType?.let { mime ->
               Text(
                 text = "MIME: $mime",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary,
+                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.secondary,
               )
             }
           }
@@ -161,6 +163,8 @@ fun CustomLargeThresholdDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text("Custom Large File Size") },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -234,6 +238,8 @@ fun CustomOldDateRangeDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text("Custom Modified-Date Filter") },
     text = {
       Column(
@@ -319,6 +325,8 @@ fun CleanupReviewDialog(
 ) {
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text("Review & Clean ${entries.size} Item(s)") },
     text = {
       Column(
@@ -338,7 +346,7 @@ fun CleanupReviewDialog(
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         entries.take(25).forEach { entry ->
           Row(
             modifier = Modifier

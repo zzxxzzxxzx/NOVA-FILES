@@ -1,6 +1,7 @@
 package com.example.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -22,11 +23,14 @@ data class NovaSpacing(
 
 @Immutable
 data class NovaShapes(
+  val extraSmall: RoundedCornerShape = RoundedCornerShape(6.dp),
   val chip: RoundedCornerShape = RoundedCornerShape(10.dp),
   val button: RoundedCornerShape = RoundedCornerShape(12.dp),
   val card: RoundedCornerShape = RoundedCornerShape(14.dp),
-  val heroCard: RoundedCornerShape = RoundedCornerShape(16.dp),
+  val heroCard: RoundedCornerShape = RoundedCornerShape(18.dp),
   val searchField: RoundedCornerShape = RoundedCornerShape(14.dp),
+  val dialog: RoundedCornerShape = RoundedCornerShape(24.dp),
+  val sheet: RoundedCornerShape = RoundedCornerShape(24.dp),
 )
 
 @Immutable
@@ -46,46 +50,36 @@ data class NovaSurfaceTokens(
 
 fun createNovaSurfaceTokens(
   isDark: Boolean,
-  accentPrimary: Color,
-  primaryContainer: Color,
-): NovaSurfaceTokens {
-  return if (isDark) {
-    NovaSurfaceTokens(
-      isDark = true,
-      surfacePrimary = NovaColors.DarkSurface,
-      surfaceMuted = NovaColors.DarkSurfaceMuted,
-      surfaceSubtle = NovaColors.DarkSurfaceVariant,
-      border = NovaColors.DarkOutlineVariant,
-      selectedFill = primaryContainer,
-      selectedBorder = accentPrimary,
-      folderTint = NovaColors.FolderAccentDark,
-      apkTint = NovaColors.ApkAccentDark,
-      warningTint = NovaColors.WarningDark,
-      successTint = NovaColors.SuccessDark,
-    )
-  } else {
-    NovaSurfaceTokens(
-      isDark = false,
-      surfacePrimary = NovaColors.LightSurface,
-      surfaceMuted = NovaColors.LightSurfaceMuted,
-      surfaceSubtle = NovaColors.LightSurfaceVariant,
-      border = NovaColors.LightOutlineVariant,
-      selectedFill = primaryContainer,
-      selectedBorder = accentPrimary,
-      folderTint = NovaColors.FolderAccentLight,
-      apkTint = NovaColors.ApkAccentLight,
-      warningTint = NovaColors.WarningLight,
-      successTint = NovaColors.SuccessLight,
-    )
-  }
-}
+  colorScheme: ColorScheme,
+): NovaSurfaceTokens =
+  NovaSurfaceTokens(
+    isDark = isDark,
+    surfacePrimary = if (isDark) colorScheme.surfaceContainerLow else colorScheme.surfaceContainerLowest,
+    surfaceMuted = colorScheme.surfaceContainer,
+    surfaceSubtle = colorScheme.surfaceContainerHigh,
+    border = colorScheme.outlineVariant,
+    selectedFill = colorScheme.primaryContainer,
+    selectedBorder = colorScheme.primary,
+    folderTint = if (isDark) NovaColors.FolderAccentDark else NovaColors.FolderAccentLight,
+    apkTint = if (isDark) NovaColors.ApkAccentDark else NovaColors.ApkAccentLight,
+    warningTint = if (isDark) NovaColors.WarningDark else NovaColors.WarningLight,
+    successTint = if (isDark) NovaColors.SuccessDark else NovaColors.SuccessLight,
+  )
 
 val LocalNovaSpacing = staticCompositionLocalOf { NovaSpacing() }
 val LocalNovaShapes = staticCompositionLocalOf { NovaShapes() }
 val LocalNovaSurface = staticCompositionLocalOf {
-  createNovaSurfaceTokens(
+  NovaSurfaceTokens(
     isDark = false,
-    accentPrimary = Color(0xFF0066CC),
-    primaryContainer = Color(0xFFE6F0FA),
+    surfacePrimary = NovaColors.LightSurfaceContainerLowest,
+    surfaceMuted = NovaColors.LightSurfaceContainer,
+    surfaceSubtle = NovaColors.LightSurfaceContainerHigh,
+    border = NovaColors.LightOutlineVariant,
+    selectedFill = Color(0xFFE6F0FA),
+    selectedBorder = Color(0xFF0066CC),
+    folderTint = NovaColors.FolderAccentLight,
+    apkTint = NovaColors.ApkAccentLight,
+    warningTint = NovaColors.WarningLight,
+    successTint = NovaColors.SuccessLight,
   )
 }

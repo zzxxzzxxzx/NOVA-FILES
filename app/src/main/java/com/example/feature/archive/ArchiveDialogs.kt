@@ -13,15 +13,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,6 +66,8 @@ fun ArchivePasswordDialog(
       password = ""
       onDismiss()
     },
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     icon = { Icon(Icons.Filled.Lock, contentDescription = null) },
     title = { Text(title) },
     text = {
@@ -155,6 +154,8 @@ fun ExtractArchiveDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = {
       Text(if (selectedOnly) "Extract $selectedCount Selected Item(s)" else "Extract Archive")
     },
@@ -181,13 +182,11 @@ fun ExtractArchiveDialog(
               .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Icon(
-              imageVector = if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-              contentDescription = null,
-              tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(20.dp),
+            RadioButton(
+              selected = selected,
+              onClick = null,
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Icon(
               imageVector = Icons.Filled.FolderSpecial,
               contentDescription = null,
@@ -221,7 +220,7 @@ fun ExtractArchiveDialog(
           Text("Authorize New SAF Folder")
         }
 
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Row(
           modifier = Modifier
@@ -246,7 +245,7 @@ fun ExtractArchiveDialog(
           Switch(checked = createSubfolder, onCheckedChange = { createSubfolder = it })
         }
 
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Text(
           text = "Duplicate File Handling",
@@ -315,6 +314,8 @@ fun ArchiveDetailsDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text(metadata.archiveName) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

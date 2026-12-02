@@ -1,12 +1,8 @@
 package com.example.feature.categories
 
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,19 +21,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -45,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +50,8 @@ import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.BrowseEntryKind
 import com.example.core.storage.ByteFormatter
+import com.example.core.ui.components.NovaFilterChip
+import com.example.core.ui.components.NovaSelectableCard
 import com.example.core.ui.components.solidBadgeTint
 import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
@@ -84,10 +77,10 @@ fun LargeFilesContent(
   Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       items(SizeThresholdPreset.entries) { preset ->
-        FilterChip(
+        NovaFilterChip(
           selected = activeThreshold == preset,
+          label = preset.label,
           onClick = { onSelectThreshold(preset) },
-          label = { Text(preset.label, style = MaterialTheme.typography.labelMedium) },
         )
       }
     }
@@ -184,7 +177,6 @@ fun RecentlyAddedContent(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GenericCategoryItemRow(
   item: CategoryItem,
@@ -229,19 +221,14 @@ fun GenericCategoryItemRow(
       else -> null
     }
   }
+  val titleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+  val subtitleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier
@@ -252,7 +239,7 @@ fun GenericCategoryItemRow(
       Box(
         modifier = Modifier
           .size(46.dp)
-          .clip(NovaTheme.shapes.chip)
+          .clip(MaterialTheme.shapes.small)
           .background(solidBadgeTint(tint, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
@@ -290,14 +277,14 @@ fun GenericCategoryItemRow(
         Text(
           text = displayName,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = titleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitleOverride,
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -311,10 +298,9 @@ fun GenericCategoryItemRow(
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(12.dp),
         )
       } else {

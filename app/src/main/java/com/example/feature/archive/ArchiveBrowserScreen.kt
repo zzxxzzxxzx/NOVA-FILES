@@ -5,12 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,14 +25,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
@@ -51,10 +45,11 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -85,13 +80,16 @@ import com.example.core.archive.ArchiveOperationProgress
 import com.example.core.archive.ArchiveSortOption
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
+import androidx.compose.foundation.lazy.items
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
+import com.example.core.ui.components.NovaErrorState
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
 import com.example.core.ui.components.NovaSearchBar
+import com.example.core.ui.components.NovaSelectableCard
 import com.example.core.ui.components.NovaTopBar
 import com.example.core.ui.components.solidBadgeTint
 import com.example.ui.theme.NovaColors
@@ -187,7 +185,11 @@ fun ArchiveBrowserScreen(
     }
 
     if (uiState.isPreviewPreparing) {
-      LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+      LinearProgressIndicator(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+      )
     }
 
     Column(
@@ -331,10 +333,11 @@ fun ArchiveBrowserScreen(
                   verticalArrangement = Arrangement.spacedBy(12.dp),
                   modifier = Modifier.padding(24.dp),
                 ) {
-                  NovaEmptyState(
+                  NovaErrorState(
                     icon = Icons.Outlined.WarningAmber,
                     title = title,
                     description = message,
+                    retryLabel = null,
                   )
                   if (archiveEntry != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -399,46 +402,48 @@ fun ArchiveBrowserScreen(
     AnimatedVisibility(visible = uiState.canExtract && uiState.operationProgress == null) {
       Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = NovaTheme.surface.surfacePrimary,
-        border = BorderStroke(1.dp, NovaTheme.surface.border),
+        color = MaterialTheme.colorScheme.surfaceContainer,
       ) {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = NovaTheme.spacing.screenHorizontal, vertical = 10.dp),
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          if (uiState.isSelectionMode) {
-            NovaOutlinedButton(
-              text = "Clear",
-              onClick = viewModel::clearSelection,
-            )
-            NovaPrimaryButton(
-              text = "Extract Selected (${uiState.selectedPaths.size})",
-              icon = Icons.Filled.Unarchive,
-              onClick = viewModel::showExtractSelectedDialog,
-              modifier = Modifier
-                .weight(1f)
-                .testTag("extract_selected_button"),
-            )
-          } else {
-            if (meta != null) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .windowInsetsPadding(WindowInsets.navigationBars)
+              .padding(horizontal = NovaTheme.spacing.screenHorizontal, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            if (uiState.isSelectionMode) {
               NovaOutlinedButton(
-                text = "Details",
-                icon = Icons.Filled.Info,
-                onClick = viewModel::showDetailsDialog,
+                text = "Clear",
+                onClick = viewModel::clearSelection,
+              )
+              NovaPrimaryButton(
+                text = "Extract Selected (${uiState.selectedPaths.size})",
+                icon = Icons.Filled.Unarchive,
+                onClick = viewModel::showExtractSelectedDialog,
+                modifier = Modifier
+                  .weight(1f)
+                  .testTag("extract_selected_button"),
+              )
+            } else {
+              if (meta != null) {
+                NovaOutlinedButton(
+                  text = "Details",
+                  icon = Icons.Filled.Info,
+                  onClick = viewModel::showDetailsDialog,
+                )
+              }
+              NovaPrimaryButton(
+                text = "Extract All",
+                icon = Icons.Filled.Unarchive,
+                onClick = viewModel::showExtractAllDialog,
+                modifier = Modifier
+                  .weight(1f)
+                  .testTag("extract_all_button"),
               )
             }
-            NovaPrimaryButton(
-              text = "Extract All",
-              icon = Icons.Filled.Unarchive,
-              onClick = viewModel::showExtractAllDialog,
-              modifier = Modifier
-                .weight(1f)
-                .testTag("extract_all_button"),
-            )
           }
         }
       }
@@ -478,7 +483,6 @@ fun ArchiveBrowserScreen(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ArchiveEntryRow(
   item: ArchiveEntryItem,
@@ -488,7 +492,12 @@ private fun ArchiveEntryRow(
   onClick: () -> Unit,
   onLongClick: () -> Unit,
 ) {
-  val surfaceTokens = NovaTheme.surface
+  val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else NovaTheme.surface.surfacePrimary
+  val subtitleColor = if (isSelected) {
+    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+  } else {
+    MaterialTheme.colorScheme.onSurfaceVariant
+  }
   val (icon, tint) = iconAndColorForArchiveEntry(item)
   val subtitle = remember(item, showFullPathHint) {
     buildString {
@@ -511,30 +520,22 @@ private fun ArchiveEntryRow(
     }
   }
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
+    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
   ) {
     Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 12.dp, vertical = 10.dp),
+      modifier = Modifier.fillMaxWidth(),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Box(
         modifier = Modifier
           .size(42.dp)
-          .clip(NovaTheme.shapes.chip)
-          .background(solidBadgeTint(tint, MaterialTheme.colorScheme.surface)),
+          .clip(MaterialTheme.shapes.small)
+          .background(solidBadgeTint(tint, containerColor)),
         contentAlignment = Alignment.Center,
       ) {
         Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
@@ -544,14 +545,13 @@ private fun ArchiveEntryRow(
         Text(
           text = item.name,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitle,
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -567,10 +567,9 @@ private fun ArchiveEntryRow(
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(4.dp),
         )
       }
@@ -614,6 +613,8 @@ private fun ArchiveProgressCard(
         .fillMaxWidth()
         .height(6.dp)
         .clip(CircleShape),
+      color = MaterialTheme.colorScheme.primary,
+      trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
       strokeCap = StrokeCap.Round,
     )
     Spacer(modifier = Modifier.height(4.dp))

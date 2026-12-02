@@ -124,7 +124,7 @@
     <string name="settings_storage_manage">Storage Analyzer</string>
     <string name="settings_storage_manage_desc">Analyze storage, duplicates, large/old files &amp; SAF grants</string>
     <string name="settings_about_title">About NOVA Files</string>
-    <string name="settings_about_version">Version 1.10.0 • Trash &amp; File Recovery</string>
+    <string name="settings_about_version">Version 1.12.0 • Material 3 UI</string>
     <string name="settings_trash_desc">Restore deleted items or permanently clear Trash</string>
     <string name="settings_hidden_files">Show Hidden Files</string>
     <string name="settings_hidden_files_desc">Display dot-prefixed files in permitted filesystem directories</string>

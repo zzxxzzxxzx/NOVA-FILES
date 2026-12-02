@@ -2,9 +2,7 @@ package com.example.feature.permissions
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
@@ -35,7 +32,6 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,8 +49,8 @@ import com.example.core.storage.StoragePermissionState
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
+import com.example.core.ui.components.NovaStatusPill
 import com.example.core.ui.components.NovaTopBar
-import com.example.core.ui.components.solidBadgeTint
 import com.example.ui.theme.NovaTheme
 
 @Composable
@@ -117,7 +113,7 @@ fun StoragePermissionScreen(
             Box(
               modifier = Modifier
                 .size(56.dp)
-                .clip(NovaTheme.shapes.card)
+                .clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.primaryContainer),
               contentAlignment = Alignment.Center,
             ) {
@@ -322,28 +318,19 @@ fun PermissionStateChip(
   state: StoragePermissionState,
   modifier: Modifier = Modifier,
 ) {
-  val baseSurface = MaterialTheme.colorScheme.surface
-  val (fg, bg) = when (state) {
-    StoragePermissionState.ACCESS_GRANTED -> NovaTheme.surface.successTint to solidBadgeTint(NovaTheme.surface.successTint, baseSurface)
+  val accentColor = when (state) {
+    StoragePermissionState.ACCESS_GRANTED -> NovaTheme.surface.successTint
     StoragePermissionState.ACCESS_DENIED,
-    StoragePermissionState.ACCESS_REVOKED -> NovaTheme.surface.warningTint to solidBadgeTint(NovaTheme.surface.warningTint, baseSurface)
-    StoragePermissionState.SETTINGS_OPENED -> MaterialTheme.colorScheme.secondary to MaterialTheme.colorScheme.secondaryContainer
+    StoragePermissionState.ACCESS_REVOKED -> NovaTheme.surface.warningTint
+    StoragePermissionState.SETTINGS_OPENED -> MaterialTheme.colorScheme.secondary
     StoragePermissionState.ACCESS_REQUIRED,
-    StoragePermissionState.NOT_REQUESTED -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.primaryContainer
+    StoragePermissionState.NOT_REQUESTED -> MaterialTheme.colorScheme.primary
   }
-  Surface(
+  NovaStatusPill(
+    text = state.label,
+    accentColor = accentColor,
     modifier = modifier,
-    shape = CircleShape,
-    color = bg,
-    border = BorderStroke(1.dp, NovaTheme.surface.border),
-  ) {
-    Text(
-      text = state.label,
-      style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-      color = fg,
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-    )
-  }
+  )
 }
 
 @Composable
@@ -359,7 +346,7 @@ private fun CapabilityBullet(
     Box(
       modifier = Modifier
         .size(34.dp)
-        .clip(NovaTheme.shapes.chip)
+        .clip(MaterialTheme.shapes.small)
         .background(MaterialTheme.colorScheme.primaryContainer),
       contentAlignment = Alignment.Center,
     ) {

@@ -1,9 +1,6 @@
 package com.example.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
@@ -37,12 +33,12 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -227,7 +223,6 @@ fun NovaFileItem(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NovaEntryListRow(
   name: String,
@@ -249,9 +244,11 @@ private fun NovaEntryListRow(
   onAction: (ItemContextAction) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val tokens = NovaTheme.surface
-  val borderColor = if (isSelected) tokens.selectedBorder else tokens.border
-  val containerColor = if (isSelected) tokens.selectedFill else tokens.surfacePrimary
+  val containerColor = if (isSelected) {
+    MaterialTheme.colorScheme.primaryContainer
+  } else {
+    NovaTheme.surface.surfacePrimary
+  }
   val badgeFill = solidBadgeTint(accentColor, containerColor)
   val effectiveAlpha = when {
     isUnavailable -> 0.68f
@@ -259,21 +256,13 @@ private fun NovaEntryListRow(
     else -> 1f
   }
 
-  Surface(
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
     modifier = modifier
       .fillMaxWidth()
-      .alpha(effectiveAlpha)
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(
-        onClick = onClick,
-        onLongClick = onLongClick,
-      ),
-    shape = NovaTheme.shapes.card,
-    color = containerColor,
-    tonalElevation = 0.dp,
-    shadowElevation = 0.dp,
-    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
+      .alpha(effectiveAlpha),
   ) {
     Row(
       modifier = Modifier
@@ -284,7 +273,7 @@ private fun NovaEntryListRow(
       Box(
         modifier = Modifier
           .size(42.dp)
-          .clip(NovaTheme.shapes.chip)
+          .clip(MaterialTheme.shapes.small)
           .background(badgeFill),
         contentAlignment = Alignment.Center,
       ) {
@@ -324,17 +313,22 @@ private fun NovaEntryListRow(
         Text(
           text = subtitle,
           style = MaterialTheme.typography.bodySmall,
-          color = if (isUnavailable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+          color = if (isUnavailable) {
+            MaterialTheme.colorScheme.error
+          } else if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+          } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          },
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(12.dp),
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
+          modifier = Modifier.padding(end = 6.dp),
         )
       } else {
         NovaItemActionMenu(
@@ -352,7 +346,6 @@ private fun NovaEntryListRow(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NovaEntryGridCard(
   name: String,
@@ -374,9 +367,11 @@ private fun NovaEntryGridCard(
   onAction: (ItemContextAction) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val tokens = NovaTheme.surface
-  val borderColor = if (isSelected) tokens.selectedBorder else tokens.border
-  val containerColor = if (isSelected) tokens.selectedFill else tokens.surfacePrimary
+  val containerColor = if (isSelected) {
+    MaterialTheme.colorScheme.primaryContainer
+  } else {
+    NovaTheme.surface.surfacePrimary
+  }
   val badgeFill = solidBadgeTint(accentColor, containerColor)
   val effectiveAlpha = when {
     isUnavailable -> 0.68f
@@ -384,21 +379,13 @@ private fun NovaEntryGridCard(
     else -> 1f
   }
 
-  Surface(
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
     modifier = modifier
       .fillMaxWidth()
-      .alpha(effectiveAlpha)
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(
-        onClick = onClick,
-        onLongClick = onLongClick,
-      ),
-    shape = NovaTheme.shapes.card,
-    color = containerColor,
-    tonalElevation = 0.dp,
-    shadowElevation = 0.dp,
-    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
+      .alpha(effectiveAlpha),
   ) {
     Column(modifier = Modifier.padding(12.dp)) {
       Row(
@@ -409,7 +396,7 @@ private fun NovaEntryGridCard(
         Box(
           modifier = Modifier
             .size(42.dp)
-            .clip(NovaTheme.shapes.chip)
+            .clip(MaterialTheme.shapes.small)
             .background(badgeFill),
           contentAlignment = Alignment.Center,
         ) {
@@ -421,11 +408,9 @@ private fun NovaEntryGridCard(
           )
         }
         if (isSelectionMode) {
-          Icon(
-            imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-            contentDescription = if (isSelected) "Selected" else "Not selected",
-            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
+          Checkbox(
+            checked = isSelected,
+            onCheckedChange = null,
           )
         } else {
           NovaItemActionMenu(
@@ -466,7 +451,13 @@ private fun NovaEntryGridCard(
       Text(
         text = subtitle,
         style = MaterialTheme.typography.bodySmall,
-        color = if (isUnavailable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (isUnavailable) {
+          MaterialTheme.colorScheme.error
+        } else if (isSelected) {
+          MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+        } else {
+          MaterialTheme.colorScheme.onSurfaceVariant
+        },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )

@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.novafiles.kxmpzq"
     minSdk = 26
     targetSdk = 36
-    versionCode = 13
-    versionName = "1.10.0"
+    versionCode = 15
+    versionName = "1.12.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

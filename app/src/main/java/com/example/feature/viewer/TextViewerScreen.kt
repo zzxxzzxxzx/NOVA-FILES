@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TextDecrease
 import androidx.compose.material.icons.filled.TextIncrease
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,8 +67,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
+import com.example.core.ui.components.NovaFilterChip
 import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaSearchBar
+import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
 import kotlinx.coroutines.launch
 
@@ -96,10 +97,10 @@ fun TextViewerScreen(
 
   val systemDark = isSystemInDarkTheme()
   val readerDark = uiState.forceDarkReader ?: systemDark
-  val readerBg = if (readerDark) Color(0xFF0A121E) else Color(0xFFF9FBFD)
-  val readerFg = if (readerDark) Color(0xFFE6EFF8) else Color(0xFF0E1B2A)
-  val lineNumColor = if (readerDark) Color(0xFF6B849E) else Color(0xFF7B8FA6)
-  val matchHighlightBg = if (readerDark) Color(0xFF0EA5E9).copy(alpha = 0.35f) else Color(0xFF38BDF8).copy(alpha = 0.35f)
+  val readerBg = if (readerDark) NovaColors.DarkBackground else NovaColors.LightBackground
+  val readerFg = if (readerDark) NovaColors.DarkOnBackground else NovaColors.LightOnBackground
+  val lineNumColor = if (readerDark) NovaColors.DarkOnSurfaceVariant else NovaColors.LightOnSurfaceVariant
+  val matchHighlightBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 
   val monoFamily = remember { FontFamily(Font(R.font.jetbrains_mono)) }
 
@@ -157,23 +158,23 @@ fun TextViewerScreen(
       horizontalArrangement = Arrangement.spacedBy(6.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      FilterChip(
+      NovaFilterChip(
         selected = uiState.monospace,
+        label = if (uiState.monospace) "Mono" else "Sans",
         onClick = viewModel::toggleMonospace,
-        label = { Text(if (uiState.monospace) "Mono" else "Sans") },
         leadingIcon = { Icon(Icons.Filled.Code, contentDescription = null, modifier = Modifier.size(16.dp)) },
       )
-      FilterChip(
+      NovaFilterChip(
         selected = uiState.wordWrap,
+        label = "Wrap",
         onClick = viewModel::toggleWordWrap,
-        label = { Text("Wrap") },
         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.WrapText, contentDescription = null, modifier = Modifier.size(16.dp)) },
       )
       if (uiState.content?.isJson == true && uiState.content?.hasNextChunk == false) {
-        FilterChip(
+        NovaFilterChip(
           selected = uiState.prettyJsonEnabled,
+          label = "Format JSON",
           onClick = viewModel::togglePrettyJson,
-          label = { Text("Format JSON") },
           leadingIcon = { Icon(Icons.Filled.DataObject, contentDescription = null, modifier = Modifier.size(16.dp)) },
         )
       }
@@ -240,7 +241,13 @@ fun TextViewerScreen(
       }
     }
 
-    HorizontalDivider(color = lineNumColor.copy(alpha = 0.2f))
+    HorizontalDivider(
+      color = if (uiState.forceDarkReader == null) {
+        MaterialTheme.colorScheme.outlineVariant
+      } else {
+        lineNumColor.copy(alpha = 0.25f)
+      },
+    )
 
     val doc = uiState.content
     when {
@@ -276,7 +283,8 @@ fun TextViewerScreen(
       doc != null -> {
         if (doc.isTruncated) {
           Surface(
-            color = NovaTheme.surface.selectedFill,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.fillMaxWidth(),
           ) {
             Row(
@@ -287,7 +295,7 @@ fun TextViewerScreen(
               Text(
                 text = "Streaming ${ByteFormatter.format(doc.bytesLoaded)} chunk for fast preview.",
                 style = MaterialTheme.typography.labelMedium,
-                color = readerFg,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.weight(1f),
               )
               if (doc.hasNextChunk) {

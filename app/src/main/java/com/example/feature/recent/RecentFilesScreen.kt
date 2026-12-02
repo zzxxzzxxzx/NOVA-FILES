@@ -1,5 +1,6 @@
 package com.example.feature.recent
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,9 +19,11 @@ import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -39,8 +42,8 @@ import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
 import com.example.core.storage.FileViewMode
 import com.example.core.ui.components.ItemContextAction
-import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
+import com.example.core.ui.components.NovaErrorState
 import com.example.core.ui.components.NovaFileItem
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
@@ -94,7 +97,11 @@ fun RecentFilesScreen(
     )
 
     if (uiState.isRefreshing) {
-      LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+      LinearProgressIndicator(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+      )
     }
 
     Column(
@@ -110,12 +117,20 @@ fun RecentFilesScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         if (uiState.unavailableCount > 0) {
-          NovaCard(
+          Card(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.errorContainer,
+              contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
           ) {
             Row(
-              modifier = Modifier.fillMaxWidth(),
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -126,17 +141,21 @@ fun RecentFilesScreen(
                 Icon(
                   imageVector = Icons.Outlined.WarningAmber,
                   contentDescription = null,
-                  tint = MaterialTheme.colorScheme.error,
+                  tint = MaterialTheme.colorScheme.onErrorContainer,
                   modifier = Modifier.size(20.dp),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                   text = "${uiState.unavailableCount} file(s) are no longer available.",
                   style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurface,
                 )
               }
-              TextButton(onClick = onRemoveUnavailable) {
+              TextButton(
+                onClick = onRemoveUnavailable,
+                colors = ButtonDefaults.textButtonColors(
+                  contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+              ) {
                 Icon(
                   imageVector = Icons.Filled.CleaningServices,
                   contentDescription = null,
@@ -150,39 +169,12 @@ fun RecentFilesScreen(
         }
 
         if (uiState.errorMessage != null) {
-          NovaCard(
-            modifier = Modifier
-              .fillMaxWidth()
-              .testTag("recent_error_card"),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-          ) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-              Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Icon(
-                  imageVector = Icons.Outlined.ErrorOutline,
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.error,
-                  modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                  text = uiState.errorMessage,
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
-              }
-              TextButton(onClick = onRefresh) {
-                Text("Retry")
-              }
-            }
-          }
+          NovaErrorState(
+            title = stringResource(R.string.recent_title),
+            description = uiState.errorMessage,
+            onRetry = onRefresh,
+            modifier = Modifier.testTag("recent_error_card"),
+          )
         }
 
         if ((uiState.isLoading || uiState.isRefreshing) && uiState.items.isEmpty()) {
@@ -252,6 +244,8 @@ fun RecentFilesScreen(
   if (uiState.showClearConfirmDialog) {
     AlertDialog(
       onDismissRequest = onDismissClearHistory,
+      shape = MaterialTheme.shapes.extraLarge,
+      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
       title = { Text(stringResource(R.string.action_clear_history)) },
       text = {
         Text(

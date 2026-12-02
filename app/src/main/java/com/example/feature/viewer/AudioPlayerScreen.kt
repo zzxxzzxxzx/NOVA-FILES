@@ -157,9 +157,9 @@ fun AudioPlayerScreen(
             Box(
               modifier = Modifier
                 .size(210.dp)
-                .clip(NovaTheme.shapes.heroCard)
+                .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.primaryContainer)
-                .border(1.dp, NovaTheme.surface.border, NovaTheme.shapes.heroCard),
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
               contentAlignment = Alignment.Center,
             ) {
               if (art != null && !art.isRecycled) {

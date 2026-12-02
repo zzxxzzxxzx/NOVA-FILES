@@ -1,6 +1,5 @@
 package com.example.feature.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -35,13 +33,16 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import com.example.core.ui.components.ItemContextAction
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
+import com.example.core.ui.components.NovaErrorState
 import com.example.core.ui.components.NovaFileItem
 import com.example.core.ui.components.NovaFolderItem
 import com.example.core.ui.components.NovaIconActionButton
@@ -79,6 +81,8 @@ import com.example.feature.recent.formatRelativeOpenedTime
 import com.example.navigation.NovaRoute
 import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
+
+@OptIn(ExperimentalMaterial3Api::class)
 
 @Composable
 fun HomeScreen(
@@ -100,49 +104,45 @@ fun HomeScreen(
   modifier: Modifier = Modifier,
 ) {
   Column(modifier = modifier.fillMaxWidth()) {
-    // Simplified Minimal Header
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .windowInsetsPadding(WindowInsets.statusBars)
-        .padding(
-          horizontal = NovaTheme.spacing.screenHorizontal,
-          vertical = NovaTheme.spacing.sm,
-        ),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-          modifier = Modifier
-            .size(36.dp)
-            .clip(NovaTheme.shapes.chip)
-            .background(MaterialTheme.colorScheme.primaryContainer),
-          contentAlignment = Alignment.Center,
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Folder,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-          )
+    TopAppBar(
+      windowInsets = WindowInsets.statusBars,
+      colors = TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.background,
+        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        titleContentColor = MaterialTheme.colorScheme.onBackground,
+        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+      ),
+      title = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Box(
+            modifier = Modifier
+              .size(36.dp)
+              .clip(MaterialTheme.shapes.small)
+              .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Folder,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onPrimaryContainer,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+          Spacer(modifier = Modifier.width(10.dp))
+          Column {
+            Text(
+              text = stringResource(R.string.app_name),
+              style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            )
+            Text(
+              text = uiState.greeting,
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
         }
-        Spacer(modifier = Modifier.width(10.dp))
-        Column {
-          Text(
-            text = "NOVA Files",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground,
-          )
-          Text(
-            text = uiState.greeting,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-      }
-
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      },
+      actions = {
         NovaIconActionButton(
           icon = Icons.Filled.DeleteOutline,
           contentDescription = stringResource(R.string.trash_title),
@@ -161,10 +161,11 @@ fun HomeScreen(
           onClick = { onNavigate(NovaRoute.Settings) },
           modifier = Modifier.testTag("home_settings_button"),
         )
-      }
-    }
+        Spacer(modifier = Modifier.width(6.dp))
+      },
+    )
 
-    HorizontalDivider(color = NovaTheme.surface.border)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
     NovaAdaptiveLayoutBox { widthClass ->
       val quickAccessColumns = if (widthClass == NovaWindowWidthClass.COMPACT) 4 else 8
@@ -315,38 +316,45 @@ fun HomeScreen(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
               items(summaryCategories, key = { it.first.name }) { (category, icon) ->
                 val count = uiState.categoryCounts[category]
-                Surface(
+                SuggestionChip(
                   onClick = { onNavigate(NovaRoute.CategoryDetail(category.name)) },
-                  shape = NovaTheme.shapes.chip,
-                  color = NovaTheme.surface.surfacePrimary,
-                  border = BorderStroke(1.dp, NovaTheme.surface.border),
                   modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                  Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  ) {
+                  shape = MaterialTheme.shapes.small,
+                  colors = SuggestionChipDefaults.suggestionChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    iconContentColor = MaterialTheme.colorScheme.primary,
+                  ),
+                  border = SuggestionChipDefaults.suggestionChipBorder(
+                    enabled = true,
+                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                  ),
+                  icon = {
                     Icon(
                       imageVector = icon,
                       contentDescription = null,
-                      tint = MaterialTheme.colorScheme.primary,
                       modifier = Modifier.size(18.dp),
                     )
-                    Text(
-                      text = category.label,
-                      style = MaterialTheme.typography.labelLarge,
-                      color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (count != null) {
+                  },
+                  label = {
+                    Row(
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                       Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        text = category.label,
+                        style = MaterialTheme.typography.labelLarge,
                       )
+                      if (count != null) {
+                        Text(
+                          text = count.toString(),
+                          style = MaterialTheme.typography.labelMedium,
+                          color = MaterialTheme.colorScheme.primary,
+                        )
+                      }
                     }
-                  }
-                }
+                  },
+                )
               }
             }
           }
@@ -360,8 +368,9 @@ fun HomeScreen(
             )
 
             if (uiState.recentError != null) {
-              HomeSectionErrorCard(
-                message = uiState.recentError,
+              NovaErrorState(
+                title = stringResource(R.string.home_recent_files),
+                description = uiState.recentError,
                 onRetry = onRefreshStorage,
               )
             }
@@ -420,8 +429,9 @@ fun HomeScreen(
             )
 
             if (uiState.favoritesError != null) {
-              HomeSectionErrorCard(
-                message = uiState.favoritesError,
+              NovaErrorState(
+                title = stringResource(R.string.home_favorites),
+                description = uiState.favoritesError,
                 onRetry = onRefreshStorage,
               )
             }
@@ -586,43 +596,6 @@ fun HomeScreen(
 
   uiState.propertiesDialog?.let { info ->
     FilePropertiesDialog(info = info, onDismiss = onDismissProperties)
-  }
-}
-
-@Composable
-private fun HomeSectionErrorCard(
-  message: String,
-  onRetry: () -> Unit,
-) {
-  NovaCard(
-    modifier = Modifier.fillMaxWidth(),
-  ) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      Row(
-        modifier = Modifier.weight(1f),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Icon(
-          imageVector = Icons.Outlined.ErrorOutline,
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.error,
-          modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-          text = message,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-      }
-      TextButton(onClick = onRetry) {
-        Text("Retry")
-      }
-    }
   }
 }
 

@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
+import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaSearchBar
 import com.example.ui.theme.NovaTheme
@@ -154,14 +155,13 @@ fun PdfViewerScreen(
           .padding(horizontal = NovaTheme.spacing.screenHorizontal, vertical = 6.dp),
       ) {
         if (!uiState.searchSupported) {
-          Surface(
-            shape = NovaTheme.shapes.card,
-            color = NovaTheme.surface.surfaceMuted,
-            border = BorderStroke(1.dp, NovaTheme.surface.border),
+          NovaCard(
+            elevated = false,
             modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
           ) {
             Row(
-              modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+              modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -272,8 +272,8 @@ fun PdfViewerScreen(
           // Clean Bottom Controls Pill (Page navigation + Zoom)
           Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, NovaTheme.surface.border),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
               .align(Alignment.BottomCenter)
               .windowInsetsPadding(WindowInsets.navigationBars)
@@ -347,6 +347,8 @@ fun PdfViewerScreen(
     var pageInput by remember { mutableStateOf(currentPage.toString()) }
     AlertDialog(
       onDismissRequest = { showJumpDialog = false },
+      shape = MaterialTheme.shapes.extraLarge,
+      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
       title = { Text("Go to Page") },
       text = {
         OutlinedTextField(
@@ -378,6 +380,8 @@ fun PdfViewerScreen(
   if (showDocInfoDialog) {
     AlertDialog(
       onDismissRequest = { showDocInfoDialog = false },
+      shape = MaterialTheme.shapes.extraLarge,
+      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
       title = { Text("Document Information") },
       text = {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -413,9 +417,9 @@ private fun PdfPageCard(
 
   val currentBmp = bitmap
   Surface(
-    shape = NovaTheme.shapes.card,
+    shape = MaterialTheme.shapes.medium,
     color = Color.White,
-    border = BorderStroke(1.dp, NovaTheme.surface.border),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     modifier = Modifier
       .fillMaxWidth()
       .widthIn(max = 760.dp),

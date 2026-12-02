@@ -1,12 +1,8 @@
 package com.example.feature.categories
 
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,17 +19,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.InstallMobile
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -41,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +44,7 @@ import com.example.core.categories.CategoryItem
 import com.example.core.favorites.entryKeySet
 import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
+import com.example.core.ui.components.NovaSelectableCard
 import com.example.core.ui.components.solidBadgeTint
 import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
@@ -99,7 +92,6 @@ fun ApkLibraryContent(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ApkRow(
   item: CategoryItem,
@@ -119,8 +111,7 @@ private fun ApkRow(
   val metadata by produceState<ApkMetadata?>(initialValue = null, item.entry.uri) {
     value = loadApkMetadata(item)
   }
-  val surfaceTokens = NovaTheme.surface
-  val apkTint = surfaceTokens.apkTint
+  val apkTint = NovaTheme.surface.apkTint
   val titleText = metadata?.takeIf { it.isValid }?.appName ?: item.entry.name
   val subtitleText = when (val meta = metadata) {
     null -> "${ByteFormatter.format(item.entry.sizeBytes)} • Reading package info…"
@@ -134,19 +125,18 @@ private fun ApkRow(
       "Invalid APK • ${ByteFormatter.format(item.entry.sizeBytes)}"
     }
   }
+  val titleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+  val subtitleColor = when {
+    metadata?.isValid == false -> MaterialTheme.colorScheme.error
+    isSelected -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
+  }
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier
@@ -157,7 +147,7 @@ private fun ApkRow(
       Box(
         modifier = Modifier
           .size(46.dp)
-          .clip(NovaTheme.shapes.chip)
+          .clip(MaterialTheme.shapes.small)
           .background(solidBadgeTint(apkTint, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
@@ -182,14 +172,14 @@ private fun ApkRow(
         Text(
           text = titleText,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = titleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitleText,
           style = MaterialTheme.typography.bodySmall,
-          color = if (metadata?.isValid == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -203,10 +193,9 @@ private fun ApkRow(
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(12.dp),
         )
       } else {
@@ -278,7 +267,6 @@ fun ArchivesLibraryContent(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ArchiveRow(
   item: CategoryItem,
@@ -294,7 +282,6 @@ private fun ArchiveRow(
   onProperties: () -> Unit,
   onGoToLocation: (() -> Unit)?,
 ) {
-  val surfaceTokens = NovaTheme.surface
   val archiveInfo = remember(item.entry.uri, item.entry.name) {
     CategoryCatalogHelper.recognizeArchive(item.entry)
   }
@@ -315,19 +302,14 @@ private fun ArchiveRow(
     if (dateText.isNotEmpty()) append(" • $dateText")
     append(" • $capabilityLabel")
   }
+  val titleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+  val subtitleColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) surfaceTokens.selectedFill else surfaceTokens.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) surfaceTokens.selectedBorder else surfaceTokens.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier
@@ -338,7 +320,7 @@ private fun ArchiveRow(
       Box(
         modifier = Modifier
           .size(44.dp)
-          .clip(NovaTheme.shapes.chip)
+          .clip(MaterialTheme.shapes.small)
           .background(solidBadgeTint(NovaColors.ArchiveAccent, MaterialTheme.colorScheme.surface)),
         contentAlignment = Alignment.Center,
       ) {
@@ -349,14 +331,14 @@ private fun ArchiveRow(
         Text(
           text = displayName,
           style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
+          color = titleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitle,
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -370,10 +352,9 @@ private fun ArchiveRow(
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(12.dp),
         )
       } else {

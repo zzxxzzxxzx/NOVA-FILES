@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,7 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +59,7 @@ import com.example.core.storage.ByteFormatter
 import com.example.core.storage.MediaCategory
 import com.example.core.storage.StorageVolumeKind
 import com.example.core.ui.components.NovaCard
+import com.example.core.ui.components.NovaFilterChip
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaStorageUsageCard
@@ -174,10 +174,10 @@ fun StorageScreen(
           modifier = Modifier.fillMaxWidth(),
         ) {
           items(StorageAnalyzerTab.entries) { tab ->
-            FilterChip(
+            NovaFilterChip(
               selected = uiState.activeTab == tab,
+              label = tab.label,
               onClick = { viewModel.selectTab(tab) },
-              label = { Text(tab.label) },
               modifier = Modifier.testTag("storage_tab_${tab.name.lowercase()}"),
             )
           }
@@ -520,6 +520,8 @@ private fun AnalyzerProgressBanner(
           .fillMaxWidth()
           .height(6.dp)
           .clip(CircleShape),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         strokeCap = StrokeCap.Round,
       )
     } else {
@@ -528,6 +530,8 @@ private fun AnalyzerProgressBanner(
           .fillMaxWidth()
           .height(6.dp)
           .clip(CircleShape),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         strokeCap = StrokeCap.Round,
       )
     }
@@ -545,37 +549,39 @@ private fun SelectionActionFooter(
   val hasFiles = selectedEntries.any { !it.isDirectory }
   Surface(
     modifier = Modifier.fillMaxWidth(),
-    color = NovaTheme.surface.surfacePrimary,
-    border = BorderStroke(1.dp, NovaTheme.surface.border),
+    color = MaterialTheme.colorScheme.surfaceContainer,
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .windowInsetsPadding(WindowInsets.navigationBars)
-        .padding(horizontal = 16.dp, vertical = 10.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = "${selectedEntries.size} item(s) • ${ByteFormatter.format(selectedTotalBytes)}",
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (hasFiles) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .windowInsetsPadding(WindowInsets.navigationBars)
+          .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = "${selectedEntries.size} item(s) • ${ByteFormatter.format(selectedTotalBytes)}",
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          if (hasFiles) {
+            NovaOutlinedButton(
+              text = "Share",
+              icon = Icons.Outlined.Share,
+              onClick = onShare,
+              enabled = !isDeleting,
+            )
+          }
           NovaOutlinedButton(
-            text = "Share",
-            icon = Icons.Outlined.Share,
-            onClick = onShare,
+            text = if (isDeleting) "Deleting…" else "Delete",
+            icon = Icons.Filled.DeleteSweep,
+            onClick = onDelete,
             enabled = !isDeleting,
           )
         }
-        NovaOutlinedButton(
-          text = if (isDeleting) "Deleting…" else "Delete",
-          icon = Icons.Filled.DeleteSweep,
-          onClick = onDelete,
-          enabled = !isDeleting,
-        )
       }
     }
   }

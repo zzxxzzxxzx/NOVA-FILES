@@ -7,10 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +35,6 @@ import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -53,17 +48,15 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -94,11 +87,13 @@ import com.example.core.trash.TrashSortOrder
 import com.example.core.ui.components.NovaAdaptiveLayoutBox
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
+import com.example.core.ui.components.NovaErrorState
 import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaLoadingIndicator
 import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
 import com.example.core.ui.components.NovaSearchBar
+import com.example.core.ui.components.NovaSelectableCard
 import com.example.core.ui.components.NovaTopBar
 import com.example.core.ui.components.NovaWindowWidthClass
 import com.example.core.ui.components.solidBadgeTint
@@ -148,7 +143,11 @@ fun TrashScreen(
     }
   }
 
-  Column(modifier = modifier.fillMaxSize()) {
+  Column(
+    modifier = modifier
+      .fillMaxSize()
+      .windowInsetsPadding(WindowInsets.navigationBars),
+  ) {
     if (uiState.isSelectionMode) {
       NovaTopBar(
         title = "${uiState.selectedIds.size} selected",
@@ -218,7 +217,11 @@ fun TrashScreen(
     }
 
     if (uiState.isBusy) {
-      LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+      LinearProgressIndicator(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+      )
     }
 
     NovaAdaptiveLayoutBox { widthClass ->
@@ -264,13 +267,11 @@ fun TrashScreen(
                 NovaLoadingIndicator(label = stringResource(R.string.trash_loading))
               }
               uiState.errorMessage != null && uiState.items.isEmpty() -> {
-                NovaEmptyState(
-                  icon = Icons.Outlined.ErrorOutline,
+                NovaErrorState(
                   title = stringResource(R.string.trash_error_title),
                   description = uiState.errorMessage,
-                  actionLabel = stringResource(R.string.home_refresh),
-                  actionIcon = Icons.Filled.Refresh,
-                  onAction = viewModel::refresh,
+                  retryLabel = stringResource(R.string.home_refresh),
+                  onRetry = viewModel::refresh,
                 )
               }
               uiState.items.isEmpty() -> {
@@ -360,6 +361,8 @@ fun TrashScreen(
       }
       AlertDialog(
         onDismissRequest = viewModel::dismissDialog,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(stringResource(R.string.trash_permanent_delete_title)) },
         text = { Text(msg) },
         confirmButton = {
@@ -384,6 +387,8 @@ fun TrashScreen(
     is TrashDialog.ConfirmEmptyTrash -> {
       AlertDialog(
         onDismissRequest = viewModel::dismissDialog,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(stringResource(R.string.trash_empty_confirm_title)) },
         text = {
           Text(
@@ -412,6 +417,8 @@ fun TrashScreen(
     is TrashDialog.RestoreConflictPrompt -> {
       AlertDialog(
         onDismissRequest = { viewModel.resolveRestoreConflict(RestoreConflictResolution.CANCEL) },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(stringResource(R.string.trash_conflict_title)) },
         text = {
           Text(
@@ -442,6 +449,8 @@ fun TrashScreen(
     is TrashDialog.MissingParentPrompt -> {
       AlertDialog(
         onDismissRequest = { viewModel.resolveMissingParent(false) },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = { Text(stringResource(R.string.trash_missing_parent_title)) },
         text = {
           Text(
@@ -487,16 +496,13 @@ private fun TrashSelectionActionBar(
   onRestore: () -> Unit,
   onDeleteForever: () -> Unit,
 ) {
-  Surface(
+  NovaCard(
     modifier = Modifier.fillMaxWidth(),
-    shape = NovaTheme.shapes.card,
-    color = NovaTheme.surface.surfacePrimary,
-    border = BorderStroke(1.dp, NovaTheme.surface.border),
+    elevated = false,
+    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
   ) {
     Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 14.dp, vertical = 10.dp),
+      modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -525,7 +531,6 @@ private fun TrashSelectionActionBar(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrashListRow(
   item: TrashItem,
@@ -537,9 +542,12 @@ private fun TrashListRow(
   onDeletePermanently: () -> Unit,
   onDetails: () -> Unit,
 ) {
-  val tokens = NovaTheme.surface
-  val borderColor = if (isSelected) tokens.selectedBorder else tokens.border
-  val containerColor = if (isSelected) tokens.selectedFill else tokens.surfacePrimary
+  val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else NovaTheme.surface.surfacePrimary
+  val subtitleColor = if (isSelected) {
+    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+  } else {
+    MaterialTheme.colorScheme.onSurfaceVariant
+  }
   val (icon, tint) = trashIconAndColor(item)
   val badgeFill = solidBadgeTint(tint, containerColor)
   val deletedAgo = remember(item.trashedAtMillis) { formatTrashTimestamp(item.trashedAtMillis) }
@@ -549,15 +557,11 @@ private fun TrashListRow(
     item.entry.extensionLabel.ifEmpty { item.entry.kind.label }
   }
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = containerColor,
-    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier
@@ -568,7 +572,7 @@ private fun TrashListRow(
       Box(
         modifier = Modifier
           .size(42.dp)
-          .clip(NovaTheme.shapes.chip)
+          .clip(MaterialTheme.shapes.small)
           .background(badgeFill),
         contentAlignment = Alignment.Center,
       ) {
@@ -594,23 +598,22 @@ private fun TrashListRow(
         Text(
           text = "$typeText • ${ByteFormatter.format(item.totalSizeBytes)} • $deletedAgo",
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = "From: ${item.originalLocation}",
           style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(12.dp),
         )
       } else {
@@ -624,7 +627,6 @@ private fun TrashListRow(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrashGridCard(
   item: TrashItem,
@@ -636,81 +638,78 @@ private fun TrashGridCard(
   onDeletePermanently: () -> Unit,
   onDetails: () -> Unit,
 ) {
-  val tokens = NovaTheme.surface
-  val borderColor = if (isSelected) tokens.selectedBorder else tokens.border
-  val containerColor = if (isSelected) tokens.selectedFill else tokens.surfacePrimary
+  val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else NovaTheme.surface.surfacePrimary
+  val subtitleColor = if (isSelected) {
+    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+  } else {
+    MaterialTheme.colorScheme.onSurfaceVariant
+  }
   val (icon, tint) = trashIconAndColor(item)
   val badgeFill = solidBadgeTint(tint, containerColor)
   val deletedAgo = remember(item.trashedAtMillis) { formatTrashTimestamp(item.trashedAtMillis) }
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = containerColor,
-    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
+    contentPadding = PaddingValues(12.dp),
   ) {
-    Column(modifier = Modifier.padding(12.dp)) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.Top,
+    ) {
+      Box(
+        modifier = Modifier
+          .size(40.dp)
+          .clip(MaterialTheme.shapes.small)
+          .background(badgeFill),
+        contentAlignment = Alignment.Center,
       ) {
-        Box(
-          modifier = Modifier
-            .size(40.dp)
-            .clip(NovaTheme.shapes.chip)
-            .background(badgeFill),
-          contentAlignment = Alignment.Center,
-        ) {
-          Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(20.dp),
-          )
-        }
-        if (isSelectionMode) {
-          Icon(
-            imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-            contentDescription = if (isSelected) "Selected" else "Not selected",
-            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
-          )
-        } else {
-          TrashItemOverflowMenu(
-            onRestore = onRestore,
-            onDeletePermanently = onDeletePermanently,
-            onDetails = onDetails,
-          )
-        }
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = tint,
+          modifier = Modifier.size(20.dp),
+        )
       }
-      Spacer(modifier = Modifier.height(8.dp))
-      Text(
-        text = item.entry.name,
-        style = MaterialTheme.typography.titleSmall,
-        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      Text(
-        text = "${ByteFormatter.format(item.totalSizeBytes)} • $deletedAgo",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      Text(
-        text = item.originalLocation,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
+      if (isSelectionMode) {
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
+          modifier = Modifier.size(24.dp),
+        )
+      } else {
+        TrashItemOverflowMenu(
+          onRestore = onRestore,
+          onDeletePermanently = onDeletePermanently,
+          onDetails = onDetails,
+        )
+      }
     }
+    Spacer(modifier = Modifier.height(8.dp))
+    Text(
+      text = item.entry.name,
+      style = MaterialTheme.typography.titleSmall,
+      color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    Text(
+      text = "${ByteFormatter.format(item.totalSizeBytes)} • $deletedAgo",
+      style = MaterialTheme.typography.bodySmall,
+      color = subtitleColor,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    Text(
+      text = item.originalLocation,
+      style = MaterialTheme.typography.labelSmall,
+      color = subtitleColor,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
@@ -821,6 +820,8 @@ private fun TrashItemDetailsDialog(
   }
   AlertDialog(
     onDismissRequest = onDismiss,
+    shape = MaterialTheme.shapes.extraLarge,
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     title = { Text(item.entry.name) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

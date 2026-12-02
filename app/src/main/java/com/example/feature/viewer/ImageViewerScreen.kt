@@ -144,7 +144,7 @@ fun ImageViewerScreen(
         onDelete = { onDelete(activeEntry) },
         isFavorite = isCurrentFavorite,
         onToggleFavorite = onToggleFavorite?.let { fn -> { fn(activeEntry) } },
-        containerColor = Color.Black.copy(alpha = 0.62f),
+        containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f),
         contentColor = Color.White,
         extraActions = {
           IconButton(
@@ -176,7 +176,7 @@ fun ImageViewerScreen(
     ) {
       Surface(
         shape = CircleShape,
-        color = Color.Black.copy(alpha = 0.62f),
+        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f),
         contentColor = Color.White,
       ) {
         Row(

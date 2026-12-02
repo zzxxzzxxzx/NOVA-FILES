@@ -2,6 +2,7 @@ package com.example.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -10,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.example.core.theme.AccentColorUtils
@@ -18,62 +18,84 @@ import com.example.core.theme.AccessibleAccentVariants
 import com.example.core.theme.ThemeMode
 import com.example.core.theme.ThemeSettings
 
-private fun buildLightColorScheme(variants: AccessibleAccentVariants) =
+private fun buildLightColorScheme(variants: AccessibleAccentVariants): ColorScheme =
   lightColorScheme(
     primary = variants.primary,
     onPrimary = variants.onPrimary,
     primaryContainer = variants.primaryContainer,
     onPrimaryContainer = variants.onPrimaryContainer,
+    inversePrimary = variants.primaryContainer,
     secondary = variants.secondary,
     onSecondary = variants.onSecondary,
     secondaryContainer = variants.secondaryContainer,
     onSecondaryContainer = variants.onSecondaryContainer,
-    tertiary = NovaColors.SuccessLight,
-    onTertiary = Color.White,
+    tertiary = variants.tertiary,
+    onTertiary = variants.onTertiary,
+    tertiaryContainer = variants.tertiaryContainer,
+    onTertiaryContainer = variants.onTertiaryContainer,
     background = NovaColors.LightBackground,
     onBackground = NovaColors.LightOnBackground,
     surface = NovaColors.LightSurface,
     onSurface = NovaColors.LightOnSurface,
     surfaceVariant = NovaColors.LightSurfaceVariant,
     onSurfaceVariant = NovaColors.LightOnSurfaceVariant,
-    surfaceContainerLowest = NovaColors.LightSurface,
-    surfaceContainerLow = NovaColors.LightSurfaceMuted,
-    surfaceContainer = NovaColors.LightSurfaceMuted,
-    surfaceContainerHigh = NovaColors.LightSurfaceVariant,
-    surfaceContainerHighest = NovaColors.LightSurfaceVariant,
+    surfaceTint = variants.primary,
+    surfaceDim = NovaColors.LightSurfaceDim,
+    surfaceBright = NovaColors.LightSurfaceBright,
+    surfaceContainerLowest = NovaColors.LightSurfaceContainerLowest,
+    surfaceContainerLow = NovaColors.LightSurfaceContainerLow,
+    surfaceContainer = NovaColors.LightSurfaceContainer,
+    surfaceContainerHigh = NovaColors.LightSurfaceContainerHigh,
+    surfaceContainerHighest = NovaColors.LightSurfaceContainerHighest,
+    inverseSurface = NovaColors.LightInverseSurface,
+    inverseOnSurface = NovaColors.LightInverseOnSurface,
     outline = NovaColors.LightOutline,
     outlineVariant = NovaColors.LightOutlineVariant,
     error = NovaColors.ErrorLight,
-    onError = Color.White,
+    onError = NovaColors.OnErrorLight,
+    errorContainer = NovaColors.ErrorContainerLight,
+    onErrorContainer = NovaColors.OnErrorContainerLight,
+    scrim = NovaColors.Scrim,
   )
 
-private fun buildDarkColorScheme(variants: AccessibleAccentVariants) =
+private fun buildDarkColorScheme(variants: AccessibleAccentVariants): ColorScheme =
   darkColorScheme(
     primary = variants.primary,
     onPrimary = variants.onPrimary,
     primaryContainer = variants.primaryContainer,
     onPrimaryContainer = variants.onPrimaryContainer,
+    inversePrimary = variants.primary,
     secondary = variants.secondary,
     onSecondary = variants.onSecondary,
     secondaryContainer = variants.secondaryContainer,
     onSecondaryContainer = variants.onSecondaryContainer,
-    tertiary = NovaColors.SuccessDark,
-    onTertiary = Color(0xFF002924),
+    tertiary = variants.tertiary,
+    onTertiary = variants.onTertiary,
+    tertiaryContainer = variants.tertiaryContainer,
+    onTertiaryContainer = variants.onTertiaryContainer,
     background = NovaColors.DarkBackground,
     onBackground = NovaColors.DarkOnBackground,
     surface = NovaColors.DarkSurface,
     onSurface = NovaColors.DarkOnSurface,
     surfaceVariant = NovaColors.DarkSurfaceVariant,
     onSurfaceVariant = NovaColors.DarkOnSurfaceVariant,
-    surfaceContainerLowest = NovaColors.DarkBackground,
-    surfaceContainerLow = NovaColors.DarkSurfaceMuted,
-    surfaceContainer = NovaColors.DarkSurface,
-    surfaceContainerHigh = NovaColors.DarkSurfaceVariant,
-    surfaceContainerHighest = NovaColors.DarkSurfaceVariant,
+    surfaceTint = variants.primary,
+    surfaceDim = NovaColors.DarkSurfaceDim,
+    surfaceBright = NovaColors.DarkSurfaceBright,
+    surfaceContainerLowest = NovaColors.DarkSurfaceContainerLowest,
+    surfaceContainerLow = NovaColors.DarkSurfaceContainerLow,
+    surfaceContainer = NovaColors.DarkSurfaceContainer,
+    surfaceContainerHigh = NovaColors.DarkSurfaceContainerHigh,
+    surfaceContainerHighest = NovaColors.DarkSurfaceContainerHighest,
+    inverseSurface = NovaColors.DarkInverseSurface,
+    inverseOnSurface = NovaColors.DarkInverseOnSurface,
     outline = NovaColors.DarkOutline,
     outlineVariant = NovaColors.DarkOutlineVariant,
     error = NovaColors.ErrorDark,
-    onError = Color(0xFF3F0606),
+    onError = NovaColors.OnErrorDark,
+    errorContainer = NovaColors.ErrorContainerDark,
+    onErrorContainer = NovaColors.OnErrorContainerDark,
+    scrim = NovaColors.Scrim,
   )
 
 object NovaTheme {
@@ -106,12 +128,7 @@ fun NovaFilesTheme(
     isDark = isDark,
   )
   val colorScheme = if (isDark) buildDarkColorScheme(accentVariants) else buildLightColorScheme(accentVariants)
-  val surfaceTokens =
-    createNovaSurfaceTokens(
-      isDark = isDark,
-      accentPrimary = accentVariants.primary,
-      primaryContainer = accentVariants.primaryContainer,
-    )
+  val surfaceTokens = createNovaSurfaceTokens(isDark = isDark, colorScheme = colorScheme)
   val novaShapes = NovaShapes()
   val novaSpacing = NovaSpacing()
 
@@ -127,9 +144,11 @@ fun NovaFilesTheme(
 
   val materialShapes =
     Shapes(
+      extraSmall = novaShapes.extraSmall,
       small = novaShapes.chip,
       medium = novaShapes.card,
       large = novaShapes.heroCard,
+      extraLarge = novaShapes.dialog,
     )
 
   CompositionLocalProvider(

@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.R
 
 @Composable
 fun NovaEmptyState(
@@ -51,7 +56,7 @@ fun NovaEmptyState(
         Icon(
           imageVector = icon,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.primary,
+          tint = MaterialTheme.colorScheme.onPrimaryContainer,
           modifier = Modifier.size(22.dp),
         )
       }
@@ -80,6 +85,62 @@ fun NovaEmptyState(
 }
 
 @Composable
+fun NovaErrorState(
+  title: String,
+  description: String,
+  modifier: Modifier = Modifier,
+  icon: ImageVector = Icons.Outlined.ErrorOutline,
+  retryLabel: String? = stringResource(R.string.home_refresh),
+  onRetry: (() -> Unit)? = null,
+) {
+  NovaCard(
+    modifier = modifier.fillMaxWidth(),
+    elevated = true,
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(48.dp)
+          .clip(CircleShape)
+          .background(MaterialTheme.colorScheme.errorContainer),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onErrorContainer,
+          modifier = Modifier.size(22.dp),
+        )
+      }
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+      )
+      Text(
+        text = description,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+      )
+      if (retryLabel != null && onRetry != null) {
+        Spacer(modifier = Modifier.height(4.dp))
+        NovaTonalButton(
+          text = retryLabel,
+          icon = Icons.Outlined.Refresh,
+          onClick = onRetry,
+        )
+      }
+    }
+  }
+}
+
+@Composable
 fun NovaLoadingIndicator(
   label: String,
   modifier: Modifier = Modifier,
@@ -98,6 +159,7 @@ fun NovaLoadingIndicator(
         strokeWidth = 3.dp,
         strokeCap = StrokeCap.Round,
         color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
       )
       Text(
         text = label,

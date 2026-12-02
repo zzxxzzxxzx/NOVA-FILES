@@ -62,12 +62,16 @@ data class AccessibleAccentVariants(
   val onSecondary: Color,
   val secondaryContainer: Color,
   val onSecondaryContainer: Color,
+  val tertiary: Color,
+  val onTertiary: Color,
+  val tertiaryContainer: Color,
+  val onTertiaryContainer: Color,
 )
 
 object AccentColorUtils {
   const val DEFAULT_CUSTOM_HEX = "#0066CC"
 
-  private val LightSurfaceArgb = 0xFFFFFFFF.toInt()
+  private val LightSurfaceArgb = 0xFFFDFDFE.toInt()
   private val DarkSurfaceArgb = 0xFF161A22.toInt()
   private val DarkInkArgb = 0xFF0B0F14.toInt()
   private val LightInkArgb = 0xFFFFFFFF.toInt()
@@ -103,11 +107,10 @@ object AccentColorUtils {
     val hue = hsl[0]
     val saturation = hsl[1]
 
-    val secondaryHsl = floatArrayOf(
-      hue,
-      (saturation * 0.72f).coerceIn(0f, 1f),
-      hsl[2],
-    )
+    val secondaryHue = (hue + 14f) % 360f
+    val secondarySat = (saturation * 0.68f).coerceIn(0f, 1f)
+    val tertiaryHue = (hue + 48f) % 360f
+    val tertiarySat = if (saturation < 0.20f) 0.28f else (saturation * 0.78f).coerceIn(0.28f, 0.82f)
 
     return if (isDark) {
       val primaryArgb = tuneForTargetLuminance(hue, saturation.coerceAtMost(0.84f), targetLuminance = 0.44)
@@ -122,19 +125,35 @@ object AccentColorUtils {
       val onPrimaryContainerArgb = tuneForLightness(hue, (saturation * 0.55f).coerceAtMost(0.6f), lightness = 0.88f)
 
       val secondaryArgb = tuneForTargetLuminance(
-        secondaryHsl[0],
-        secondaryHsl[1].coerceAtMost(0.70f),
+        secondaryHue,
+        secondarySat.coerceAtMost(0.70f),
         targetLuminance = 0.40,
       )
       val secondaryContainerArgb = ColorUtils.blendARGB(
         DarkSurfaceArgb,
-        tuneForLightness(secondaryHsl[0], secondaryHsl[1], lightness = 0.44f),
+        tuneForLightness(secondaryHue, secondarySat, lightness = 0.44f),
         0.18f,
       )
       val onSecondaryContainerArgb = tuneForLightness(
-        secondaryHsl[0],
-        (secondaryHsl[1] * 0.5f).coerceAtMost(0.55f),
+        secondaryHue,
+        (secondarySat * 0.5f).coerceAtMost(0.55f),
         lightness = 0.86f,
+      )
+
+      val tertiaryArgb = tuneForTargetLuminance(
+        tertiaryHue,
+        tertiarySat.coerceAtMost(0.76f),
+        targetLuminance = 0.42,
+      )
+      val tertiaryContainerArgb = ColorUtils.blendARGB(
+        DarkSurfaceArgb,
+        tuneForLightness(tertiaryHue, tertiarySat, lightness = 0.46f),
+        0.20f,
+      )
+      val onTertiaryContainerArgb = tuneForLightness(
+        tertiaryHue,
+        (tertiarySat * 0.55f).coerceAtMost(0.60f),
+        lightness = 0.87f,
       )
 
       AccessibleAccentVariants(
@@ -146,6 +165,10 @@ object AccentColorUtils {
         onSecondary = Color(bestContrastInk(secondaryArgb)),
         secondaryContainer = Color(secondaryContainerArgb),
         onSecondaryContainer = Color(ensureMinContrast(onSecondaryContainerArgb, secondaryContainerArgb, 4.5, preferLight = true)),
+        tertiary = Color(tertiaryArgb),
+        onTertiary = Color(bestContrastInk(tertiaryArgb)),
+        tertiaryContainer = Color(tertiaryContainerArgb),
+        onTertiaryContainer = Color(ensureMinContrast(onTertiaryContainerArgb, tertiaryContainerArgb, 4.5, preferLight = true)),
       )
     } else {
       // Target luminance <= 0.178 guarantees >= 4.5:1 contrast against pure white surface AND white onPrimary text.
@@ -166,16 +189,30 @@ object AccentColorUtils {
         preferLight = false,
       )
 
-      val secondaryArgb = tuneForTargetLuminance(secondaryHsl[0], secondaryHsl[1], targetLuminance = 0.17)
+      val secondaryArgb = tuneForTargetLuminance(secondaryHue, secondarySat, targetLuminance = 0.17)
       val secondaryContainerArgb = ColorUtils.blendARGB(
         LightSurfaceArgb,
-        tuneForLightness(secondaryHsl[0], secondaryHsl[1], lightness = 0.50f),
+        tuneForLightness(secondaryHue, secondarySat, lightness = 0.50f),
         0.10f,
       )
-      val onSecondaryContainerBase = tuneForLightness(secondaryHsl[0], secondaryHsl[1], lightness = 0.22f)
+      val onSecondaryContainerBase = tuneForLightness(secondaryHue, secondarySat, lightness = 0.22f)
       val onSecondaryContainerArgb = ensureMinContrast(
         foreground = onSecondaryContainerBase,
         background = secondaryContainerArgb,
+        minRatio = 6.5,
+        preferLight = false,
+      )
+
+      val tertiaryArgb = tuneForTargetLuminance(tertiaryHue, tertiarySat, targetLuminance = 0.165)
+      val tertiaryContainerArgb = ColorUtils.blendARGB(
+        LightSurfaceArgb,
+        tuneForLightness(tertiaryHue, tertiarySat, lightness = 0.50f),
+        0.12f,
+      )
+      val onTertiaryContainerBase = tuneForLightness(tertiaryHue, tertiarySat, lightness = 0.21f)
+      val onTertiaryContainerArgb = ensureMinContrast(
+        foreground = onTertiaryContainerBase,
+        background = tertiaryContainerArgb,
         minRatio = 6.5,
         preferLight = false,
       )
@@ -189,6 +226,10 @@ object AccentColorUtils {
         onSecondary = Color(bestContrastInk(secondaryArgb)),
         secondaryContainer = Color(secondaryContainerArgb),
         onSecondaryContainer = Color(onSecondaryContainerArgb),
+        tertiary = Color(tertiaryArgb),
+        onTertiary = Color(bestContrastInk(tertiaryArgb)),
+        tertiaryContainer = Color(tertiaryContainerArgb),
+        onTertiaryContainer = Color(onTertiaryContainerArgb),
       )
     }
   }

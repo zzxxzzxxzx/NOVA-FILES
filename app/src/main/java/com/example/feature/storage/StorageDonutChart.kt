@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,10 +19,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -46,7 +46,6 @@ import com.example.core.storage.ByteFormatter
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.solidBadgeTint
 import com.example.ui.theme.NovaColors
-import com.example.ui.theme.NovaTheme
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -89,7 +88,7 @@ fun StorageCategoryDonutSection(
       modifier = Modifier.fillMaxWidth(),
       contentAlignment = Alignment.Center,
     ) {
-      val trackColor = NovaTheme.surface.surfaceSubtle
+      val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
       val sliceColors = nonZeroSlices.map { colorForAnalyzerCategory(it.category) }
       val sliceSweeps = nonZeroSlices.map { (it.fraction * 360f).coerceAtLeast(3f) }
       val totalSweep = sliceSweeps.sum().coerceAtLeast(1f)
@@ -212,17 +211,20 @@ fun StorageCategoryDonutSection(
         val accent = colorForAnalyzerCategory(item.category)
         val isHighlighted = selectedCategory == item.category
         val highlightFill = solidBadgeTint(accent, MaterialTheme.colorScheme.surface)
-        Surface(
+        Card(
+          onClick = { onOpenCategory(item.category) },
           modifier = Modifier
             .fillMaxWidth()
-            .clip(NovaTheme.shapes.chip)
-            .minimumInteractiveComponentSize()
-            .clickable { onOpenCategory(item.category) },
-          shape = NovaTheme.shapes.chip,
-          color = if (isHighlighted) highlightFill else NovaTheme.surface.surfaceMuted,
+            .minimumInteractiveComponentSize(),
+          shape = MaterialTheme.shapes.small,
+          colors = CardDefaults.cardColors(
+            containerColor = if (isHighlighted) highlightFill else MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+          ),
+          elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
           border = BorderStroke(
             width = if (isHighlighted) 1.5.dp else 1.dp,
-            color = if (isHighlighted) accent else NovaTheme.surface.border,
+            color = if (isHighlighted) accent else MaterialTheme.colorScheme.outlineVariant,
           ),
         ) {
           Column(
@@ -278,7 +280,7 @@ fun StorageCategoryDonutSection(
                 .height(5.dp)
                 .clip(CircleShape),
               color = accent,
-              trackColor = NovaTheme.surface.surfaceSubtle,
+              trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
               strokeCap = StrokeCap.Round,
             )
           }

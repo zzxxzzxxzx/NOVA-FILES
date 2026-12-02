@@ -1,16 +1,10 @@
 package com.example.feature.storage
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -38,15 +31,13 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -74,8 +65,10 @@ import com.example.core.storage.BrowseEntry
 import com.example.core.storage.ByteFormatter
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaEmptyState
+import com.example.core.ui.components.NovaFilterChip
 import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaPrimaryButton
+import com.example.core.ui.components.NovaSelectableCard
 import com.example.core.ui.components.solidBadgeTint
 import com.example.ui.theme.NovaTheme
 import java.text.DateFormat
@@ -115,10 +108,10 @@ fun LargeFilesSection(
           } else {
             preset.label
           }
-          FilterChip(
+          NovaFilterChip(
             selected = activePreset == preset,
+            label = label,
             onClick = { onSelectPreset(preset) },
-            label = { Text(label, style = MaterialTheme.typography.labelMedium) },
           )
         }
       }
@@ -136,17 +129,17 @@ fun LargeFilesSection(
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
       item {
-        FilterChip(
+        NovaFilterChip(
           selected = activeCategoryFilter == null,
+          label = "All Types",
           onClick = { onSelectCategoryFilter(null) },
-          label = { Text("All Types") },
         )
       }
       items(AnalyzerCategory.entries) { cat ->
-        FilterChip(
+        NovaFilterChip(
           selected = activeCategoryFilter == cat,
+          label = cat.label,
           onClick = { onSelectCategoryFilter(if (activeCategoryFilter == cat) null else cat) },
-          label = { Text(cat.label) },
         )
       }
     }
@@ -332,49 +325,51 @@ private fun DuplicateGroupCard(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
       group.items.forEach { item ->
         val selected = item.entry.uri in selectedMap
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .clip(NovaTheme.shapes.chip)
-            .minimumInteractiveComponentSize()
-            .background(
-              if (selected) NovaTheme.surface.selectedFill
-              else NovaTheme.surface.surfaceMuted,
-            )
-            .clickable { onToggleSelect(item.entry) }
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-          verticalAlignment = Alignment.CenterVertically,
+        val subtitleColor = if (selected) {
+          MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+        } else {
+          MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        NovaSelectableCard(
+          selected = selected,
+          onClick = { onToggleSelect(item.entry) },
+          modifier = Modifier.fillMaxWidth(),
+          shape = MaterialTheme.shapes.small,
+          contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
         ) {
-          Icon(
-            imageVector = if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-            contentDescription = if (selected) "Selected" else "Not selected",
-            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-          )
-          Spacer(modifier = Modifier.width(10.dp))
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = item.entry.name,
-              style = MaterialTheme.typography.bodyMedium,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-              text = item.displayLocation,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-          TextButton(onClick = { onOpenEntry(item.entry) }) {
-            Text("Open")
-          }
-          IconButton(
-            onClick = { onInspectProperties(item.entry) },
-            modifier = Modifier.minimumInteractiveComponentSize(),
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
           ) {
-            Icon(Icons.Outlined.Info, contentDescription = "Properties", modifier = Modifier.size(18.dp))
+            Checkbox(
+              checked = selected,
+              onCheckedChange = null,
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = item.entry.name,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = item.displayLocation,
+                style = MaterialTheme.typography.bodySmall,
+                color = subtitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            TextButton(onClick = { onOpenEntry(item.entry) }) {
+              Text("Open")
+            }
+            IconButton(
+              onClick = { onInspectProperties(item.entry) },
+              modifier = Modifier.minimumInteractiveComponentSize(),
+            ) {
+              Icon(Icons.Outlined.Info, contentDescription = "Properties", modifier = Modifier.size(18.dp))
+            }
           }
         }
       }
@@ -403,10 +398,10 @@ fun OldFilesSection(
         } else {
           preset.label
         }
-        FilterChip(
+        NovaFilterChip(
           selected = activePreset == preset,
+          label = label,
           onClick = { onSelectPreset(preset) },
-          label = { Text(label, style = MaterialTheme.typography.labelMedium) },
         )
       }
     }
@@ -519,23 +514,19 @@ fun EmptyFoldersSection(
       ) {
         items(folders, key = { it.entry.uri.toString() }) { folder ->
           val selected = folder.entry.uri in selectedMap
-          Surface(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clip(NovaTheme.shapes.card)
-              .minimumInteractiveComponentSize()
-              .clickable { onToggleSelect(folder.entry) },
-            shape = NovaTheme.shapes.card,
-            color = if (selected) NovaTheme.surface.selectedFill else NovaTheme.surface.surfacePrimary,
-            border = BorderStroke(
-              width = if (selected) 1.5.dp else 1.dp,
-              color = if (selected) NovaTheme.surface.selectedBorder else NovaTheme.surface.border,
-            ),
+          val subtitleColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+          } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          }
+          NovaSelectableCard(
+            selected = selected,
+            onClick = { onToggleSelect(folder.entry) },
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
           ) {
             Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+              modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Icon(
@@ -555,15 +546,14 @@ fun EmptyFoldersSection(
                 Text(
                   text = "${folder.displayPath} • Depth ${folder.depth}",
                   style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  color = subtitleColor,
                   maxLines = 2,
                   overflow = TextOverflow.Ellipsis,
                 )
               }
-              Icon(
-                imageVector = if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                contentDescription = if (selected) "Selected" else "Not selected",
-                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+              Checkbox(
+                checked = selected,
+                onCheckedChange = null,
               )
             }
           }
@@ -691,43 +681,45 @@ fun CleanupAssistantSection(
                 Text("Select all in section")
               }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
               section.items.take(8).forEach { candidate ->
                 val selected = candidate.entry.uri in selectedMap
-                Row(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(NovaTheme.shapes.chip)
-                    .minimumInteractiveComponentSize()
-                    .background(
-                      if (selected) NovaTheme.surface.selectedFill
-                      else NovaTheme.surface.surfaceMuted,
-                    )
-                    .clickable { onToggleSelect(candidate.entry) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                  verticalAlignment = Alignment.CenterVertically,
+                val subtitleColor = if (selected) {
+                  MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                } else {
+                  MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                NovaSelectableCard(
+                  selected = selected,
+                  onClick = { onToggleSelect(candidate.entry) },
+                  modifier = Modifier.fillMaxWidth(),
+                  shape = MaterialTheme.shapes.small,
+                  contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 ) {
-                  Icon(
-                    imageVector = if (selected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                    contentDescription = null,
-                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                  )
-                  Spacer(modifier = Modifier.width(8.dp))
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                      text = candidate.entry.name,
-                      style = MaterialTheme.typography.bodyMedium,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Checkbox(
+                      checked = selected,
+                      onCheckedChange = null,
                     )
-                    Text(
-                      text = candidate.subtitle,
-                      style = MaterialTheme.typography.bodySmall,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
-                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                      Text(
+                        text = candidate.entry.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                      Text(
+                        text = candidate.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = subtitleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                    }
                   }
                 }
               }
@@ -747,7 +739,6 @@ fun CleanupAssistantSection(
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AnalyzerFileRow(
   entry: BrowseEntry,
@@ -768,20 +759,19 @@ private fun AnalyzerFileRow(
       "Unknown date"
     }
   }
+  val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else NovaTheme.surface.surfacePrimary
+  val subtitleColor = if (isSelected) {
+    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+  } else {
+    MaterialTheme.colorScheme.onSurfaceVariant
+  }
   var menuOpen by remember { mutableStateOf(false) }
 
-  Surface(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(NovaTheme.shapes.card)
-      .minimumInteractiveComponentSize()
-      .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-    shape = NovaTheme.shapes.card,
-    color = if (isSelected) NovaTheme.surface.selectedFill else NovaTheme.surface.surfacePrimary,
-    border = BorderStroke(
-      width = if (isSelected) 1.5.dp else 1.dp,
-      color = if (isSelected) NovaTheme.surface.selectedBorder else NovaTheme.surface.border,
-    ),
+  NovaSelectableCard(
+    selected = isSelected,
+    onClick = onClick,
+    onLongClick = onLongClick,
+    modifier = Modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier
@@ -792,8 +782,8 @@ private fun AnalyzerFileRow(
       Box(
         modifier = Modifier
           .size(42.dp)
-          .clip(NovaTheme.shapes.chip)
-          .background(solidBadgeTint(accentColor, MaterialTheme.colorScheme.surface)),
+          .clip(MaterialTheme.shapes.small)
+          .background(solidBadgeTint(accentColor, containerColor)),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
@@ -814,22 +804,21 @@ private fun AnalyzerFileRow(
         Text(
           text = "${ByteFormatter.format(entry.sizeBytes)} • $modifiedLabel",
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.primary,
+          color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
           maxLines = 1,
         )
         Text(
           text = locationText,
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          color = subtitleColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
       }
       if (isSelectionMode) {
-        Icon(
-          imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-          contentDescription = if (isSelected) "Selected" else "Not selected",
-          tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        Checkbox(
+          checked = isSelected,
+          onCheckedChange = null,
           modifier = Modifier.padding(12.dp),
         )
       } else {
