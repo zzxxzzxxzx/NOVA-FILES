@@ -33,18 +33,27 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,7 +74,6 @@ import com.example.core.storage.MediaCategory
 import com.example.core.storage.StorageVolumeKind
 import com.example.core.ui.components.NovaCard
 import com.example.core.ui.components.NovaFilterChip
-import com.example.core.ui.components.NovaIconActionButton
 import com.example.core.ui.components.NovaOutlinedButton
 import com.example.core.ui.components.NovaStorageUsageCard
 import com.example.core.ui.components.NovaTopBar
@@ -132,6 +140,8 @@ fun StorageScreen(
     }
   }
 
+  var overflowExpanded by remember { mutableStateOf(false) }
+
   Column(modifier = modifier.fillMaxSize()) {
     if (uiState.isSelectionMode) {
       NovaTopBar(
@@ -143,27 +153,54 @@ fun StorageScreen(
     } else {
       NovaTopBar(
         title = stringResource(R.string.storage_title),
-        subtitle = stringResource(R.string.storage_subtitle),
         onNavigateBack = onNavigateBack,
         actions = {
-          NovaIconActionButton(
-            icon = Icons.Filled.DeleteOutline,
-            contentDescription = stringResource(R.string.trash_title),
-            onClick = onOpenTrash,
-            modifier = Modifier.testTag("storage_trash_button"),
-          )
-          NovaIconActionButton(
-            icon = Icons.Filled.CreateNewFolder,
-            contentDescription = "Authorize storage folder",
-            onClick = { safLauncher.launch(null) },
-            modifier = Modifier.testTag("storage_authorize_saf_button"),
-          )
-          NovaIconActionButton(
-            icon = Icons.Outlined.Refresh,
-            contentDescription = stringResource(R.string.home_refresh),
-            onClick = { viewModel.refresh(force = true) },
-            modifier = Modifier.testTag("storage_refresh_button"),
-          )
+          Box {
+            IconButton(
+              onClick = { overflowExpanded = true },
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("storage_overflow_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.cd_more_options),
+                tint = MaterialTheme.colorScheme.onSurface,
+              )
+            }
+            DropdownMenu(
+              expanded = overflowExpanded,
+              onDismissRequest = { overflowExpanded = false },
+            ) {
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.trash_title)) },
+                leadingIcon = { Icon(Icons.Filled.DeleteOutline, contentDescription = null) },
+                modifier = Modifier.testTag("storage_trash_button"),
+                onClick = {
+                  overflowExpanded = false
+                  onOpenTrash()
+                },
+              )
+              DropdownMenuItem(
+                text = { Text("Authorize Storage Folder") },
+                leadingIcon = { Icon(Icons.Filled.CreateNewFolder, contentDescription = null) },
+                modifier = Modifier.testTag("storage_authorize_saf_button"),
+                onClick = {
+                  overflowExpanded = false
+                  safLauncher.launch(null)
+                },
+              )
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_refresh)) },
+                leadingIcon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
+                modifier = Modifier.testTag("storage_refresh_button"),
+                onClick = {
+                  overflowExpanded = false
+                  viewModel.refresh(force = true)
+                },
+              )
+            }
+          }
         },
       )
     }
@@ -220,6 +257,7 @@ fun StorageScreen(
                   viewModel.selectTab(StorageAnalyzerTab.LARGE_FILES)
                 }
               },
+              onManageLargeFiles = { viewModel.selectTab(StorageAnalyzerTab.LARGE_FILES) },
             )
             StorageAnalyzerTab.LARGE_FILES -> LargeFilesSection(
               items = uiState.largeFiles,
@@ -361,6 +399,7 @@ private fun OverviewTabContent(
   onRequestFullStorageAccess: () -> Unit,
   onSelectChartCategory: (AnalyzerCategory?) -> Unit,
   onOpenCategory: (AnalyzerCategory) -> Unit,
+  onManageLargeFiles: () -> Unit,
 ) {
   val snap = uiState.analysisSnapshot
   val primaryVolume = uiState.volumes.firstOrNull {
@@ -382,6 +421,17 @@ private fun OverviewTabContent(
         )
       }
     }
+
+    StorageCategoryDonutSection(
+      breakdowns = snap.categoryBreakdowns,
+      analyzedTotalBytes = snap.analyzedTotalBytes,
+      analyzedFileCount = snap.analyzedFileCount,
+      selectedCategory = uiState.selectedChartCategory,
+      onSelectChartSlice = onSelectChartCategory,
+      onOpenCategory = onOpenCategory,
+      deviceUsedPercentage = primaryVolume?.usedPercentage,
+      onManageLargeFiles = onManageLargeFiles,
+    )
 
     Text(
       text = stringResource(R.string.storage_volumes_header),
@@ -467,15 +517,6 @@ private fun OverviewTabContent(
         }
       }
     }
-
-    StorageCategoryDonutSection(
-      breakdowns = snap.categoryBreakdowns,
-      analyzedTotalBytes = snap.analyzedTotalBytes,
-      analyzedFileCount = snap.analyzedFileCount,
-      selectedCategory = uiState.selectedChartCategory,
-      onSelectChartSlice = onSelectChartCategory,
-      onOpenCategory = onOpenCategory,
-    )
 
     uiState.capabilities?.let { caps ->
       Text(

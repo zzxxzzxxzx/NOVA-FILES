@@ -1,6 +1,5 @@
 package com.example.core.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.theme.NovaTheme
 
 @Composable
 fun NovaEmptyState(
@@ -50,7 +50,11 @@ fun NovaEmptyState(
 ) {
   NovaCard(
     modifier = modifier.fillMaxWidth(),
-    elevated = true,
+    elevated = false,
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+      horizontal = NovaTheme.spacing.xl,
+      vertical = NovaTheme.spacing.xl,
+    ),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth(),
@@ -59,7 +63,7 @@ fun NovaEmptyState(
     ) {
       Box(
         modifier = Modifier
-          .size(48.dp)
+          .size(NovaTheme.iconSizes.badgeLarge)
           .clip(CircleShape)
           .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
@@ -67,10 +71,11 @@ fun NovaEmptyState(
         Icon(
           imageVector = icon,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.onPrimaryContainer,
-          modifier = Modifier.size(22.dp),
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(NovaTheme.iconSizes.xl),
         )
       }
+      Spacer(modifier = Modifier.height(2.dp))
       Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
@@ -84,7 +89,7 @@ fun NovaEmptyState(
         textAlign = TextAlign.Center,
       )
       if (actionLabel != null && onAction != null) {
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         NovaPrimaryButton(
           text = actionLabel,
           icon = actionIcon,
@@ -108,6 +113,10 @@ fun NovaErrorState(
   NovaCard(
     modifier = modifier.fillMaxWidth(),
     elevated = true,
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+      horizontal = NovaTheme.spacing.xl,
+      vertical = NovaTheme.spacing.xl,
+    ),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth(),
@@ -116,7 +125,7 @@ fun NovaErrorState(
     ) {
       Box(
         modifier = Modifier
-          .size(48.dp)
+          .size(NovaTheme.iconSizes.badgeLarge)
           .clip(CircleShape)
           .background(MaterialTheme.colorScheme.errorContainer),
         contentAlignment = Alignment.Center,
@@ -124,10 +133,11 @@ fun NovaErrorState(
         Icon(
           imageVector = icon,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.onErrorContainer,
-          modifier = Modifier.size(22.dp),
+          tint = MaterialTheme.colorScheme.error,
+          modifier = Modifier.size(NovaTheme.iconSizes.xl),
         )
       }
+      Spacer(modifier = Modifier.height(2.dp))
       Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
@@ -141,7 +151,7 @@ fun NovaErrorState(
         textAlign = TextAlign.Center,
       )
       if (retryLabel != null && onRetry != null) {
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         NovaTonalButton(
           text = retryLabel,
           icon = Icons.Outlined.Refresh,
@@ -171,13 +181,12 @@ fun NovaWarningBanner(
 ) {
   Card(
     modifier = modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.medium,
+    shape = NovaTheme.shapes.card,
     colors = CardDefaults.cardColors(
       containerColor = MaterialTheme.colorScheme.errorContainer,
       contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ),
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f)),
   ) {
     Row(
       modifier = Modifier
@@ -194,7 +203,7 @@ fun NovaWarningBanner(
           imageVector = icon,
           contentDescription = null,
           tint = MaterialTheme.colorScheme.onErrorContainer,
-          modifier = Modifier.size(20.dp),
+          modifier = Modifier.size(NovaTheme.iconSizes.md),
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
@@ -214,7 +223,7 @@ fun NovaWarningBanner(
             Icon(
               imageVector = actionIcon,
               contentDescription = null,
-              modifier = Modifier.size(16.dp),
+              modifier = Modifier.size(NovaTheme.iconSizes.xs),
             )
             Spacer(modifier = Modifier.width(4.dp))
           }
@@ -232,7 +241,11 @@ fun NovaLoadingIndicator(
 ) {
   NovaCard(
     modifier = modifier.fillMaxWidth(),
-    elevated = true,
+    elevated = false,
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+      horizontal = NovaTheme.spacing.xl,
+      vertical = NovaTheme.spacing.xl,
+    ),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth(),
@@ -240,7 +253,7 @@ fun NovaLoadingIndicator(
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       CircularProgressIndicator(
-        modifier = Modifier.size(32.dp),
+        modifier = Modifier.size(30.dp),
         strokeWidth = 3.dp,
         strokeCap = StrokeCap.Round,
         color = MaterialTheme.colorScheme.primary,

@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.filled.AdminPanelSettings
@@ -31,6 +30,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Colorize
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
@@ -40,7 +40,6 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -61,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +74,9 @@ import com.example.core.theme.AccentPreset
 import com.example.core.theme.ThemeMode
 import com.example.core.theme.ThemeSettings
 import com.example.core.ui.components.NovaCard
+import com.example.core.ui.components.NovaListSectionCard
+import com.example.core.ui.components.NovaSectionDivider
+import com.example.core.ui.components.NovaSettingsRow
 import com.example.core.ui.components.NovaTopBar
 import com.example.ui.theme.NovaColors
 import com.example.ui.theme.NovaTheme
@@ -106,7 +107,6 @@ fun SettingsScreen(
   Column(modifier = modifier.fillMaxWidth()) {
     NovaTopBar(
       title = stringResource(R.string.settings_title),
-      subtitle = stringResource(R.string.settings_subtitle),
     )
 
     Column(
@@ -123,15 +123,71 @@ fun SettingsScreen(
           .widthIn(max = 720.dp),
         verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.sectionGap),
       ) {
-        // Section 1: Dedicated Appearance Section
-        SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
-          // Theme Mode Segmented Selector
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-              text = stringResource(R.string.settings_theme_label),
-              style = MaterialTheme.typography.titleSmall,
-              color = MaterialTheme.colorScheme.onSurface,
-            )
+        // App Identity Card matching Panel 6
+        NovaCard(
+          modifier = Modifier.fillMaxWidth(),
+          shape = NovaTheme.shapes.heroCard,
+          elevated = true,
+          contentPadding = PaddingValues(16.dp),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Box(
+              modifier = Modifier
+                .size(44.dp)
+                .clip(NovaTheme.shapes.chip)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                imageVector = Icons.Filled.Folder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp),
+              )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Text(
+                text = stringResource(R.string.settings_about_version),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+        }
+
+        // Section 1: Theme & Appearance
+        NovaListSectionCard {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = NovaTheme.spacing.md, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Text(
+                text = stringResource(R.string.settings_theme_label),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Text(
+                text = if (themeSettings.themeMode == ThemeMode.SYSTEM) "System" else themeSettings.themeMode.label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
               ThemeMode.entries.forEachIndexed { index, mode ->
                 val selected = themeSettings.themeMode == mode
@@ -175,10 +231,14 @@ fun SettingsScreen(
             }
           }
 
-          SettingsDivider()
+          NovaSectionDivider()
 
-          // Accent Color Presets + Custom Picker
-          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = NovaTheme.spacing.md, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
@@ -188,10 +248,10 @@ fun SettingsScreen(
                 Icon(
                   imageVector = Icons.Outlined.Palette,
                   contentDescription = null,
-                  tint = MaterialTheme.colorScheme.primary,
-                  modifier = Modifier.size(20.dp),
+                  tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                  modifier = Modifier.size(NovaTheme.iconSizes.md),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(14.dp))
                 Column {
                   Text(
                     text = stringResource(R.string.settings_accent_label),
@@ -206,7 +266,7 @@ fun SettingsScreen(
                 }
               }
 
-              if (themeSettings.accentPreset != AccentPreset.OCEAN_BLUE) {
+              if (themeSettings.accentPreset != AccentPreset.defaultPreset) {
                 TextButton(
                   onClick = onResetAccentDefault,
                   modifier = Modifier.testTag("settings_accent_reset_button"),
@@ -245,17 +305,17 @@ fun SettingsScreen(
           }
         }
 
-        // Section 2: File Preferences
-        SettingsSection(title = stringResource(R.string.settings_section_browsing)) {
+        // Section 2: File Management Preferences
+        NovaListSectionCard {
           Box {
-            SettingsActionRow(
+            NovaSettingsRow(
               icon = if (themeSettings.defaultViewMode == FileViewMode.GRID) {
                 Icons.Filled.GridView
               } else {
                 Icons.AutoMirrored.Rounded.ViewList
               },
               title = stringResource(R.string.settings_default_view_label),
-              valueText = themeSettings.defaultViewMode.label,
+              trailingLabel = themeSettings.defaultViewMode.label,
               onClick = { showViewModeMenu = true },
               modifier = Modifier.testTag("settings_view_mode_row"),
             )
@@ -280,13 +340,13 @@ fun SettingsScreen(
             }
           }
 
-          SettingsDivider()
+          NovaSectionDivider()
 
           Box {
-            SettingsActionRow(
+            NovaSettingsRow(
               icon = Icons.AutoMirrored.Rounded.Sort,
               title = stringResource(R.string.settings_sort_label),
-              valueText = themeSettings.defaultSortOrder.label,
+              trailingLabel = themeSettings.defaultSortOrder.label,
               onClick = { showSortMenu = true },
               modifier = Modifier.testTag("settings_sort_row"),
             )
@@ -311,7 +371,7 @@ fun SettingsScreen(
             }
           }
 
-          SettingsDivider()
+          NovaSectionDivider()
 
           SettingsSwitchRow(
             title = stringResource(R.string.settings_folders_first),
@@ -321,7 +381,7 @@ fun SettingsScreen(
             modifier = Modifier.testTag("settings_folders_first_switch"),
           )
 
-          SettingsDivider()
+          NovaSectionDivider()
 
           SettingsSwitchRow(
             title = stringResource(R.string.settings_show_extensions),
@@ -331,7 +391,7 @@ fun SettingsScreen(
             modifier = Modifier.testTag("settings_show_extensions_switch"),
           )
 
-          SettingsDivider()
+          NovaSectionDivider()
 
           SettingsSwitchRow(
             title = stringResource(R.string.settings_hidden_files),
@@ -342,66 +402,46 @@ fun SettingsScreen(
           )
         }
 
-        // Section 3: Storage & About NOVA Files
-        SettingsSection(title = stringResource(R.string.settings_section_storage)) {
-          SettingsActionRow(
+        // Section 3: Permissions, Storage, Trash & About
+        NovaListSectionCard {
+          NovaSettingsRow(
             icon = Icons.Filled.AdminPanelSettings,
             title = "Full Storage Access",
             subtitle = "Manage All files access & shared-storage permissions",
-            valueText = permissionSnapshot?.state?.label ?: "Check Status",
+            trailingLabel = permissionSnapshot?.state?.label ?: "Check",
             onClick = onOpenPermissionSettings,
             modifier = Modifier.testTag("settings_full_storage_access_row"),
           )
 
-          SettingsDivider()
+          NovaSectionDivider()
 
-          SettingsActionRow(
+          NovaSettingsRow(
             icon = Icons.Filled.Storage,
             title = stringResource(R.string.settings_storage_manage),
             subtitle = stringResource(R.string.settings_storage_manage_desc),
-            valueText = null,
             onClick = onOpenStorageSettings,
             modifier = Modifier.testTag("settings_storage_row"),
           )
 
-          SettingsDivider()
+          NovaSectionDivider()
 
-          SettingsActionRow(
+          NovaSettingsRow(
             icon = Icons.Filled.DeleteOutline,
             title = stringResource(R.string.trash_title),
             subtitle = stringResource(R.string.settings_trash_desc),
-            valueText = null,
             onClick = onOpenTrash,
             modifier = Modifier.testTag("settings_trash_row"),
           )
 
-          SettingsDivider()
+          NovaSectionDivider()
 
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Icon(
-              imageVector = Icons.Filled.Info,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = stringResource(R.string.settings_about_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-              )
-              Text(
-                text = stringResource(R.string.settings_about_version) + " • Android API ${Build.VERSION.SDK_INT}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-            }
-          }
+          NovaSettingsRow(
+            icon = Icons.Filled.Info,
+            title = stringResource(R.string.settings_about_title),
+            subtitle = stringResource(R.string.settings_about_version) + " • Android API ${Build.VERSION.SDK_INT}",
+            showChevron = false,
+            onClick = {},
+          )
         }
       }
     }
@@ -442,7 +482,7 @@ private fun AccentSwatchChip(
   Surface(
     onClick = onClick,
     modifier = modifier.minimumInteractiveComponentSize(),
-    shape = MaterialTheme.shapes.small,
+    shape = NovaTheme.shapes.chip,
     color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
     border = BorderStroke(
       width = if (selected) 1.5.dp else 1.dp,
@@ -490,98 +530,6 @@ private fun AccentSwatchChip(
 }
 
 @Composable
-private fun SettingsSection(
-  title: String,
-  content: @Composable () -> Unit,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(NovaTheme.spacing.xs)) {
-    Text(
-      text = title,
-      style = MaterialTheme.typography.titleMedium,
-      color = MaterialTheme.colorScheme.onBackground,
-    )
-    NovaCard(
-      modifier = Modifier.fillMaxWidth(),
-      elevated = true,
-      contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-      content()
-    }
-  }
-}
-
-@Composable
-private fun SettingsDivider() {
-  HorizontalDivider(
-    modifier = Modifier.padding(vertical = 8.dp),
-    color = MaterialTheme.colorScheme.outlineVariant,
-  )
-}
-
-@Composable
-private fun SettingsActionRow(
-  icon: ImageVector,
-  title: String,
-  valueText: String?,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-  subtitle: String? = null,
-) {
-  Row(
-    modifier = modifier
-      .fillMaxWidth()
-      .clip(MaterialTheme.shapes.small)
-      .minimumInteractiveComponentSize()
-      .clickable(onClick = onClick)
-      .padding(vertical = 6.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
-  ) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.weight(1f),
-    ) {
-      Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-      )
-      Spacer(modifier = Modifier.width(12.dp))
-      Column {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurface,
-        )
-        if (!subtitle.isNullOrBlank()) {
-          Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-      }
-    }
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      if (valueText != null) {
-        Text(
-          text = valueText,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      Spacer(modifier = Modifier.width(4.dp))
-      Icon(
-        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
-  }
-}
-
-@Composable
 private fun SettingsSwitchRow(
   title: String,
   subtitle: String,
@@ -593,7 +541,8 @@ private fun SettingsSwitchRow(
     modifier = modifier
       .fillMaxWidth()
       .minimumInteractiveComponentSize()
-      .padding(vertical = 6.dp),
+      .clickable { onCheckedChange(!checked) }
+      .padding(horizontal = NovaTheme.spacing.md, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {

@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +57,7 @@ fun NovaPrimaryButton(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        modifier = Modifier.size(NovaTheme.icons.button),
+        modifier = Modifier.size(NovaTheme.iconSizes.sm),
       )
       Spacer(modifier = Modifier.width(8.dp))
     }
@@ -79,8 +82,8 @@ fun NovaTonalButton(
     modifier = modifier.defaultMinSize(minHeight = 48.dp),
     shape = NovaTheme.shapes.button,
     colors = ButtonDefaults.filledTonalButtonColors(
-      containerColor = MaterialTheme.colorScheme.secondaryContainer,
-      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+      containerColor = MaterialTheme.colorScheme.primaryContainer,
+      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ),
     elevation = ButtonDefaults.buttonElevation(
       defaultElevation = 0.dp,
@@ -94,7 +97,7 @@ fun NovaTonalButton(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        modifier = Modifier.size(NovaTheme.icons.button),
+        modifier = Modifier.size(NovaTheme.iconSizes.sm),
       )
       Spacer(modifier = Modifier.width(8.dp))
     }
@@ -115,7 +118,7 @@ fun NovaOutlinedButton(
   isDestructive: Boolean = false,
 ) {
   val borderColor = if (isDestructive) {
-    MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+    MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
   } else {
     MaterialTheme.colorScheme.outlineVariant
   }
@@ -137,7 +140,7 @@ fun NovaOutlinedButton(
     shape = NovaTheme.shapes.button,
     border = BorderStroke(1.dp, borderColor),
     colors = ButtonDefaults.outlinedButtonColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+      containerColor = NovaTheme.surface.surfacePrimary,
       contentColor = contentColor,
     ),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -146,7 +149,7 @@ fun NovaOutlinedButton(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        modifier = Modifier.size(NovaTheme.icons.button),
+        modifier = Modifier.size(NovaTheme.iconSizes.sm),
         tint = iconTint,
       )
       Spacer(modifier = Modifier.width(8.dp))
@@ -173,20 +176,84 @@ fun NovaIconActionButton(
       containerColor = if (active) {
         MaterialTheme.colorScheme.primaryContainer
       } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+        MaterialTheme.colorScheme.surfaceContainerLow
       },
       contentColor = if (active) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.primary
       } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+        MaterialTheme.colorScheme.onSurface
       },
     ),
   ) {
     Icon(
       imageVector = icon,
       contentDescription = contentDescription,
+      modifier = Modifier.size(NovaTheme.iconSizes.md),
     )
   }
+}
+
+@Composable
+fun NovaFloatingActionButton(
+  icon: ImageVector,
+  contentDescription: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  FloatingActionButton(
+    onClick = onClick,
+    modifier = modifier,
+    shape = NovaTheme.shapes.fab,
+    containerColor = MaterialTheme.colorScheme.primary,
+    contentColor = MaterialTheme.colorScheme.onPrimary,
+    elevation = FloatingActionButtonDefaults.elevation(
+      defaultElevation = NovaTheme.elevation.fab,
+      pressedElevation = NovaTheme.elevation.tonal,
+      hoveredElevation = NovaTheme.elevation.fab,
+      focusedElevation = NovaTheme.elevation.fab,
+    ),
+  ) {
+    Icon(
+      imageVector = icon,
+      contentDescription = contentDescription,
+      modifier = Modifier.size(NovaTheme.iconSizes.xl),
+    )
+  }
+}
+
+@Composable
+fun NovaExtendedFloatingActionButton(
+  text: String,
+  icon: ImageVector,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  ExtendedFloatingActionButton(
+    onClick = onClick,
+    modifier = modifier,
+    shape = NovaTheme.shapes.fab,
+    containerColor = MaterialTheme.colorScheme.primary,
+    contentColor = MaterialTheme.colorScheme.onPrimary,
+    elevation = FloatingActionButtonDefaults.elevation(
+      defaultElevation = NovaTheme.elevation.fab,
+      pressedElevation = NovaTheme.elevation.tonal,
+      hoveredElevation = NovaTheme.elevation.fab,
+      focusedElevation = NovaTheme.elevation.fab,
+    ),
+    icon = {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = Modifier.size(NovaTheme.iconSizes.md),
+      )
+    },
+    text = {
+      Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+      )
+    },
+  )
 }
 
 @Composable

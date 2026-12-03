@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -70,6 +73,7 @@ import com.example.feature.trash.TrashScreen
 import com.example.feature.trash.TrashViewModel
 import com.example.feature.viewer.ViewerHostScreen
 import com.example.feature.viewer.ViewerHostViewModel
+import com.example.ui.theme.NovaTheme
 import kotlinx.coroutines.launch
 
 @Composable
@@ -200,7 +204,20 @@ fun NovaAppShell(
         Scaffold(
           containerColor = Color.Transparent,
           contentWindowInsets = WindowInsets(0, 0, 0, 0),
-          snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+          snackbarHost = {
+            SnackbarHost(
+              hostState = snackbarHostState,
+              modifier = Modifier.padding(horizontal = NovaTheme.spacing.md, vertical = NovaTheme.spacing.xs),
+            ) { data ->
+              Snackbar(
+                snackbarData = data,
+                shape = NovaTheme.shapes.button,
+                containerColor = MaterialTheme.colorScheme.inverseSurface,
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                actionColor = MaterialTheme.colorScheme.inversePrimary,
+              )
+            }
+          },
           bottomBar = {
             if (showBottomBar) {
               NovaBottomNavigationBar(
@@ -219,6 +236,7 @@ fun NovaAppShell(
               NovaNavigationRail(
                 currentDestination = railSelectedDestination,
                 onSelectDestination = navigateTopLevel,
+                onOpenSearch = { navigateToRoute(NovaRoute.Search) },
               )
             }
 
@@ -472,7 +490,10 @@ private fun NovaNavHost(
     composable<NovaRoute.Categories> {
       val vm: CategoriesViewModel = viewModel(
         factory = NovaViewModelFactory {
-          CategoriesViewModel(appContainer.categoryMediaRepository)
+          CategoriesViewModel(
+            categoryRepository = appContainer.categoryMediaRepository,
+            storageRepository = appContainer.storageFoundationRepository,
+          )
         },
       )
       val state by vm.uiState.collectAsStateWithLifecycle()

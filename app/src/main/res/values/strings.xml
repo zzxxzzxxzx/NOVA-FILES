@@ -39,6 +39,7 @@
     <string name="home_recent_empty_desc">Files you open through NOVA Files will appear here for quick reopening.</string>
     <string name="home_favorites_empty_title">Pin files &amp; folders for instant access</string>
     <string name="home_favorites_empty_desc">Star files or folders from Browse, Categories, Search, or Viewers to keep shortcuts here.</string>
+    <string name="home_quick_jump">Quick access menu</string>
 
     <!-- Quick Access Labels -->
     <string name="qa_internal_storage">Internal</string>
@@ -88,6 +89,9 @@
     <string name="categories_more_info">Storage Analysis</string>
     <string name="categories_more_info_desc">Inspect mounted volumes and authorized SAF scopes</string>
     <string name="categories_scoped_hint">Scoped access</string>
+    <string name="categories_usage_summary">Usage Summary</string>
+    <string name="categories_used_label">Used</string>
+    <string name="categories_view_details">View details</string>
 
     <!-- Search -->
     <string name="search_title">Search</string>
@@ -103,6 +107,9 @@
     <string name="storage_subtitle">Device capacity, category usage &amp; cleanup</string>
     <string name="storage_volumes_header">Device Storage Volumes</string>
     <string name="storage_capabilities_header">Platform &amp; Access Scope</string>
+    <string name="storage_tip_title">Tip</string>
+    <string name="storage_tip_body">Remove unused or duplicate files to free up space on your device</string>
+    <string name="storage_manage_large_files">Manage large files</string>
     <string name="favorites_title">Favorites</string>
     <string name="favorites_subtitle">Pinned files &amp; folders</string>
     <string name="favorites_empty">Pin files and folders from Browse, Categories, Search, or Viewers for instant one-tap access.</string>
@@ -130,7 +137,7 @@
     <string name="settings_storage_manage">Storage Analyzer</string>
     <string name="settings_storage_manage_desc">Analyze storage, duplicates, large/old files &amp; SAF grants</string>
     <string name="settings_about_title">About NOVA Files</string>
-    <string name="settings_about_version">Version 1.16.0 • Material 3 UI</string>
+    <string name="settings_about_version">Version 1.18.0 • Modern Minimal</string>
     <string name="settings_trash_desc">Restore deleted items or permanently clear Trash</string>
     <string name="settings_hidden_files">Show Hidden Files</string>
     <string name="settings_hidden_files_desc">Display dot-prefixed files in permitted filesystem directories</string>
@@ -160,6 +167,8 @@
     <string name="viewer_pdf_search">Search PDF</string>
     <string name="viewer_text_search">Search text…</string>
     <string name="viewer_copy_all">Copy text</string>
+    <string name="viewer_info_short">Info</string>
+    <string name="viewer_more_short">More</string>
 
     <!-- Trash & File Recovery -->
     <string name="trash_title">Trash</string>

@@ -110,6 +110,12 @@ object NovaTheme {
 
   val shapes: NovaShapes
     @Composable @ReadOnlyComposable get() = LocalNovaShapes.current
+
+  val iconSizes: NovaIconSizes
+    @Composable @ReadOnlyComposable get() = LocalNovaIconSizes.current
+
+  val elevation: NovaElevationTokens
+    @Composable @ReadOnlyComposable get() = LocalNovaElevation.current
 }
 
 @Composable
@@ -135,6 +141,8 @@ fun NovaFilesTheme(
   val novaIconSizes = NovaIconSizes()
   val novaShapes = NovaShapes()
   val novaSpacing = NovaSpacing()
+  val novaIconSizes = NovaIconSizes()
+  val novaElevation = NovaElevationTokens()
 
   val view = LocalView.current
   if (!view.isInEditMode) {
@@ -160,6 +168,8 @@ fun NovaFilesTheme(
     LocalNovaSpacing provides novaSpacing,
     LocalNovaIconSizes provides novaIconSizes,
     LocalNovaShapes provides novaShapes,
+    LocalNovaIconSizes provides novaIconSizes,
+    LocalNovaElevation provides novaElevation,
   ) {
     MaterialTheme(
       colorScheme = colorScheme,

@@ -129,7 +129,7 @@ class DataStoreThemePreferencesRepository(
 
   override suspend fun resetAccentToDefault() {
     updatePreference { prefs ->
-      prefs[Keys.ACCENT_PRESET] = AccentPreset.OCEAN_BLUE.key
+      prefs[Keys.ACCENT_PRESET] = AccentPreset.defaultPreset.key
       prefs[Keys.CUSTOM_ACCENT_HEX] = AccentColorUtils.DEFAULT_CUSTOM_HEX
     }
   }

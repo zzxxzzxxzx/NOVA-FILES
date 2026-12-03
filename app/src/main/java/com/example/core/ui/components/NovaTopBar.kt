@@ -1,6 +1,7 @@
 package com.example.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -13,6 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -23,13 +28,25 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+
+data class NovaOverflowAction(
+  val label: String,
+  val icon: ImageVector? = null,
+  val isDestructive: Boolean = false,
+  val onClick: () -> Unit,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,6 +57,7 @@ fun NovaTopBar(
   leadingBadge: (@Composable () -> Unit)? = null,
   isSelectionMode: Boolean = false,
   showBottomDivider: Boolean = false,
+  onGlobalSearch: (() -> Unit)? = null,
   actions: @Composable RowScope.() -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
@@ -57,11 +75,11 @@ fun NovaTopBar(
         scrolledContainerColor = if (isSelectionMode) {
           MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
-          MaterialTheme.colorScheme.surfaceContainer
+          MaterialTheme.colorScheme.surfaceContainerLow
         },
         navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
         titleContentColor = MaterialTheme.colorScheme.onBackground,
-        actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
       ),
       navigationIcon = {
         if (onNavigateBack != null) {
@@ -84,12 +102,12 @@ fun NovaTopBar(
         Row(verticalAlignment = Alignment.CenterVertically) {
           if (leadingBadge != null && !isSelectionMode && onNavigateBack == null) {
             leadingBadge()
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
           }
           Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
               text = title,
-              style = if (isSelectionMode) {
+              style = if (isSelectionMode || onNavigateBack != null) {
                 MaterialTheme.typography.titleLarge
               } else {
                 MaterialTheme.typography.headlineSmall
@@ -113,13 +131,125 @@ fun NovaTopBar(
         Row(
           modifier = Modifier.padding(end = 6.dp),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
-          content = actions,
-        )
+          horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          if (onGlobalSearch != null && !isSelectionMode) {
+            IconButton(
+              onClick = onGlobalSearch,
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("top_bar_global_search_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = stringResource(R.string.cd_open_search),
+                tint = MaterialTheme.colorScheme.onSurface,
+              )
+            }
+          }
+          actions()
+        }
       },
     )
     if (showBottomDivider || isSelectionMode) {
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+      HorizontalDivider(
+        thickness = 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+      )
     }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NovaSelectionTopBar(
+  selectedCount: Int,
+  onClearSelection: () -> Unit,
+  primaryActions: @Composable RowScope.() -> Unit = {},
+  overflowActions: List<NovaOverflowAction> = emptyList(),
+  modifier: Modifier = Modifier,
+) {
+  var overflowExpanded by remember { mutableStateOf(false) }
+
+  NovaTopBar(
+    title = stringResource(R.string.browse_selected_count, selectedCount),
+    onNavigateBack = onClearSelection,
+    isSelectionMode = true,
+    showBottomDivider = true,
+    modifier = modifier.testTag("selection_top_bar"),
+    actions = {
+      primaryActions()
+      if (overflowActions.isNotEmpty()) {
+        Box {
+          IconButton(
+            onClick = { overflowExpanded = true },
+            modifier = Modifier
+              .minimumInteractiveComponentSize()
+              .testTag("selection_overflow_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.MoreVert,
+              contentDescription = stringResource(R.string.cd_more_options),
+            )
+          }
+          DropdownMenu(
+            expanded = overflowExpanded,
+            onDismissRequest = { overflowExpanded = false },
+          ) {
+            overflowActions.forEach { action ->
+              DropdownMenuItem(
+                text = {
+                  Text(
+                    text = action.label,
+                    color = if (action.isDestructive) {
+                      MaterialTheme.colorScheme.error
+                    } else {
+                      MaterialTheme.colorScheme.onSurface
+                    },
+                  )
+                },
+                leadingIcon = action.icon?.let { iconVector ->
+                  {
+                    Icon(
+                      imageVector = iconVector,
+                      contentDescription = null,
+                      tint = if (action.isDestructive) {
+                        MaterialTheme.colorScheme.error
+                      } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                      },
+                    )
+                  }
+                },
+                onClick = {
+                  overflowExpanded = false
+                  action.onClick()
+                },
+              )
+            }
+          }
+        }
+      }
+    },
+  )
+}
+
+@Composable
+fun NovaTopBarAction(
+  icon: ImageVector,
+  contentDescription: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  active: Boolean = false,
+) {
+  IconButton(
+    onClick = onClick,
+    modifier = modifier.minimumInteractiveComponentSize(),
+  ) {
+    Icon(
+      imageVector = icon,
+      contentDescription = contentDescription,
+      tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+    )
   }
 }

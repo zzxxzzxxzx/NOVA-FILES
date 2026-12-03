@@ -1,6 +1,9 @@
 package com.example.core.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
@@ -22,6 +26,7 @@ import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoFile
+import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -31,12 +36,9 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.InstallMobile
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -228,6 +230,12 @@ fun NovaFileItem(
   }
 }
 
+/**
+ * Clean borderless list row matching the reference specification:
+ * - Unselected rows sit directly on the canvas with crisp leading icon/badge and trailing overflow menu.
+ * - Selection mode displays a left-side circular checkmark/radio indicator and tonal highlight only on selected items.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NovaEntryListRow(
   name: String,
@@ -250,36 +258,63 @@ private fun NovaEntryListRow(
   onAction: (ItemContextAction) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val containerColor = if (isSelected) {
+  val rowBackground = if (isSelected) {
     MaterialTheme.colorScheme.primaryContainer
   } else {
-    NovaTheme.surface.surfacePrimary
+    Color.Transparent
   }
-  val badgeFill = solidBadgeTint(accentColor, containerColor)
   val effectiveAlpha = when {
-    isUnavailable -> 0.68f
+    isUnavailable -> 0.65f
     isHidden -> 0.72f
     else -> 1f
   }
 
-  NovaSelectableCard(
-    selected = isSelected,
-    onClick = onClick,
-    onLongClick = onLongClick,
+  Row(
     modifier = modifier
       .fillMaxWidth()
-      .alpha(effectiveAlpha),
+      .clip(NovaTheme.shapes.card)
+      .background(rowBackground)
+      .alpha(effectiveAlpha)
+      .minimumInteractiveComponentSize()
+      .combinedClickable(
+        onClick = onClick,
+        onLongClick = onLongClick,
+      )
+      .padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 2.dp),
+    verticalAlignment = Alignment.CenterVertically,
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
+    if (isSelectionMode) {
+      Icon(
+        imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+        contentDescription = null,
+        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+          .padding(end = 10.dp)
+          .size(22.dp),
+      )
+    }
+
+    if (isDirectory) {
+      Box(
+        modifier = Modifier.size(40.dp),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = accentColor,
+          modifier = Modifier.size(34.dp),
+        )
+      }
+    } else {
+      val badgeFill = solidBadgeTint(
+        accentColor = accentColor,
+        baseSurface = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background,
+      )
       Box(
         modifier = Modifier
-          .size(42.dp)
-          .clip(MaterialTheme.shapes.small)
+          .size(40.dp)
+          .clip(NovaTheme.shapes.chip)
           .background(badgeFill),
         contentAlignment = Alignment.Center,
       ) {
@@ -287,68 +322,69 @@ private fun NovaEntryListRow(
           imageVector = icon,
           contentDescription = null,
           tint = accentColor,
-          modifier = Modifier.size(21.dp),
+          modifier = Modifier.size(20.dp),
         )
       }
-      Spacer(modifier = Modifier.width(12.dp))
-      Column(
-        modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+    }
+
+    Spacer(modifier = Modifier.width(12.dp))
+
+    Column(
+      modifier = Modifier.weight(1f),
+      verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
       ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-          Text(
-            text = name,
-            style = MaterialTheme.typography.titleSmall,
-            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-          )
-          if (isFavorite) {
-            Icon(
-              imageVector = Icons.Filled.Star,
-              contentDescription = stringResource(R.string.favorites_title),
-              tint = NovaTheme.surface.folderTint,
-              modifier = Modifier.size(14.dp),
-            )
-          }
-        }
         Text(
-          text = subtitle,
-          style = MaterialTheme.typography.bodySmall,
-          color = if (isUnavailable) {
-            MaterialTheme.colorScheme.error
-          } else if (isSelected) {
-            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-          } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-          },
+          text = name,
+          style = MaterialTheme.typography.titleSmall,
+          color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f, fill = false),
         )
+        if (isFavorite) {
+          Icon(
+            imageVector = Icons.Filled.Star,
+            contentDescription = stringResource(R.string.favorites_title),
+            tint = NovaTheme.surface.folderTint,
+            modifier = Modifier.size(13.dp),
+          )
+        }
       }
-      if (isSelectionMode) {
-        Checkbox(
-          checked = isSelected,
-          onCheckedChange = null,
-          modifier = Modifier.padding(end = 6.dp),
-        )
-      } else {
-        NovaItemActionMenu(
-          isDirectory = isDirectory,
-          isApk = isApk,
-          isFavorite = isFavorite,
-          showFavoriteAction = showFavoriteAction,
-          showOpenLocationAction = showOpenLocationAction,
-          showRemoveFromRecentAction = showRemoveFromRecentAction,
-          isUnavailable = isUnavailable,
-          allowMutatingActions = allowMutatingActions,
-          onAction = onAction,
-        )
-      }
+      Text(
+        text = subtitle,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (isUnavailable) {
+          MaterialTheme.colorScheme.error
+        } else if (isSelected) {
+          MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+        } else {
+          MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+
+    if (!isSelectionMode || isSelected) {
+      NovaItemActionMenu(
+        isDirectory = isDirectory,
+        onAction = onAction,
+        isApk = isApk,
+        isFavorite = isFavorite,
+        showFavoriteAction = showFavoriteAction,
+        showOpenLocationAction = showOpenLocationAction,
+        showRemoveFromRecentAction = showRemoveFromRecentAction,
+        isUnavailable = isUnavailable,
+        allowMutatingActions = allowMutatingActions,
+        itemTitle = name,
+        itemSubtitle = subtitle,
+        itemIcon = icon,
+        itemAccentColor = accentColor,
+      )
     }
   }
 }
@@ -401,19 +437,28 @@ private fun NovaEntryGridCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
       ) {
-        Box(
-          modifier = Modifier
-            .size(42.dp)
-            .clip(MaterialTheme.shapes.small)
-            .background(badgeFill),
-          contentAlignment = Alignment.Center,
-        ) {
+        if (isDirectory) {
           Icon(
             imageVector = icon,
             contentDescription = null,
             tint = accentColor,
-            modifier = Modifier.size(21.dp),
+            modifier = Modifier.size(38.dp),
           )
+        } else {
+          Box(
+            modifier = Modifier
+              .size(NovaTheme.iconSizes.badgeBox)
+              .clip(NovaTheme.shapes.chip)
+              .background(badgeFill),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              imageVector = icon,
+              contentDescription = null,
+              tint = accentColor,
+              modifier = Modifier.size(NovaTheme.iconSizes.lg),
+            )
+          }
         }
         if (isSelectionMode) {
           Checkbox(
@@ -423,6 +468,7 @@ private fun NovaEntryGridCard(
         } else {
           NovaItemActionMenu(
             isDirectory = isDirectory,
+            onAction = onAction,
             isApk = isApk,
             isFavorite = isFavorite,
             showFavoriteAction = showFavoriteAction,
@@ -430,7 +476,10 @@ private fun NovaEntryGridCard(
             showRemoveFromRecentAction = showRemoveFromRecentAction,
             isUnavailable = isUnavailable,
             allowMutatingActions = allowMutatingActions,
-            onAction = onAction,
+            itemTitle = name,
+            itemSubtitle = subtitle,
+            itemIcon = icon,
+            itemAccentColor = accentColor,
           )
         }
       }
@@ -486,6 +535,10 @@ fun NovaItemActionMenu(
   isUnavailable: Boolean = false,
   allowMutatingActions: Boolean = true,
   modifier: Modifier = Modifier,
+  itemTitle: String? = null,
+  itemSubtitle: String? = null,
+  itemIcon: ImageVector? = null,
+  itemAccentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
   var expanded by remember { mutableStateOf(false) }
 
@@ -501,131 +554,122 @@ fun NovaItemActionMenu(
       )
     }
 
-    DropdownMenu(
-      expanded = expanded,
-      onDismissRequest = { expanded = false },
-    ) {
-      if (isApk && !isDirectory && !isUnavailable) {
-        DropdownMenuItem(
-          text = { Text("Install APK") },
-          leadingIcon = { Icon(Icons.Outlined.InstallMobile, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.INSTALL_APK)
-          },
-        )
-      }
-      if (showFavoriteAction) {
-        DropdownMenuItem(
-          text = {
-            Text(
-              stringResource(
-                if (isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite,
-              ),
-            )
-          },
-          leadingIcon = {
-            Icon(
-              imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
-              contentDescription = null,
-              tint = if (isFavorite) NovaTheme.surface.folderTint else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.TOGGLE_FAVORITE)
-          },
-        )
-      }
-      if (showOpenLocationAction) {
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_open_location)) },
-          leadingIcon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.OPEN_LOCATION)
-          },
-        )
-      }
-      if (showRemoveFromRecentAction) {
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_remove_recent)) },
-          leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.REMOVE_FROM_RECENT)
-          },
-        )
-      }
-      if (allowMutatingActions && !isUnavailable) {
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_copy)) },
-          leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.COPY)
-          },
-        )
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_move)) },
-          leadingIcon = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.MOVE)
-          },
-        )
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_rename)) },
-          leadingIcon = { Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.RENAME)
-          },
-        )
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_compress)) },
-          leadingIcon = { Icon(Icons.Outlined.FolderZip, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.COMPRESS)
-          },
-        )
-      }
-      if (!isDirectory && !isUnavailable) {
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_share)) },
-          leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.SHARE)
-          },
-        )
-      }
-      if (!isUnavailable) {
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_details)) },
-          leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.PROPERTIES)
-          },
-        )
-      }
-      if (allowMutatingActions && !isUnavailable) {
-        DropdownMenuItem(
-          text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
-          leadingIcon = {
-            Icon(
-              Icons.Outlined.DeleteOutline,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.error,
-            )
-          },
-          onClick = {
-            expanded = false
-            onAction(ItemContextAction.DELETE)
-          },
-        )
+    if (expanded) {
+      NovaActionSheet(
+        onDismiss = { expanded = false },
+        headerTitle = itemTitle,
+        headerSubtitle = itemSubtitle,
+        headerIcon = itemIcon,
+        headerAccentColor = itemAccentColor,
+      ) {
+        if (isApk && !isDirectory && !isUnavailable) {
+          NovaSheetActionRow(
+            icon = Icons.Outlined.InstallMobile,
+            label = "Install APK",
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.INSTALL_APK)
+            },
+          )
+        }
+        if (showFavoriteAction) {
+          NovaSheetActionRow(
+            icon = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+            label = stringResource(
+              if (isFavorite) R.string.action_remove_favorite else R.string.action_add_favorite,
+            ),
+            tint = if (isFavorite) NovaTheme.surface.folderTint else null,
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.TOGGLE_FAVORITE)
+            },
+          )
+        }
+        if (showOpenLocationAction) {
+          NovaSheetActionRow(
+            icon = Icons.Outlined.FolderOpen,
+            label = stringResource(R.string.action_open_location),
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.OPEN_LOCATION)
+            },
+          )
+        }
+        if (showRemoveFromRecentAction) {
+          NovaSheetActionRow(
+            icon = Icons.Outlined.Close,
+            label = stringResource(R.string.action_remove_recent),
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.REMOVE_FROM_RECENT)
+            },
+          )
+        }
+        if (!isDirectory && !isUnavailable) {
+          NovaSheetActionRow(
+            icon = Icons.Outlined.Share,
+            label = stringResource(R.string.action_share),
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.SHARE)
+            },
+          )
+        }
+        if (allowMutatingActions && !isUnavailable) {
+          NovaSheetActionRow(
+            icon = Icons.Outlined.ContentCopy,
+            label = stringResource(R.string.action_copy),
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.COPY)
+            },
+          )
+          NovaSheetActionRow(
+            icon = Icons.Outlined.DriveFileMove,
+            label = stringResource(R.string.action_move),
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.MOVE)
+            },
+          )
+          NovaSheetActionRow(
+            icon = Icons.Outlined.DriveFileRenameOutline,
+            label = stringResource(R.string.action_rename),
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.RENAME)
+            },
+          )
+          NovaSheetActionRow(
+            icon = Icons.Outlined.FolderZip,
+            label = stringResource(R.string.action_compress),
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.COMPRESS)
+            },
+          )
+        }
+        if (!isUnavailable) {
+          NovaSheetActionRow(
+            icon = Icons.Outlined.Info,
+            label = stringResource(R.string.action_details),
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.PROPERTIES)
+            },
+          )
+        }
+        if (allowMutatingActions && !isUnavailable) {
+          NovaSheetActionRow(
+            icon = Icons.Outlined.DeleteOutline,
+            label = stringResource(R.string.action_delete),
+            isDestructive = true,
+            onClick = {
+              expanded = false
+              onAction(ItemContextAction.DELETE)
+            },
+          )
+        }
       }
     }
   }

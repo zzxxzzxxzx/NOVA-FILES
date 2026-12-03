@@ -42,13 +42,14 @@ enum class AccentPreset(
   CUSTOM("custom", "Custom", Color(0xFF0066CC));
 
   companion object {
+    val defaultPreset: AccentPreset = INDIGO
     val builtInPresets: List<AccentPreset> = entries.filter { it != CUSTOM }
 
     fun fromKey(key: String?): AccentPreset =
       when (key) {
         "oceanic_cyan", "deep_azure" -> OCEAN_BLUE
         "arctic_teal" -> TEAL
-        else -> entries.firstOrNull { it.key == key } ?: OCEAN_BLUE
+        else -> entries.firstOrNull { it.key == key } ?: defaultPreset
       }
   }
 }
@@ -69,11 +70,11 @@ data class AccessibleAccentVariants(
 )
 
 object AccentColorUtils {
-  const val DEFAULT_CUSTOM_HEX = "#0066CC"
+  const val DEFAULT_CUSTOM_HEX = "#4F46E5"
 
-  private val LightSurfaceArgb = 0xFFFDFDFE.toInt()
-  private val DarkSurfaceArgb = 0xFF161A22.toInt()
-  private val DarkInkArgb = 0xFF0B0F14.toInt()
+  private val LightSurfaceArgb = 0xFFFFFFFF.toInt()
+  private val DarkSurfaceArgb = 0xFF1B1D29.toInt()
+  private val DarkInkArgb = 0xFF12131A.toInt()
   private val LightInkArgb = 0xFFFFFFFF.toInt()
 
   fun normalizeHexOrNull(raw: String): String? {
@@ -89,7 +90,7 @@ object AccentColorUtils {
 
   fun parseHexColor(
     hex: String?,
-    fallback: Color = AccentPreset.OCEAN_BLUE.seedColor,
+    fallback: Color = AccentPreset.defaultPreset.seedColor,
   ): Color {
     val normalized = hex?.let(::normalizeHexOrNull) ?: return fallback
     val value = normalized.removePrefix("#").toLongOrNull(16) ?: return fallback
@@ -113,14 +114,14 @@ object AccentColorUtils {
     val tertiarySat = if (saturation < 0.20f) 0.28f else (saturation * 0.78f).coerceIn(0.28f, 0.82f)
 
     return if (isDark) {
-      val primaryArgb = tuneForTargetLuminance(hue, saturation.coerceAtMost(0.84f), targetLuminance = 0.44)
+      val primaryArgb = tuneForTargetLuminance(hue, saturation.coerceAtMost(0.84f), targetLuminance = 0.48)
       val primary = Color(primaryArgb)
       val onPrimary = Color(bestContrastInk(primaryArgb))
 
       val primaryContainerArgb = ColorUtils.blendARGB(
         DarkSurfaceArgb,
-        tuneForLightness(hue, saturation.coerceAtMost(0.85f), lightness = 0.48f),
-        0.24f,
+        tuneForLightness(hue, saturation.coerceAtMost(0.85f), lightness = 0.52f),
+        0.26f,
       )
       val onPrimaryContainerArgb = tuneForLightness(hue, (saturation * 0.55f).coerceAtMost(0.6f), lightness = 0.88f)
 
@@ -284,7 +285,7 @@ object AccentColorUtils {
 
 data class ThemeSettings(
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
-  val accentPreset: AccentPreset = AccentPreset.OCEAN_BLUE,
+  val accentPreset: AccentPreset = AccentPreset.defaultPreset,
   val customAccentHex: String = AccentColorUtils.DEFAULT_CUSTOM_HEX,
   val defaultViewMode: FileViewMode = FileViewMode.LIST,
   val defaultSortOrder: SortOrder = SortOrder.NAME_ASC,

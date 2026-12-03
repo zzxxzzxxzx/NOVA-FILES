@@ -19,6 +19,9 @@ data class NovaSpacing(
   val xxl: Dp = 32.dp,
   val screenHorizontal: Dp = 16.dp,
   val sectionGap: Dp = 20.dp,
+  val itemGap: Dp = 6.dp,
+  val compactPadding: Dp = 12.dp,
+  val cardPadding: Dp = 16.dp,
 )
 
 @Immutable
@@ -31,14 +34,35 @@ data class NovaIconSizes(
 
 @Immutable
 data class NovaShapes(
-  val extraSmall: RoundedCornerShape = RoundedCornerShape(6.dp),
+  val extraSmall: RoundedCornerShape = RoundedCornerShape(8.dp),
   val chip: RoundedCornerShape = RoundedCornerShape(10.dp),
   val button: RoundedCornerShape = RoundedCornerShape(12.dp),
   val card: RoundedCornerShape = RoundedCornerShape(14.dp),
   val heroCard: RoundedCornerShape = RoundedCornerShape(18.dp),
   val searchField: RoundedCornerShape = RoundedCornerShape(14.dp),
   val dialog: RoundedCornerShape = RoundedCornerShape(24.dp),
-  val sheet: RoundedCornerShape = RoundedCornerShape(24.dp),
+  val sheet: RoundedCornerShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+  val fab: RoundedCornerShape = RoundedCornerShape(16.dp),
+)
+
+@Immutable
+data class NovaIconSizes(
+  val xs: Dp = 16.dp,
+  val sm: Dp = 18.dp,
+  val md: Dp = 20.dp,
+  val lg: Dp = 22.dp,
+  val xl: Dp = 24.dp,
+  val badgeBox: Dp = 42.dp,
+  val badgeLarge: Dp = 52.dp,
+)
+
+@Immutable
+data class NovaElevationTokens(
+  val none: Dp = 0.dp,
+  val card: Dp = 0.dp,
+  val tonal: Dp = 1.dp,
+  val fab: Dp = 2.dp,
+  val modal: Dp = 3.dp,
 )
 
 @Immutable
@@ -77,6 +101,8 @@ fun createNovaSurfaceTokens(
 val LocalNovaSpacing = staticCompositionLocalOf { NovaSpacing() }
 val LocalNovaIconSizes = staticCompositionLocalOf { NovaIconSizes() }
 val LocalNovaShapes = staticCompositionLocalOf { NovaShapes() }
+val LocalNovaIconSizes = staticCompositionLocalOf { NovaIconSizes() }
+val LocalNovaElevation = staticCompositionLocalOf { NovaElevationTokens() }
 val LocalNovaSurface = staticCompositionLocalOf {
   NovaSurfaceTokens(
     isDark = false,
@@ -84,8 +110,8 @@ val LocalNovaSurface = staticCompositionLocalOf {
     surfaceMuted = NovaColors.LightSurfaceContainer,
     surfaceSubtle = NovaColors.LightSurfaceContainerHigh,
     border = NovaColors.LightOutlineVariant,
-    selectedFill = Color(0xFFE6F0FA),
-    selectedBorder = Color(0xFF0066CC),
+    selectedFill = Color(0xFFECEBFF),
+    selectedBorder = Color(0xFF3E3AA8),
     folderTint = NovaColors.FolderAccentLight,
     apkTint = NovaColors.ApkAccentLight,
     warningTint = NovaColors.WarningLight,
